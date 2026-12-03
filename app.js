@@ -1077,7 +1077,7 @@ function ensureTile(sp) {
 /* --- وضعیت استودیوی فضا --- */
 function roomStudio() {
   db.ui = db.ui || {};
-  if (!db.ui.room) db.ui.room = { type: 'living', tpl: 0, view: 'floor', offF: 50, offW: 33, wallId: null, env3d: false };
+  if (!db.ui.room) db.ui.room = { type: 'living', tpl: 0, view: 'floor', offF: 50, offW: 33, wallId: null, env3d: false, furn: false, polish: 65 };
   const s = db.ui.room;
   if (!ROOM_TYPES.some(t => t.id === s.type)) s.type = 'living';
   if (s.tpl == null || s.tpl < 0) s.tpl = 0;
@@ -1228,6 +1228,9 @@ function renderWallView() {
 
 function initRoomStudio() {
   const s = roomStudio();
+  $('#rmPolish').value = s.polish != null ? s.polish : 65;
+  $('#rmPolishVal').textContent = fa($('#rmPolish').value);
+  $('#furn3d').classList.toggle('on', !!s.furn);
   $('#roomTypes').addEventListener('click', e => {
     const b = e.target.closest('.type-chip'); if (!b) return;
     const t = ROOM_TYPES.find(x => x.id === b.dataset.t); if (!t) return;
@@ -1259,6 +1262,19 @@ function initRoomStudio() {
     R3.dirty = true;
     toast(s.env3d ? 'پوستهٔ آپارتمان واقعی روشن شد' : 'پوستهٔ آپارتمان خاموش شد');
   };
+  $$('#hud3 .chip3[data-light]').forEach(b => b.onclick = () => {
+    R3.light = b.dataset.light;
+    $$('#hud3 .chip3[data-light]').forEach(x => x.classList.toggle('active', x === b));
+    applyLights(); R3.dirty = true;
+  });
+  $('#furn3d').onclick = () => {
+    s.furn = !s.furn;
+    $('#furn3d').classList.toggle('on', !!s.furn);
+    saveDb(); R3.dirty = true;
+    toast(s.furn ? 'مبلمان مقیاس اضافه شد' : 'مبلمان حذف شد');
+  };
+  $('#rmPolish').addEventListener('input', e => { $('#rmPolishVal').textContent = fa(+e.target.value); });
+  $('#rmPolish').addEventListener('change', e => { s.polish = +e.target.value; saveDb(); R3.dirty = true; });
   $('#spin3d').onclick = () => {
     R3.spin = !R3.spin;
     $('#spin3d').textContent = R3.spin ? 'چرخش خودکار ✓' : 'چرخش خودکار';
@@ -1288,6 +1304,7 @@ const R3 = {
   theta: Math.PI * 0.3, phi: 1.02, dist: 6, mode: 'orbit',
   dims: { W: 3, L: 4, wallH: 2.4, maxD: 4 },
   target: { x: 0, y: 0.7, z: 0 }, maxAniso: 4, envBg: null, pmrem: null, envReady: false,
+  light: 'day', winOn: false, amb: null, d1: null, d2: null,
   cur: { theta: 0, phi: 1.02, dist: 6, x: 0, y: 0.7, z: 0 },
 };
 
@@ -1378,6 +1395,7 @@ function envLoad() {
       R3.scene.environment = R3.envBg;
       if (!R3.scene.background) R3.scene.background = new THREE.Color(0xefe9dc);
       R3.envReady = true;
+      if (R3.winOn) R3.scene.background = R3.envBg;
       hdr.dispose();
     } catch (e) { /* HDRI اختیاری است — بدون آن صحنه کار می‌کند */ }
   });
@@ -1433,6 +1451,134 @@ function pbrSurfaceMat(kind, tileCm, tex, sizeCm) {
   return m;
 }
 
+/* نورمال‌مپ ترکیبی: میکرو-بافت سنگ/گچ + شیار بندکشی با دیوارهٔ گرد (عمق واقعی) */
+function makeDetailNormal(pre, tileCm, wCm, hCm, groutCm, offPct) {
+  const sc = 1024 / Math.max(wCm, hCm, 1);
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(64, Math.round(wCm * sc)); cv.height = Math.max(64, Math.round(hCm * sc));
+  const g = cv.getContext('2d');
+  g.fillStyle = 'rgb(128,128,255)'; g.fillRect(0, 0, cv.width, cv.height);
+  const src = pbrCache.get(pre + 'Nor');
+  if (src && src.image && src.image.width) {
+    const rep = Math.max(1, Math.round(Math.max(wCm, hCm) / (tileCm || 60)));
+    const tw0 = cv.width / rep, th0 = cv.height / rep;
+    g.globalAlpha = 0.8;
+    for (let y = 0; y < rep; y++) for (let x = 0; x < rep; x++) g.drawImage(src.image, x * tw0, y * th0, tw0 + 0.5, th0 + 0.5);
+    g.globalAlpha = 1;
+  }
+  const gw = Math.max(2, (groutCm || 0.2) * sc * 2);
+  const tw = (tileCm || 60) * sc, th = (tileCm || 60) * sc;
+  const off = (typeof offPct === 'number' ? offPct / 100 : 0) * tw;
+  const seamV = (x, y0, y1) => {
+    g.lineWidth = gw; g.strokeStyle = 'rgb(128,128,210)';
+    g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke();
+    g.lineWidth = Math.max(1, gw * 0.5);
+    g.strokeStyle = 'rgb(228,128,255)'; g.beginPath(); g.moveTo(x - gw * 0.6, y0); g.lineTo(x - gw * 0.6, y1); g.stroke();
+    g.strokeStyle = 'rgb(28,128,255)'; g.beginPath(); g.moveTo(x + gw * 0.6, y0); g.lineTo(x + gw * 0.6, y1); g.stroke();
+  };
+  const seamH = y => {
+    g.lineWidth = gw; g.strokeStyle = 'rgb(128,128,210)';
+    g.beginPath(); g.moveTo(0, y); g.lineTo(cv.width, y); g.stroke();
+    g.lineWidth = Math.max(1, gw * 0.5);
+    g.strokeStyle = 'rgb(228,128,255)'; g.beginPath(); g.moveTo(0, y - gw * 0.6); g.lineTo(cv.width, y - gw * 0.6); g.stroke();
+    g.strokeStyle = 'rgb(28,128,255)'; g.beginPath(); g.moveTo(0, y + gw * 0.6); g.lineTo(cv.width, y + gw * 0.6); g.stroke();
+  };
+  for (let r = 0, y0 = 0; y0 < cv.height; r++, y0 += th) {
+    const y1 = Math.min(cv.height, y0 + th);
+    if (y0 > 0) seamH(y0);
+    const shift = (offPct === 50 && r % 2 === 1) ? tw / 2 : 0;
+    for (let x = off + tw + shift; x < cv.width; x += tw) seamV(x, y0, y1);
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.anisotropy = R3.maxAniso || 4;
+  return t;
+}
+
+/* پرست‌های نور: روز / عصر / شب */
+function applyLights() {
+  if (!R3.ready || !R3.scene) return;
+  const m = R3.light || 'day';
+  if (R3.amb) {
+    R3.amb.intensity = m === 'night' ? 0.34 : m === 'evening' ? 0.5 : 0.68;
+    R3.amb.color.set(m === 'evening' ? 0xffd9b0 : m === 'night' ? 0xbfc8ff : 0xfff6ea);
+  }
+  if (R3.d1) {
+    R3.d1.intensity = m === 'night' ? 0.28 : m === 'evening' ? 0.9 : 0.72;
+    R3.d1.color.set(m === 'evening' ? 0xffb066 : m === 'night' ? 0xafc4ff : 0xfff2e0);
+    R3.d1.position.set(m === 'evening' ? 11 : 6, m === 'evening' ? 6 : 14, m === 'evening' ? 13 : 9);
+  }
+  if (R3.d2) R3.d2.intensity = m === 'night' ? 0.34 : 0.22;
+  if (R3.renderer) R3.renderer.toneMappingExposure = m === 'night' ? 0.82 : m === 'evening' ? 1.0 : 1.05;
+  if (R3.winOn && R3.envBg) R3.scene.background = R3.envBg;
+  else R3.scene.background = new THREE.Color(m === 'night' ? 0x1a1614 : m === 'evening' ? 0xf3e2cf : 0xefe9dc);
+}
+
+/* دیوار پشت با پنجرهٔ واقعی (سوراخ + قاب + شیشه) */
+function addWindowWall(W, wallH, L, matPlain) {
+  const winW = Math.min(1.6, W * 0.5), winH = Math.min(1.25, wallH - 1.4), sill = Math.max(0.8, wallH * 0.35);
+  const shape = new THREE.Shape();
+  shape.moveTo(-W / 2, 0); shape.lineTo(W / 2, 0); shape.lineTo(W / 2, wallH); shape.lineTo(-W / 2, wallH); shape.closePath();
+  const hole = new THREE.Path();
+  hole.moveTo(-winW / 2, sill); hole.lineTo(winW / 2, sill); hole.lineTo(winW / 2, sill + winH); hole.lineTo(-winW / 2, sill + winH); hole.closePath();
+  shape.holes.push(hole);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false });
+  const m = new THREE.Mesh(geo, matPlain);
+  m.position.set(0, 0, -L / 2 - 0.12);
+  m.castShadow = true; m.receiveShadow = true;
+  R3.scene.add(m); R3.meshes.push(m);
+  const fm = new THREE.MeshLambertMaterial({ color: 0xf2ede2 });
+  const fr = (w, h, x, y) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.16), fm);
+    b.position.set(x, y, -L / 2 - 0.06); b.castShadow = true;
+    R3.scene.add(b); R3.meshes.push(b);
+  };
+  fr(winW + 0.12, 0.06, 0, sill - 0.03); fr(winW + 0.12, 0.06, 0, sill + winH + 0.03);
+  fr(0.06, winH + 0.12, -winW / 2 - 0.03, sill + winH / 2); fr(0.06, winH + 0.12, winW / 2 + 0.03, sill + winH / 2);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH),
+    new THREE.MeshPhysicalMaterial({ color: 0xdfe9f2, transparent: true, opacity: 0.16, roughness: 0.06, metalness: 0, envMapIntensity: 1.6, side: THREE.DoubleSide }));
+  glass.position.set(0, sill + winH / 2, -L / 2 - 0.05);
+  R3.scene.add(glass); R3.meshes.push(glass);
+}
+
+/* مبلمان مقیاس (GLB سنتتیک CC) */
+let _furnScene = null, _furnBusy = false;
+function furnLoad(W, L) {
+  if (!roomStudio().furn || _furnBusy || typeof THREE.GLTFLoader === 'undefined') return;
+  if (Math.min(W, L) < 2.0) return;
+  _furnBusy = true;
+  new THREE.GLTFLoader().load('assets/models/furniture_living_room.glb', g => {
+    try {
+      _furnScene = g.scene;
+      const box = new THREE.Box3().setFromObject(_furnScene);
+      const size = box.getSize(new THREE.Vector3());
+      const k = 1.7 / Math.max(size.x, size.z, 0.01);
+      _furnScene.scale.setScalar(k);
+      _furnScene.position.set(-W / 2 + 1.0, 0, -L / 2 + 1.0);
+      _furnScene.traverse(o => {
+        if (!o.isMesh) return;
+        o.castShadow = true; o.receiveShadow = true;
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        ms.forEach(m => { if (m && m.color && m.color.getHex() === 0xffffff) m.color.set(0xd9cfbf); });
+      });
+      R3.scene.add(_furnScene);
+    } catch (e) { _furnScene = null; }
+    _furnBusy = false;
+  }, undefined, () => { _furnBusy = false; });
+}
+function clearFurn() {
+  if (!_furnScene) return;
+  R3.scene.remove(_furnScene);
+  _furnScene.traverse(o => {
+    if (o.isMesh) {
+      if (o.geometry) o.geometry.dispose();
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      ms.forEach(m => { if (m && m.dispose) m.dispose(); });
+    }
+  });
+  _furnScene = null;
+}
+
+
 function ensure3D() {
   if (R3.ready) return true;
   if (R3.failed) return false;
@@ -1449,8 +1595,8 @@ function ensure3D() {
   if (THREE.ACESFilmicToneMapping != null) { R3.renderer.toneMapping = THREE.ACESFilmicToneMapping; R3.renderer.toneMappingExposure = 1.05; }
   R3.scene = new THREE.Scene();
   R3.cam = new THREE.PerspectiveCamera(52, 1.4, 0.05, 300);
-  R3.scene.add(new THREE.AmbientLight(0xfff6ea, 0.68));
-  const d1 = new THREE.DirectionalLight(0xfff2e0, 0.72);
+  R3.amb = new THREE.AmbientLight(0xfff6ea, 0.68); R3.scene.add(R3.amb);
+  const d1 = R3.d1 = new THREE.DirectionalLight(0xfff2e0, 0.72);
   d1.position.set(6, 14, 9); d1.castShadow = true;
   d1.shadow.mapSize.set(1024, 1024);
   d1.shadow.camera.left = -8; d1.shadow.camera.right = 8;
@@ -1458,10 +1604,11 @@ function ensure3D() {
   d1.shadow.camera.near = 1; d1.shadow.camera.far = 40;
   d1.shadow.bias = -0.0006;
   R3.scene.add(d1);
-  const d2 = new THREE.DirectionalLight(0xdfe9ff, 0.22); d2.position.set(-9, 7, -7); R3.scene.add(d2);
+  const d2 = R3.d2 = new THREE.DirectionalLight(0xdfe9ff, 0.22); d2.position.set(-9, 7, -7); R3.scene.add(d2);
   envLoad();
   bind3DControls(cv);
   R3.ready = true;
+  applyLights();
   return true;
 }
 
@@ -1475,6 +1622,7 @@ function clear3D() {
   });
   R3.meshes = [];
   clearApt();
+  clearFurn();
   /* تکسچرهای کلون‌شدهٔ PBR با هر بازسازی صحنه آزاد می‌شوند */
   if (pbrCache.size) {
     const keep = new Set(Array.from(pbrCache.values()));
@@ -1546,9 +1694,11 @@ function buildRoom3D() {
       const side = new THREE.MeshLambertMaterial({ color: 0x57504a });
       let top;
       if (pbrMaps()) {
-        top = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.05, envMapIntensity: 0.9 });
-        const nm = cloneRepeat('marbleNor', Math.max(1, Math.round(Math.max(W, L) * 100 / (t.w || 60))));
-        if (nm) { top.normalMap = nm; top.normalScale = new THREE.Vector2(0.35, 0.35); }
+        const pol = clamp((+($('#rmPolish') || { value: 65 }).value) / 100, 0, 1);
+        top = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.62 - 0.3 * pol, metalness: 0.04,
+          envMapIntensity: 0.9 + 0.6 * pol, clearcoat: pol * 0.9, clearcoatRoughness: 0.1 + 0.25 * (1 - pol) });
+        const dn = makeDetailNormal('marble', t.w || 60, Wcm, Lcm, groutCm, offPct);
+        top.normalMap = dn; top.normalScale = new THREE.Vector2(0.9, 0.9);
       } else {
         top = new THREE.MeshPhongMaterial({ map: tex, shininess: 45, specular: 0x3a342c });
       }
@@ -1575,20 +1725,25 @@ function buildRoom3D() {
       if (wImg && wImg.complete !== false) {
         const tFB = makeTex(surfaceCanvas(wt, Wcm, wallHcm, offWall(), groutCm, wImg));
         const tLR = makeTex(surfaceCanvas(wt, Lcm, wallHcm, offWall(), groutCm, wImg));
-        const wallMat = tex => {
+        const wallMat = (tex, gw, gh) => {
           if (!pbrMaps()) return new THREE.MeshLambertMaterial({ map: tex });
           const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.7 });
-          const nm = cloneRepeat('plasterNor', 2);
-          if (nm) { m.normalMap = nm; m.normalScale = new THREE.Vector2(0.5, 0.5); }
+          const dn = makeDetailNormal('plaster', wt.w || 60, gw, gh, groutCm, offWall());
+          m.normalMap = dn; m.normalScale = new THREE.Vector2(0.8, 0.8);
           return m;
         };
-        const wallAdd = (gw, tex, x, z, ry) => {
-          add(new THREE.PlaneGeometry(gw, wallH), wallMat(tex), x, z, ry);
+        const wallAdd = (gw, gh, tex, x, z, ry) => {
+          add(new THREE.PlaneGeometry(gw, gh), wallMat(tex, gw, gh), x, z, ry);
         };
-        wallAdd(W, tFB, 0, -L / 2, 0);
-        wallAdd(W, tFB, 0, L / 2, Math.PI);
-        wallAdd(L, tLR, -W / 2, 0, Math.PI / 2);
-        wallAdd(L, tLR, W / 2, 0, -Math.PI / 2);
+        R3.winOn = W >= 2.4 && wallH >= 2.2;
+        if (R3.winOn) {
+          addWindowWall(W, wallH, L, new THREE.MeshStandardMaterial({ color: 0xefe9dc, roughness: 0.9, metalness: 0 }));
+        } else {
+          wallAdd(W, wallH, tFB, 0, -L / 2, 0);
+        }
+        wallAdd(W, wallH, tFB, 0, L / 2, Math.PI);
+        wallAdd(L, wallH, tLR, -W / 2, 0, Math.PI / 2);
+        wallAdd(L, wallH, tLR, W / 2, 0, -Math.PI / 2);
         ok = true;
       }
     }
@@ -1611,7 +1766,9 @@ function buildRoom3D() {
 
   /* پوستهٔ آپارتمان واقعی (GLB) — با سوییچ کاربر (پیش‌فرض خاموش) */
   if (roomStudio().env3d) aptLoad(W, L);
+  furnLoad(W, L);
 
+  applyLights();
   applyCamPreset(R3.mode);
   size3D();
   if (pending) R3.dirty = true; /* بعد از بارگذاری تصویر کاشی، دوباره ساخته می‌شود */

@@ -84,6 +84,10 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
         <canvas id="cv3d"></canvas>
         <div class="hud3" id="hud3">
           <button type="button" class="chip3" id="env3dBtn" title="پوستهٔ آپارتمان واقعی در نمای سه‌بعدی">🏢 محیط</button>
+          <button type="button" class="chip3 active" data-light="day" title="نور روز">☀ روز</button>
+          <button type="button" class="chip3" data-light="evening" title="نور گرم عصر">🌇 عصر</button>
+          <button type="button" class="chip3" data-light="night" title="نور شب">🌙 شب</button>
+          <button type="button" class="chip3" id="furn3d" title="مبلمان مقیاس">🛋 مبلمان</button>
           <button type="button" class="chip3 active" data-cam="orbit">سه‌ربع</button>
           <button type="button" class="chip3" data-cam="eye">هم‌قد</button>
           <button type="button" class="chip3" data-cam="top">از بالا</button>
@@ -119,6 +123,10 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       <div class="field-row">
         <div class="field"><label>بندکشی: <b id="rmGroutVal">۲</b> میلی‌متر</label><input type="range" id="rmGrout" min="0" max="8" step="0.5" value="2"></div>
         <div class="field"><label>پرت و شکست: <b id="rmWasteVal">۱۰</b>٪</label><input type="range" id="rmWaste" min="0" max="30" step="1" value="10"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>صیقل کف: <b id="rmPolishVal">۶۵</b>٪</label><input type="range" id="rmPolish" min="0" max="100" step="5" value="65"></div>
+        <div class="field"><label>پنجره و نور</label><span class="sec-sub" style="font-size:11px">دیوار پشت خودکار پنجره می‌گیرد (اتاق عریض)</span></div>
       </div>
       <label class="check"><input type="checkbox" id="rmGrid" checked> خطوط راهنمای متر</label>
     </div>
@@ -297,7 +305,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>کاشی‌چین v2.3</b> — استودیوی حرفه‌ای چیدمان کاشی با کاتالوگ ۳۰۰ کاشی (گهرفام، حافظ، ستاره میبد، امین)، نمای سه‌بعدی واقع‌نما با نور محیطی HDRI و بافت‌های سنگی، خروجی عکس و حالت شب/روز با ذخیرهٔ ماندگار. تمام داده‌ها روی خود دستگاه نگه داشته می‌شود.</p>
+      <p class="about-txt"><b>کاشی‌چین v2.4</b> — استودیوی حرفه‌ای چیدمان کاشی با کاتالوگ ۳۰۰ کاشی (گهرفام، حافظ، ستاره میبد، امین)، نمای سه‌بعدی سینمایی: صیقل و عمق بندکشی، نور روز/عصر/شب، پنجره و مبلمان مقیاس، خروجی عکس و حالت شب/روز با ذخیرهٔ ماندگار. تمام داده‌ها روی خود دستگاه نگه داشته می‌شود.</p>
       <div class="btn-row">
         <button id="abExport" class="btn ghost" style="flex:1">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M17 8l-5 5-5-5M12 13V1"/></svg>
