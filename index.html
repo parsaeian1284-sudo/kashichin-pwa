@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f2ed">
+<script>
+(function(){try{var d=localStorage.getItem('kcDark');
+if(d===null)d=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'1':'0';
+if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
+</script>
+<meta name="description" content="کاشی‌چین — استودیوی حرفه‌ای چیدمان و پیش‌نمایش کاشی با نمای سه‌بعدی زنده">
+<title>کاشی‌چین — استودیوی حرفه‌ای چیدمان کاشی</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="appbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24">
+        <rect x="2.6" y="2.6" width="8.6" height="8.6" rx="2" fill="#211d18"/>
+        <rect x="12.8" y="2.6" width="8.6" height="8.6" rx="2" fill="#c05f2e"/>
+        <rect x="2.6" y="12.8" width="8.6" height="8.6" rx="2" fill="#c05f2e" opacity=".55"/>
+        <rect x="12.8" y="12.8" width="8.6" height="8.6" rx="2" fill="#211d18"/>
+      </svg>
+    </span>
+    <div class="brand-txt">
+      <h1>کاشی‌چین</h1>
+      <p>استودیوی حرفه‌ای چیدمان کاشی</p>
+    </div>
+  </div>
+  <div class="appbar-actions" style="display:flex;gap:8px;align-items:center">
+  <button id="btnTheme" class="icon-btn" aria-label="تغییر حالت روز و شب">
+    <svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    <svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+  </button>
+  <button id="btnSettings" class="icon-btn" aria-label="تنظیمات و پشتیبان">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg>
+  </button>
+  </div>
+</header>
+
+<!-- ناوبری -->
+<nav class="tabbar">
+  <button class="tb active" data-tab="room">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8.5L12 3l9 5.5V21"/><path d="M3 21h18M9.5 21v-5.5h5V21"/></svg>
+    <span>استودیو</span>
+  </button>
+  <button class="tb" data-tab="preview">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+    <span>پیش‌نمایش</span>
+  </button>
+  <button class="tb" data-tab="tiles">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></svg>
+    <span>کاشی‌ها</span>
+  </button>
+</nav>
+
+<main id="main">
+
+  <!-- ============ استودیوی فضا ============ -->
+  <section id="tab-room" class="tab active">
+    <div class="sec-head room-head">
+      <h2>فضای خودت را بچین</h2>
+      <span class="sec-sub">الگو را انتخاب کن، ابعاد را عوض کن، نتیجه را زنده ببین</span>
+    </div>
+    <div class="type-chips" id="roomTypes"></div>
+    <div class="tpl-head"><h3>الگوهای آماده</h3><span>کاشی‌ها بعداً قابل جایگزینی‌اند</span></div>
+    <div class="tpl-row" id="tplRow"></div>
+    <div class="slots" id="slotRow"></div>
+
+    <div class="canvas-card stage">
+      <div class="seg-row" id="viewToggle">
+        <button type="button" class="seg active" data-view="floor">کف</button>
+        <button type="button" class="seg" data-view="wall">دیوار</button>
+        <button type="button" class="seg" data-view="3d">سه‌بعدی</button>
+      </div>
+      <canvas id="cvRoom"></canvas>
+      <div id="cv3dWrap" hidden>
+        <canvas id="cv3d"></canvas>
+        <div class="hud3" id="hud3">
+          <button type="button" class="chip3 active" data-cam="orbit">سه‌ربع</button>
+          <button type="button" class="chip3" data-cam="eye">هم‌قد</button>
+          <button type="button" class="chip3" data-cam="top">از بالا</button>
+          <button type="button" class="chip3" id="spin3d">چرخش خودکار</button>
+        </div>
+        <div class="hint3">چرخش با کشیدن — زوم با دو انگشت</div>
+      </div>
+    </div>
+
+    <div class="panel compact">
+      <div class="panel-title">تنظیمات فضا</div>
+      <div class="field" id="wallHField" hidden>
+        <label>بلندی دیوار (سانتی‌متر)</label>
+        <input type="number" id="rmWallH" value="240" min="100" max="400" inputmode="numeric">
+      </div>
+      <div class="field-row">
+        <div class="field"><label>عرض (سانتی‌متر)</label><input type="number" id="rmW" value="350" min="50" max="3000" inputmode="numeric"></div>
+        <div class="field"><label>طول (سانتی‌متر)</label><input type="number" id="rmL" value="400" min="50" max="3000" inputmode="numeric"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>کاشی کف</label><select id="rmTile"></select></div>
+        <div class="field">
+          <label>نوع چیدمان</label>
+          <select id="rmOffset">
+            <option value="0">راسته (ستونی)</option>
+            <option value="33">یک‌سوم</option>
+            <option value="50" selected>نیم (آجری)</option>
+            <option value="25">یک‌چهارم</option>
+            <option value="rot">لوزی/چرخیده ۹۰°</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>بندکشی: <b id="rmGroutVal">۲</b> میلی‌متر</label><input type="range" id="rmGrout" min="0" max="8" step="0.5" value="2"></div>
+        <div class="field"><label>پرت و شکست: <b id="rmWasteVal">۱۰</b>٪</label><input type="range" id="rmWaste" min="0" max="30" step="1" value="10"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="rmGrid" checked> خطوط راهنمای متر</label>
+    </div>
+
+    <div class="stats" id="rmStats"></div>
+
+    <div class="btn-row">
+      <button id="rmExport" class="btn primary">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M7 10l5 5 5-5M12 15V3"/></svg>
+        عکس چیدمان
+      </button>
+      <button id="rmWa" class="btn gold">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.7 14.2c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.8-.6-3.1-1.3-5.1-4.4-5.3-4.6-.2-.2-1.3-1.7-1.3-3.2s.8-2.3 1.1-2.6c.3-.3.6-.4.8-.4h.6c.2 0 .5-.1.7.5.2.6.8 2 .9 2.1.1.1.1.3 0 .5-.1.2-.2.3-.3.5-.2.2-.4.4-.5.5-.2.2-.3.4-.1.7.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1.2-.2.8-.9 1-1.2.2-.3.4-.2.7-.1.3.1 1.7.8 2 1 .3.2.5.2.6.4.1.1.1.7-.1 1.3z"/></svg>
+        ارسال برای مشتری
+      </button>
+      <button id="rmCopy" class="btn ghost">کپی متن</button>
+    </div>
+  </section>
+
+  <!-- ============ پیش‌نمایش طرح ============ -->
+  <section id="tab-preview" class="tab">
+    <div class="sec-head">
+      <h2>پیش‌نمایش زندهٔ طرح</h2>
+      <span class="sec-sub">کشیدن روی تصویر = جابه‌جایی</span>
+    </div>
+    <div class="canvas-card">
+      <canvas id="cvPreview"></canvas>
+      <div class="canvas-tools">
+        <button class="tool" id="pvZoomOut" aria-label="کوچک‌نمایی">−</button>
+        <input type="range" id="pvZoom" min="30" max="220" value="100">
+        <button class="tool" id="pvZoomIn" aria-label="بزرگ‌نمایی">+</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="field">
+        <label>کاشی</label>
+        <select id="pvTile"></select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>اندازهٔ نما</label>
+          <select id="pvArea">
+            <option value="100x100">۱×۱ متر</option>
+            <option value="150x200" selected>۱٫۵×۲ متر</option>
+            <option value="200x300">۲×۳ متر</option>
+            <option value="100x250">۱×۲٫۵ متر (دیوار)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>چیدمان</label>
+          <select id="pvOffset">
+            <option value="0">راسته</option>
+            <option value="33">یک‌سوم</option>
+            <option value="50" selected>نیم‌برش (آجری)</option>
+            <option value="25">یک‌چهارم</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>بندکشی: <b id="pvGroutVal">۲</b> میلی‌متر</label>
+          <input type="range" id="pvGrout" min="0" max="8" step="0.5" value="2">
+        </div>
+        <div class="field">
+          <label>رنگ بند</label>
+          <div class="swatches" id="pvGroutColors"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button id="pvExport" class="btn primary">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M7 10l5 5 5-5M12 15V3"/></svg>
+          ذخیره / ارسال عکس
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ کاشی‌های من ============ -->
+  <section id="tab-tiles" class="tab">
+    <div class="sec-head">
+      <h2>کاشی‌های من</h2>
+      <span class="sec-sub" id="tileCount"></span>
+    </div>
+    <div id="brandRow" class="brand-row" hidden></div>
+    <div id="tileGrid" class="tile-grid"></div>
+    <button id="btnAddTile" class="fab">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      کاشی جدید
+    </button>
+    <p class="hint">برای محاسبهٔ تعداد کارتن، «متر مربع هر کارتن» را از فاکتور کاشی بگیرید؛ پیش‌فرض‌ها تقریبی‌اند.</p>
+  </section>
+
+</main>
+
+<!-- ============ مودال: کاشی جدید/ویرایش ============ -->
+<div id="tileModal" class="modal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3 id="tmTitle">کاشی جدید</h3>
+      <button class="icon-btn dark" id="tmClose" aria-label="بستن">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="tm-preview-row">
+        <div class="tm-thumb"><canvas id="tmThumb" width="120" height="120"></canvas></div>
+        <div class="tm-src-toggle">
+          <button id="tmSrcPhoto" class="seg active">عکس کاشی</button>
+          <button id="tmSrcGen" class="seg">طرح آماده</button>
+        </div>
+      </div>
+      <div id="tmPhotoBox">
+        <label class="btn ghost block">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 16l-3.5-3.5L11 19"/></svg>
+          انتخاب عکس از گوشی
+          <input type="file" id="tmFile" accept="image/*" hidden>
+        </label>
+        <p class="hint">عکس را از گالری یا دوربین بردارید؛ خودکار کوچک و بهینه می‌شود.</p>
+      </div>
+      <div id="tmGenBox" hidden>
+        <div class="field-row">
+          <div class="field">
+            <label>نوع طرح</label>
+            <select id="tmPattern">
+              <option value="marble">مرمر</option>
+              <option value="speckle">گرانیت/ترزو</option>
+              <option value="wood">چوب</option>
+              <option value="solid">ساده</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>رنگ پایه</label>
+            <input type="color" id="tmColor" value="#e8e2d6">
+          </div>
+        </div>
+        <button id="tmShuffle" class="btn ghost block">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+          یک نمونهٔ دیگر از طرح (تکرار بزنید)
+        </button>
+      </div>
+      <div class="field">
+        <label>نام کاشی</label>
+        <input type="text" id="tmName" placeholder="مثلاً مرمر کرم شاهان" maxlength="40">
+      </div>
+      <div class="field">
+        <label>اندازه (سانتی‌متر)</label>
+        <div class="chips" id="tmSizes"></div>
+        <div class="field-row" style="margin-top:6px">
+          <div class="field"><label>عرض</label><input type="number" id="tmW" value="60" min="5" max="300" inputmode="numeric"></div>
+          <div class="field"><label>طول</label><input type="number" id="tmH" value="60" min="5" max="300" inputmode="numeric"></div>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>عدد در هر کارتن</label><input type="number" id="tmPerBox" value="4" min="1" max="50" inputmode="numeric"></div>
+        <div class="field"><label>متر مربع هر کارتن</label><input type="number" id="tmBoxM2" value="1.44" min="0.1" step="0.01" inputmode="decimal"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>بندکشی پیش‌فرض (میلی‌متر)</label><input type="number" id="tmGrout" value="2" min="0" max="8" step="0.5" inputmode="decimal"></div>
+        <div class="field"><label>رنگ بند پیش‌فرض</label><input type="color" id="tmGroutColor" value="#d8d2c4"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button id="tmDelete" class="btn danger" hidden>حذف کاشی</button>
+      <button id="tmSave" class="btn primary" style="flex:1">ذخیرهٔ کاشی</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ مودال: تنظیمات ============ -->
+<div id="aboutModal" class="modal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3>تنظیمات و پشتیبان</h3>
+      <button class="icon-btn dark" id="abClose" aria-label="بستن">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p class="about-txt"><b>کاشی‌چین v2.2</b> — استودیوی حرفه‌ای چیدمان کاشی با کاتالوگ ۳۰۰ کاشی (گهرفام، حافظ، ستاره میبد، امین)، نمای سه‌بعدی زنده، خروجی عکس و حالت شب/روز با ذخیرهٔ ماندگار. تمام داده‌ها روی خود دستگاه نگه داشته می‌شود.</p>
+      <div class="btn-row">
+        <button id="abExport" class="btn ghost" style="flex:1">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M17 8l-5 5-5-5M12 13V1"/></svg>
+          پشتیبان‌گیری
+        </button>
+        <button id="abImport" class="btn ghost" style="flex:1">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M7 8l5-5 5 5M12 3v12"/></svg>
+          بازیابی
+          <input type="file" id="abFile" accept="application/json,.json" hidden>
+        </button>
+      </div>
+      <button id="abReset" class="btn danger block">پاک کردن همهٔ داده‌ها</button>
+      <p class="hint">با «پشتیبان‌گیری» یک فایل JSON می‌گیرید؛ با «بازیابی» هر وقت خواستید کاشی‌ها و چیدمان‌ها برمی‌گردند.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ مودال: انتخاب کاشی برای کف/دیوار ============ -->
+<div id="pickModal" class="modal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3 id="pickTitle">انتخاب کاشی</h3>
+      <button class="icon-btn dark" id="pickClose" aria-label="بستن">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body"><div id="pickGrid" class="pick-grid"></div></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
