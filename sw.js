@@ -1,5 +1,5 @@
 /* ===== کاشی‌چین v2.2 — کش آفلاین ===== */
-const CACHE = 'kashichin-v2.4';
+const CACHE = 'kashichin-v2.6';
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,17 @@ const ASSETS = [
   './fonts/Vazirmatn-Bold.ttf',
   './icon-192.png',
   './icon-512.png',
+  './tiles/img/ali/g01.jpg',
+  './tiles/img/ali/g03.jpg',
+  './tiles/img/ali/g04.jpg',
+  './tiles/img/ali/g05.jpg',
+  './tiles/img/ali/g23.jpg',
+  './tiles/img/ali/g13.jpg',
+  './tiles/img/ali/g19.jpg',
+  './tiles/img/ali/g21.jpg',
+  './tiles/img/ali/g22.jpg',
+  './tiles/img/ali/g24.jpg',
+  './tiles/img/ali/g26.jpg',
 ];
 
 self.addEventListener('install', e => {

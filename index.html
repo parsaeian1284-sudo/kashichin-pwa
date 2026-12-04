@@ -58,6 +58,10 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></svg>
     <span>کاشی‌ها</span>
   </button>
+  <button class="tb" data-tab="spaces">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m3 17 5-4.5 4 3.5 3.5-3L21 17"/></svg>
+    <span>فضاها</span>
+  </button>
 </nav>
 
 <main id="main">
@@ -80,6 +84,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
         <button type="button" class="seg" data-view="3d">سه‌بعدی</button>
       </div>
       <canvas id="cvRoom"></canvas>
+      <div class="wall-face-row" id="wallFaceRow" hidden></div>
       <div id="cv3dWrap" hidden>
         <canvas id="cv3d"></canvas>
         <div class="hud3" id="hud3">
@@ -219,7 +224,34 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     <p class="hint">برای محاسبهٔ تعداد کارتن، «متر مربع هر کارتن» را از فاکتور کاشی بگیرید؛ پیش‌فرض‌ها تقریبی‌اند.</p>
   </section>
 
+  <!-- ============ تب: فضاهای ALI ============ -->
+  <section id="tab-spaces" class="tab">
+    <div class="sec-head">
+      <h2>فضاهای آماده</h2>
+      <span class="sec-sub" id="spCount"></span>
+    </div>
+    <p class="hint">فضاهای واقعی اجراشده با کاشی‌های ALI. روی هر عکس بزنید تا تمام‌صفحه ببینید؛ نمونهٔ کاشی هر فضا در «کاشی‌ها» با برند ALI موجود است.</p>
+    <div id="spGrid" class="sp-grid"></div>
+  </section>
+
 </main>
+
+<!-- ============ لایت‌باکس فضاها ============ -->
+<div id="spaceLb" class="sp-lb">
+  <button id="spClose" class="sp-lb-x" type="button" aria-label="بستن" onclick="closeSpace()">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+  <button id="spPrev" class="sp-lb-nav sp-lb-prev" type="button" aria-label="قبلی">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>
+  </button>
+  <figure>
+    <img id="spImg" alt="">
+    <figcaption><b id="spTitle"></b><span id="spSub"></span></figcaption>
+  </figure>
+  <button id="spNext" class="sp-lb-nav sp-lb-next" type="button" aria-label="بعدی">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>
+  </button>
+</div>
 
 <!-- ============ مودال: کاشی جدید/ویرایش ============ -->
 <div id="tileModal" class="modal">
@@ -305,7 +337,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>کاشی‌چین v2.4</b> — استودیوی حرفه‌ای چیدمان کاشی با کاتالوگ ۳۰۰ کاشی (گهرفام، حافظ، ستاره میبد، امین)، نمای سه‌بعدی سینمایی: صیقل و عمق بندکشی، نور روز/عصر/شب، پنجره و مبلمان مقیاس، خروجی عکس و حالت شب/روز با ذخیرهٔ ماندگار. تمام داده‌ها روی خود دستگاه نگه داشته می‌شود.</p>
+      <p class="about-txt"><b>کاشی‌چین v2.6</b> — استودیوی حرفه‌ای چیدمان کاشی با کاتالوگ ۳۰۰ کاشی (گهرفام، حافظ، ستاره میبد، امین، ALI) و گالری «فضاهای آماده» با عکس واقعی اجراها، کاشی مستقل برای هر چهار دیوار. نمای سه‌بعدی سینمایی: صیقل و عمق بندکشی، نور روز/عصر/شب، پنجره و مبلمان مقیاس، خروجی عکس و حالت شب/روز با ذخیرهٔ ماندگار. تمام داده‌ها روی خود دستگاه نگه داشته می‌شود.</p>
       <div class="btn-row">
         <button id="abExport" class="btn ghost" style="flex:1">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M17 8l-5 5-5-5M12 13V1"/></svg>
@@ -333,6 +365,12 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body"><div id="pickGrid" class="pick-grid"></div></div>
+    <div class="modal-foot" id="pickFoot" hidden>
+      <div class="pick-foot-row">
+        <button type="button" class="btn primary" id="pickOne">اعمال به همین دیوار</button>
+        <button type="button" class="btn gold" id="pickAllWalls">هر ۴ دیوار</button>
+      </div>
+    </div>
   </div>
 </div>
 

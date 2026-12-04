@@ -365,6 +365,7 @@ function renderAll() {
   if (!act) return;
   if (act.id === 'tab-preview') renderPreview();
   if (act.id === 'tab-room') renderRoom();
+  if (act.id === 'tab-spaces') renderSpaces();
 }
 
 function tileById(id) { return (db.tiles || []).find(t => t.id === id) || db.tiles[0]; }
@@ -453,10 +454,20 @@ function renderRoom() {
   }
   let html;
   if (ty.wall) {
-    const wt = tileById(s.wallId) || st.tile;
-    const ws = statsFor(wt, st.W, clamp(+$('#rmWallH').value || 240, 100, 400), offWall(), +$('#rmWaste').value || 0);
+    const wallH = clamp(+$('#rmWallH').value || 240, 100, 400);
+    const waste = +$('#rmWaste').value || 0;
+    const per = WALL_SLOTS.map(x => {
+      const t = wallTile(x.id);
+      const span = x.span === 'L' ? st.L : st.W;
+      return { x, t, st: t ? statsFor(t, span, wallH, offWall(), waste) : null };
+    });
+    const tot = { m2: 0, tiles: 0, boxes: 0, cuts: 0, waste };
+    per.forEach(p => { if (p.st) { tot.m2 += p.st.m2; tot.tiles += p.st.tiles; tot.boxes += p.st.boxes; tot.cuts += p.st.cuts; } });
     html = '<div class="stat-group-h">کف</div>' + floorCards(st) +
-           '<div class="stat-group-h">دیوار</div>' + floorCards(ws);
+           '<div class="stat-group-h">دیوارها — جمع هر ۴ دیوار</div>' + floorCards(tot) +
+           '<div class="wall-lines">' + per.map(p =>
+             `<div class="wall-line"><span>${p.x.name}</span><b>${p.t ? (p.t.name || 'بی‌نام') : '—'}</b>` +
+             `<i>${p.st ? fa(Math.round(p.st.boxes)) + ' کارتن' : '—'}</i></div>`).join('') + '</div>';
   } else {
     html = floorCards(st);
   }
@@ -594,15 +605,23 @@ function customerText() {
     `کف: ${fmt(st.tiles, 0)} کاشی ≈ ${fmt(st.boxes, 0)} کارتن (${fmt(st.cuts, 0)} برش‌خور)`,
   ];
   if (ty.wall) {
-    const wt = tileById(s.wallId);
-    if (wt) {
-      const wallH = clamp(+$('#rmWallH').value || 240, 100, 400);
-      const ws = statsFor(wt, st.W, wallH, offWall(), +$('#rmWaste').value || 0);
+    const wallH = clamp(+$('#rmWallH').value || 240, 100, 400);
+    const waste = +$('#rmWaste').value || 0;
+    const per = WALL_SLOTS.map(x => {
+      const t = wallTile(x.id);
+      const span = x.span === 'L' ? st.L : st.W;
+      return { x, t, st: t ? statsFor(t, span, wallH, offWall(), waste) : null };
+    }).filter(p => p.t && p.st);
+    if (per.length) {
+      const wTiles = per.reduce((a, p) => a + p.st.tiles, 0);
+      const wBoxes = per.reduce((a, p) => a + p.st.boxes, 0);
+      const wCuts = per.reduce((a, p) => a + p.st.cuts, 0);
+      lines.push(`چیدمان دیوار: ${OFFSET_LABEL[offWall()] || 'معمولی'} (ارتفاع ${fa(wallH)} سانتی‌متر)`);
+      per.forEach(p => lines.push(
+        `— ${p.x.name}: ${p.t.name} ${fa(p.t.w)}×${fa(p.t.h)} ≈ ${fmt(p.st.boxes, 0)} کارتن`));
       lines.push(
-        `کاشی دیوار: ${wt.name} — ${fa(wt.w)}×${fa(wt.h)} (ارتفاع ${fa(wallH)} سانتی‌متر)`,
-        `چیدمان دیوار: ${OFFSET_LABEL[offWall()] || 'معمولی'}`,
-        `دیوار: ${fmt(ws.tiles, 0)} کاشی ≈ ${fmt(ws.boxes, 0)} کارتن (${fmt(ws.cuts, 0)} برش)`,
-        `جمع کارتن: ${fmt(st.boxes + ws.boxes, 0)} کارتن (با ${fa(st.waste)}٪ پرت)`,
+        `دیوارها جمع: ${fmt(wTiles, 0)} کاشی ≈ ${fmt(wBoxes, 0)} کارتن (${fmt(wCuts, 0)} برش)`,
+        `جمع کارتن: ${fmt(st.boxes + wBoxes, 0)} کارتن (با ${fa(st.waste)}٪ پرت)`,
       );
     }
   }
@@ -744,6 +763,52 @@ function currentGenPreview() {
   return genTileImage($('#tmPattern').value, $('#tmColor').value, tm.seed, w, h);
 }
 
+/* ---------- گالری فضاهای ALI ---------- */
+const SPACES = [
+  { img: 'tiles/img/ali/g10.jpg', title: 'سنگ مرمر کلاکاتا',  sub: 'حمام روشن با دیوار شیاردار و نور مخفی' },
+  { img: 'tiles/img/ali/g19.jpg', title: 'سنگ تیرهٔ دیزاین',   sub: 'فضای دراماتیک با آینهٔ گرد و کف طوسی' },
+  { img: 'tiles/img/ali/g26.jpg', title: 'کف سنگ مشکی',       sub: 'رگه‌های سفید براق — مناسب کفپذیرایی لوکس' },
+  { img: 'tiles/img/ali/g03.jpg', title: 'طوسی بتنی مات',     sub: 'سبک مینیمال و خنثی' },
+  { img: 'tiles/img/ali/g05.jpg', title: 'مرمر سفید براق',    sub: 'نشیست با میز گرد و صندلی چرم' },
+  { img: 'tiles/img/ali/g21.jpg', title: 'بژ روشن و دلباز',    sub: 'نور طبیعی و کف براق' },
+  { img: 'tiles/img/ali/g01.jpg', title: 'خاکستری مدرن',      sub: 'کف بزرگ‌فرمت با مبلمان خنثی' },
+  { img: 'tiles/img/ali/g13.jpg', title: 'گرم و طبیعی',       sub: 'ترکیب چوب و سنگ کرم' },
+  { img: 'tiles/img/ali/g22.jpg', title: 'سفید و آبی فیروزه‌ای', sub: 'پذیرایی روشن با لهجهٔ رنگی' },
+  { img: 'tiles/img/ali/g04.jpg', title: 'کرم و rattan',      sub: 'فضای آرام با بافت طبیعی' },
+  { img: 'tiles/img/ali/g24.jpg', title: 'سبز و سنگ',         sub: 'حمام باغی با دیوار سنگی روشن' },
+];
+let _spOpen = -1;
+function openSpaceAt(i) {
+  _spOpen = i;
+  const sp = SPACES[i];
+  if (!sp) return;
+  $('#spImg').src = sp.img;
+  $('#spTitle').textContent = sp.title || '';
+  $('#spSub').textContent = sp.sub || '';
+  $('#spaceLb').classList.add('show');
+}
+function closeSpace() { _spOpen = -1; $('#spaceLb').classList.remove('show'); }
+function renderSpaces() {
+  const grid = $('#spGrid');
+  if (!grid || grid.childElementCount === SPACES.length) return;
+  grid.innerHTML = SPACES.map((sp, i) => `
+    <button class="sp-card" type="button" data-sp="${i}">
+      <img loading="lazy" src="${sp.img}" alt="${sp.title}">
+      <span class="sp-meta"><b>${sp.title}</b><i>${sp.sub}</i></span>
+    </button>`).join('');
+  const cnt = $('#spCount');
+  if (cnt) cnt.textContent = fa(SPACES.length) + ' فضای آماده';
+  grid.querySelectorAll('.sp-card').forEach(b => b.onclick = () => openSpaceAt(+b.dataset.sp));
+}
+function bindSpaceLb() {
+  const lb = $('#spaceLb');
+  if (!lb) return;
+  lb.addEventListener('click', e => { if (e.target.id === 'spaceLb') return closeSpace(); });
+  const prev = $('#spPrev'), next = $('#spNext');
+  if (prev) prev.onclick = () => openSpaceAt((_spOpen - 1 + SPACES.length) % SPACES.length);
+  if (next) next.onclick = () => openSpaceAt((_spOpen + 1) % SPACES.length);
+}
+
 /* ---------- تب‌ها ---------- */
 function switchTab(name) {
   $$('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
@@ -769,6 +834,7 @@ function init() {
 
   // افزودن کاشی
   $('#btnAddTile').onclick = () => openTileModal(null);
+  bindSpaceLb();
   $('#tmClose').onclick = () => $('#tileModal').classList.remove('show');
   $('#tileModal').addEventListener('click', e => { if (e.target.id === 'tileModal') $('#tileModal').classList.remove('show'); });
   $('#tmSrcPhoto').onclick = () => { setSrc('photo'); drawTmThumb(); };
@@ -1077,7 +1143,7 @@ function ensureTile(sp) {
 /* --- وضعیت استودیوی فضا --- */
 function roomStudio() {
   db.ui = db.ui || {};
-  if (!db.ui.room) db.ui.room = { type: 'living', tpl: 0, view: 'floor', offF: 50, offW: 33, wallId: null, env3d: false, furn: false, polish: 65 };
+  if (!db.ui.room) db.ui.room = { type: 'living', tpl: 0, view: 'floor', offF: 50, offW: 33, wallId: null, wallIds: null, wallFocus: 'back', env3d: false, furn: false, polish: 65 };
   const s = db.ui.room;
   if (!ROOM_TYPES.some(t => t.id === s.type)) s.type = 'living';
   if (s.tpl == null || s.tpl < 0) s.tpl = 0;
@@ -1087,13 +1153,42 @@ function curType() { return ROOM_TYPES.find(t => t.id === roomStudio().type) || 
 function offFloor() { const v = roomStudio().offF; return v == null ? 50 : v; }
 function offWall() { const v = roomStudio().offW; return v == null ? 33 : v; }
 
+/* --- v2.6: هر دیوار کاشی جداگانه --- */
+const WALL_SLOTS = [
+  { id: 'back',  name: 'دیوار پشت',  short: 'پشت',  span: 'W' },
+  { id: 'front', name: 'دیوار جلو',  short: 'جلو',  span: 'W' },
+  { id: 'left',  name: 'دیوار چپ',   short: 'چپ',   span: 'L' },
+  { id: 'right', name: 'دیوار راست', short: 'راست', span: 'L' },
+];
+function wallSlot(id) { return WALL_SLOTS.find(x => x.id === id) || WALL_SLOTS[0]; }
+function wallIds() {
+  const s = roomStudio();
+  if (!s.wallIds || typeof s.wallIds !== 'object') {
+    s.wallIds = { back: s.wallId || null, front: s.wallId || null, left: s.wallId || null, right: s.wallId || null };
+  }
+  return s.wallIds;
+}
+function wallTile(id) {
+  const s = roomStudio(), w = wallIds();
+  return tileById(w[id]) || tileById(s.wallId);
+}
+function setWallTile(id, tileId, all) {
+  const s = roomStudio(), w = wallIds();
+  if (all) { WALL_SLOTS.forEach(x => { w[x.id] = tileId; }); s.wallId = tileId; }
+  else w[id] = tileId;
+  saveDb();
+}
+
 function applyTemplate(i) {
   const s = roomStudio(); const ty = curType();
   s.tpl = i;
   const tpl = ty.tpls[i]; if (!tpl) return;
   const ft = ensureTile(tpl.floor);
   db.selRoom = ft.id;
-  if (ty.wall && tpl.wall) { const wt = ensureTile(tpl.wall); s.wallId = wt.id; }
+  if (ty.wall && tpl.wall) {
+    const wt = ensureTile(tpl.wall); s.wallId = wt.id;
+    const w = wallIds(); WALL_SLOTS.forEach(x => { w[x.id] = wt.id; });
+  }
   s.offF = tpl.offF;
   s.offW = tpl.offW != null ? tpl.offW : tpl.offF;
   $('#rmW').value = ty.defW; $('#rmL').value = ty.defL;
@@ -1119,11 +1214,25 @@ function renderRoomStudio() {
       `<b>${tp.name}</b><span class="sz">${fa(tp.floor.w)}×${fa(tp.floor.h)}${w ? ' + دیوار' : ''}</span></button>`;
   }).join('');
   const ft = tileById(db.selRoom);
-  const wt = ty.wall ? tileById(s.wallId) : null;
   let slots = '';
   if (ft) slots += slotChip('floor', 'کف', ft);
-  if (wt) slots += slotChip('wall', 'دیوار', wt);
+  if (ty.wall) WALL_SLOTS.forEach(x => {
+    const t = wallTile(x.id);
+    if (t) slots += slotChip('wall:' + x.id, x.short, t);
+  });
   $('#slotRow').innerHTML = slots;
+  const frow = $('#wallFaceRow');
+  if (frow) {
+    const show = !!ty.wall && s.view === 'wall';
+    frow.hidden = !show;
+    if (show) {
+      if (!WALL_SLOTS.some(x => x.id === s.wallFocus)) s.wallFocus = 'back';
+      frow.innerHTML = WALL_SLOTS.map(x => {
+        const t = wallTile(x.id);
+        return `<button type="button" class="wall-face-chip${x.id === s.wallFocus ? ' active' : ''}" data-w="${x.id}">${x.short}${t ? ' · ' + (t.name || 'بی‌نام') : ''}</button>`;
+      }).join('');
+    }
+  }
   $('#wallHField').hidden = !ty.wall;
   $('#viewToggle').style.display = 'flex';
   $$('#viewToggle .seg[data-view="wall"]').forEach(b => { b.style.display = ty.wall ? '' : 'none'; });
@@ -1134,17 +1243,36 @@ function renderRoomStudio() {
 
 function openPicker(slot) {
   const s = roomStudio();
-  $('#pickTitle').textContent = slot === 'floor' ? 'کاشی کف را انتخاب کنید' : 'کاشی دیوار را انتخاب کنید';
-  const cur = slot === 'floor' ? db.selRoom : s.wallId;
+  const isWall = String(slot).indexOf('wall:') === 0;
+  const wid = isWall ? String(slot).slice(5) : null;
+  const wname = isWall ? wallSlot(wid).name : '';
+  $('#pickTitle').textContent = isWall ? 'کاشی ' + wname + ' را انتخاب کنید' : 'کاشی کف را انتخاب کنید';
+  const cur = isWall ? (wallTile(wid) || {}).id : db.selRoom;
   $('#pickGrid').innerHTML = db.tiles.map(t =>
     `<button type="button" class="pick-card${t.id === cur ? ' active' : ''}" data-id="${t.id}"><img src="${tileImgSrc(t)}" alt="" loading="lazy"><span>${t.brand ? t.brand + ' · ' : ''}${t.name || 'بی‌نام'} — ${fa(t.w)}×${fa(t.h)}</span></button>`).join('');
-  $$('#pickGrid .pick-card').forEach(b => b.onclick = () => {
-    if (slot === 'floor') db.selRoom = b.dataset.id; else s.wallId = b.dataset.id;
-    saveDb();
-    $('#pickModal').classList.remove('show');
-    renderRoomStudio(); fillSelects(); scheduleRender();
-    toast(slot === 'floor' ? 'کاشی کف جایگزین شد' : 'کاشی دیوار جایگزین شد');
+  const closePick = () => $('#pickModal').classList.remove('show');
+  const done = msg => { closePick(); renderRoomStudio(); fillSelects(); scheduleRender(); toast(msg); };
+  /* کف: با یک کلیک اعمال می‌شود (رفتار قبلی) — دیوار: انتخاب ثم «اعمال» */
+  let picked = cur;
+  const cards = $$('#pickGrid .pick-card');
+  cards.forEach(b => b.onclick = () => {
+    if (!isWall) { db.selRoom = b.dataset.id; saveDb(); done('کاشی کف جایگزین شد'); return; }
+    picked = b.dataset.id;
+    cards.forEach(x => x.classList.toggle('active', x === b));
   });
+  const foot = $('#pickFoot');
+  if (foot) foot.hidden = !isWall;
+  const oneBtn = $('#pickOne'), allBtn = $('#pickAllWalls');
+  if (oneBtn) oneBtn.onclick = () => {
+    if (!picked) return;
+    setWallTile(wid, picked, false);
+    done('کاشی ' + wname + ' جایگزین شد');
+  };
+  if (allBtn) allBtn.onclick = () => {
+    if (!picked) return;
+    setWallTile(wid, picked, true);
+    done('کاشی روی هر ۴ دیوار اعمال شد');
+  };
   $('#pickModal').classList.add('show');
 }
 
@@ -1195,7 +1323,8 @@ function drawWallScene(g, pxW, pxH, o) {
   const dprEff = o.dprEff || 1;
   const X = v => ox + (v - world.x) * scale, Y = v => oy + (v - world.y) * scale;
   const s = roomStudio();
-  const wt = tileById(s.wallId), ft = tileById(db.selRoom);
+  const focus = WALL_SLOTS.some(x => x.id === s.wallFocus) ? s.wallFocus : 'back';
+  const wt = wallTile(focus), ft = tileById(db.selRoom);
   g.fillStyle = '#f1ece1'; g.fillRect(0, 0, pxW, pxH);
   const grout = (+$('#rmGrout').value || 0) / 10;
   if (wt) {
@@ -1214,7 +1343,7 @@ function drawWallScene(g, pxW, pxH, o) {
   g.strokeRect(X(0), Y(0), W * scale, wallH * scale);
   g.beginPath(); g.moveTo(X(0), Y(wallH)); g.lineTo(X(W), Y(wallH)); g.stroke();
   g.fillStyle = '#a34c20'; g.font = `700 ${13 * dprEff}px Vazir, Tahoma`; g.textAlign = 'center';
-  g.fillText(fa(W) + ' × ' + fa(wallH) + ' سانتی‌متر', X(W / 2), Y(0) - 8 * dprEff);
+  g.fillText(wallSlot(focus).name + ' — ' + fa(W) + ' × ' + fa(wallH) + ' سانتی‌متر', X(W / 2), Y(0) - 8 * dprEff);
   g.fillStyle = '#6b6459'; g.font = `${9.5 * dprEff}px Vazir, Tahoma`; g.textAlign = 'left';
   g.fillText('کف', X(0) + 2 * dprEff, Y(wallH + band) + 13 * dprEff);
 }
@@ -1245,6 +1374,12 @@ function initRoomStudio() {
   $('#slotRow').addEventListener('click', e => {
     const b = e.target.closest('.slot-chip'); if (!b) return;
     openPicker(b.dataset.slot);
+  });
+  const wfRow = $('#wallFaceRow');
+  if (wfRow) wfRow.addEventListener('click', e => {
+    const b = e.target.closest('.wall-face-chip'); if (!b) return;
+    s.wallFocus = b.dataset.w;
+    saveDb(); renderRoomStudio(); scheduleRender();
   });
   $$('#viewToggle .seg').forEach(b => b.onclick = () => {
     s.view = b.dataset.view;
@@ -1514,6 +1649,17 @@ function applyLights() {
 }
 
 /* دیوار پشت با پنجرهٔ واقعی (سوراخ + قاب + شیشه) */
+function normaliseWallUV(geo, W, wallH) {
+  const pos = geo.attributes.position;
+  if (!pos) return;
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    uv[i * 2] = (pos.getX(i) + W / 2) / W;
+    uv[i * 2 + 1] = pos.getY(i) / wallH;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+
 function addWindowWall(W, wallH, L, matPlain) {
   const winW = Math.min(1.6, W * 0.5), winH = Math.min(1.25, wallH - 1.4), sill = Math.max(0.8, wallH * 0.35);
   const shape = new THREE.Shape();
@@ -1522,6 +1668,7 @@ function addWindowWall(W, wallH, L, matPlain) {
   hole.moveTo(-winW / 2, sill); hole.lineTo(winW / 2, sill); hole.lineTo(winW / 2, sill + winH); hole.lineTo(-winW / 2, sill + winH); hole.closePath();
   shape.holes.push(hole);
   const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false });
+  normaliseWallUV(geo, W, wallH);
   const m = new THREE.Mesh(geo, matPlain);
   m.position.set(0, 0, -L / 2 - 0.12);
   m.castShadow = true; m.receiveShadow = true;
@@ -1711,7 +1858,6 @@ function buildRoom3D() {
 
   /* دیوارها: چهار صفحه با نرمال رو به داخل — دیوارهای نزدیک خودبه‌خود پشت‌صحنه‌اند */
   if (ty.wall) {
-    const wt = tileById(s.wallId);
     const add = (geo, mat, x, z, ry) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, wallH / 2, z); m.rotation.y = ry;
@@ -1719,33 +1865,41 @@ function buildRoom3D() {
       R3.scene.add(m); R3.meshes.push(m);
     };
     let ok = false;
-    if (wt) {
-      const wImg = tileImage(wt);
-      if (!wImg || wImg.complete === false) pending = true;
-      if (wImg && wImg.complete !== false) {
-        const tFB = makeTex(surfaceCanvas(wt, Wcm, wallHcm, offWall(), groutCm, wImg));
-        const tLR = makeTex(surfaceCanvas(wt, Lcm, wallHcm, offWall(), groutCm, wImg));
-        const wallMat = (tex, gw, gh) => {
-          if (!pbrMaps()) return new THREE.MeshLambertMaterial({ map: tex });
-          const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.7 });
-          const dn = makeDetailNormal('plaster', wt.w || 60, gw, gh, groutCm, offWall());
-          m.normalMap = dn; m.normalScale = new THREE.Vector2(0.8, 0.8);
-          return m;
-        };
-        const wallAdd = (gw, gh, tex, x, z, ry) => {
-          add(new THREE.PlaneGeometry(gw, gh), wallMat(tex, gw, gh), x, z, ry);
-        };
-        R3.winOn = W >= 2.4 && wallH >= 2.2;
-        if (R3.winOn) {
-          addWindowWall(W, wallH, L, new THREE.MeshStandardMaterial({ color: 0xefe9dc, roughness: 0.9, metalness: 0 }));
-        } else {
-          wallAdd(W, wallH, tFB, 0, -L / 2, 0);
-        }
-        wallAdd(W, wallH, tFB, 0, L / 2, Math.PI);
-        wallAdd(L, wallH, tLR, -W / 2, 0, Math.PI / 2);
-        wallAdd(L, wallH, tLR, W / 2, 0, -Math.PI / 2);
-        ok = true;
+    /* هر دیوار بافت کاشی خودش را دارد */
+    const texFor = (slot, gwCm, ghCm) => {
+      const t = wallTile(slot); if (!t) return null;
+      const img = tileImage(t);
+      if (!img || img.complete === false) { pending = true; return null; }
+      if (!(img.naturalWidth || img.width)) return null;
+      return { t, tex: makeTex(surfaceCanvas(t, gwCm, ghCm, offWall(), groutCm, img)) };
+    };
+    if (WALL_SLOTS.some(x => wallTile(x.id))) {
+      const b = texFor('back', Wcm, wallHcm);
+      const f = texFor('front', Wcm, wallHcm);
+      const l = texFor('left', Lcm, wallHcm);
+      const r = texFor('right', Lcm, wallHcm);
+      const wallMat = (t, tex, gw, gh) => {
+        if (!pbrMaps()) return new THREE.MeshLambertMaterial({ map: tex });
+        const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.7 });
+        const dn = makeDetailNormal('plaster', t.w || 60, gw, gh, groutCm, offWall());
+        m.normalMap = dn; m.normalScale = new THREE.Vector2(0.8, 0.8);
+        return m;
+      };
+      const wallAdd = (o, gw, gh, x, z, ry) => {
+        if (!o) return false;
+        add(new THREE.PlaneGeometry(gw, gh), wallMat(o.t, o.tex, gw, gh), x, z, ry);
+        return true;
+      };
+      R3.winOn = W >= 2.4 && wallH >= 2.2 && !!b;
+      if (R3.winOn) {
+        addWindowWall(W, wallH, L, wallMat(b.t, b.tex, W, wallH));
+      } else {
+        wallAdd(b, W, wallH, 0, -L / 2, 0);
       }
+      wallAdd(f, W, wallH, 0, L / 2, Math.PI);
+      wallAdd(l, L, wallH, -W / 2, 0, Math.PI / 2);
+      wallAdd(r, L, wallH, W / 2, 0, -Math.PI / 2);
+      ok = true;
     }
     if (!ok) {
       const pm = () => new THREE.MeshLambertMaterial({ color: 0xefe9dc });
