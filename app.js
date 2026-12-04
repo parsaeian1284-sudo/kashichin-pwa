@@ -400,10 +400,10 @@ function roomNumbers() {
   return { W, L };
 }
 
-function statsFor(tile, W, L, offVal, waste) {
+function statsFor(tile, W, L, offVal, waste, groutMmOverride) {
   if (!tile) return null;
   const tw = tile.w, th = tile.h;
-  const grout = (+$('#rmGrout').value || 0) / 10;
+  const grout = (groutMmOverride === undefined ? (+$('#rmGrout').value || 0) : (+groutMmOverride || 0)) / 10;
   const offSel = String(offVal);
   const rot90 = offSel === 'rot';
   const twr = rot90 ? th : tw, thr = rot90 ? tw : th;

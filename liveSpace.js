@@ -1,0 +1,500 @@
+/* ===== کاشی‌چین v2.7 — فضای زنده: تعویض کاشی روی عکس واقعی =====
+ * برای هر فضا ناحیهٔ کف و دیوار به‌صورت چهارگوشه (مختصات ۰..۱ نسبت به عکس)
+ * تعریف شده. کاشی انتخابی با هموگرافی پرسپکتیوی درست داخل آن ناحیه کشیده می‌شود،
+ * پس پرسپکتیو، بندکشی و آجورگی دقیقاً مثل کف/دیوار واقعی درمی‌آید.
+ */
+
+/* --- برچسب‌گذاری فضاها ---
+ * quad = [TL, TR, BR, BL] به ترتیب ساعتگرد، مختصات ۰..۱
+ * dims: کف = عرض×عمق سانتی‌متر، دیوار = عرض×ارتفاع
+ */
+const LIVE_SPACES = [
+  {
+    id: 'ls-living-beige', img: 'tiles/img/ali/g21.jpg', title: 'پذیرایی بژ روشن', room: 'living',
+    dims: { W: 400, L: 450, wallH: 260 },
+    floor: [[0.000, 0.452], [1.000, 0.510], [1.000, 1.000], [0.000, 1.000]],
+    maskF: 'tiles/img/ali/ls-living-beige-f.png',
+    wall: [[0.420, 0.000], [1.000, 0.000], [1.000, 0.505], [0.428, 0.485]],
+    maskW: 'tiles/img/ali/ls-living-beige-w.png',
+  },
+  {
+    id: 'ls-living-white', img: 'tiles/img/ali/g05.jpg', title: 'پذیرایی مرمر سفید', room: 'living',
+    dims: { W: 380, L: 420, wallH: 250 },
+    floor: [[0.000, 0.000], [1.000, 0.000], [1.000, 1.000], [0.000, 1.000]],
+    maskF: 'tiles/img/ali/ls-living-white-f.png',
+    wall: null, maskW: null,
+  },
+  {
+    id: 'ls-bath-white', img: 'tiles/img/ali/g10.jpg', title: 'حمام مرمر کلاکاتا', room: 'bath',
+    dims: { W: 300, L: 320, wallH: 260 },
+    floor: [[0.000, 0.875], [0.700, 0.885], [0.740, 1.000], [0.000, 1.000]],
+    maskF: 'tiles/img/ali/ls-bath-white-f.png',
+    wall: [[0.000, 0.000], [1.000, 0.000], [1.000, 0.875], [0.000, 0.875]],
+    maskW: 'tiles/img/ali/ls-bath-white-w.png',
+  },
+  {
+    id: 'ls-living-black', img: 'tiles/img/ali/g09.jpg', title: 'پذیرایی سنگ مشکی', room: 'living',
+    dims: { W: 420, L: 460, wallH: 260 },
+    floor: [[0.000, 0.372], [1.000, 0.320], [1.000, 1.000], [0.000, 1.000]],
+    maskF: 'tiles/img/ali/ls-living-black-f.png',
+    wall: null, maskW: null,
+  },
+  {
+    id: 'ls-living-top', img: 'tiles/img/ali/g24.jpg', title: 'پذیرایی از بالا', room: 'living',
+    dims: { W: 400, L: 400, wallH: 250 },
+    floor: [[0.000, 0.000], [1.000, 0.000], [1.000, 1.000], [0.000, 1.000]],
+    maskF: 'tiles/img/ali/ls-living-top-f.png',
+    wall: null, maskW: null,
+  },
+  {
+    id: 'ls-bath-dark', img: 'tiles/img/ali/g19.jpg', title: 'حمام سنگ تیره', room: 'bath',
+    dims: { W: 300, L: 300, wallH: 260 },
+    floor: [[[0.000, 0.795], [0.780, 0.775], [0.790, 1.000], [0.000, 1.000]], [[0.780, 0.775], [1.000, 0.865], [1.000, 1.000], [0.790, 1.000]]],
+    maskF: null,
+    wall: [[[0.000, 0.000], [0.765, 0.000], [0.790, 0.775], [0.000, 0.795]], [[0.765, 0.000], [1.000, 0.000], [1.000, 0.865], [0.790, 0.775]]],
+    maskW: 'tiles/img/ali/ls-bath-dark-w.png',
+  },
+];
+
+/* یک یا چند چهارگوش */
+function lsQuads(q) {
+  if (!q) return [];
+  return (Array.isArray(q[0]) && Array.isArray(q[0][0])) ? q : [q];
+}
+
+/* --- ماسک حذف (پیکسل‌های سفید = رنگ نکن) به‌صورت raster --- */
+const _maskCache = new Map();
+function lsMaskGet(path) {
+  if (!path) return null;
+  if (_maskCache.has(path)) {
+    const c = _maskCache.get(path);
+    return c === 'loading' ? 'loading' : c;
+  }
+  _maskCache.set(path, 'loading');
+  const im = new Image();
+  im.onload = () => {
+    try {
+      const c = document.createElement('canvas');
+      c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const g = c.getContext('2d');
+      g.drawImage(im, 0, 0);
+      _maskCache.set(path, { w: c.width, h: c.height, d: g.getImageData(0, 0, c.width, c.height).data });
+    } catch (e) { _maskCache.set(path, null); }
+    if (LS.open) lsRender();
+  };
+  im.onerror = () => { _maskCache.set(path, null); };
+  im.src = path;
+  return 'loading';
+}
+
+/* نمونه‌برداری عکس برای سایه‌زنی پیکسل‌به‌پیکسل.
+ * عمداً blur می‌شود (۱/۶) تا فقط نورِ سطح‌بزرگ (سایه، انعکاس پنجره،
+ * گرادیان لوستر) روی کاشی بنشیند؛ الگوی خودِ سنگ/کاشی قدیم «ابر» نسازد. */
+function lsPhotoSample(img, div, posK) {
+  const iw = img.naturalWidth || 300, ih = img.naturalHeight || 300;
+  const small = document.createElement('canvas');
+  small.width = Math.max(8, Math.round(iw / div)); small.height = Math.max(8, Math.round(ih / div));
+  const sg = small.getContext('2d');
+  sg.drawImage(img, 0, 0, small.width, small.height);
+  const c = document.createElement('canvas');
+  c.width = iw; c.height = ih;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(small, 0, 0, iw, ih);
+  return { w: iw, h: ih, d: g.getImageData(0, 0, iw, ih).data, posK: posK };
+}
+
+/* رندر با throttle (برای اسلایدر بندکشی) */
+let _lsRaf = 0;
+function lsRenderSoon() {
+  if (_lsRaf) return;
+  _lsRaf = requestAnimationFrame(() => { _lsRaf = 0; lsRender(); });
+}
+
+const LS = { open: false, idx: 0, floorId: null, wallId: null, grout: 2, off: 50, ready: false };
+
+/* --- هموگرافی از ۴ نقطه (DLT + حذف گاوسی) --- */
+function lsSolveH(dst, src) {
+  // می‌خواهیم H such that dst ~ H·src  (src: مستطیل واحد، dst: چهارگوش)
+  const A = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [X, Y] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -x * X, -y * X, X]);
+    A.push([0, 0, 0, x, y, 1, -x * Y, -y * Y, Y]);
+  }
+  // حذف گاوسی با محورها
+  const n = 8;
+  for (let col = 0; col < n; col++) {
+    let piv = col;
+    for (let r = col + 1; r < A.length; r++) if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+    if (Math.abs(A[piv][col]) < 1e-12) continue;
+    const t = A[col]; A[col] = A[piv]; A[piv] = t;
+    for (let r = 0; r < A.length; r++) {
+      if (r === col) continue;
+      const f = A[r][col] / A[col][col];
+      if (!f) continue;
+      for (let c = col; c <= n; c++) A[r][c] -= f * A[col][c];
+    }
+  }
+  const h = [];
+  for (let i = 0; i < n; i++) {
+    const p = A.findIndex((row, idx) => idx >= i && Math.abs(row[i]) > 1e-12);
+    h[i] = p >= 0 ? A[p][n] / A[p][i] : 0;
+  }
+  return [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1];
+}
+function lsApply(H, x, y) {
+  const d = H[6] * x + H[7] * y + H[8];
+  return [(H[0] * x + H[1] * y + H[2]) / d, (H[3] * x + H[4] * y + H[5]) / d];
+}
+
+/* --- الگوی کاشی در فضای اتاق (سانتی‌متر) روی canvas آف‌اسکرین --- */
+function lsPattern(tile, wCm, hCm, groutMm, offPct, img, outW) {
+  const scale = outW / wCm;
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(8, Math.round(wCm * scale));
+  cv.height = Math.max(8, Math.round(hCm * scale));
+  const g = cv.getContext('2d');
+  g.fillStyle = tile.groutColor || '#d8d2c4';
+  g.fillRect(0, 0, cv.width, cv.height);
+  const tw = tile.w * scale, th = tile.h * scale, gr = groutMm / 10 * scale;
+  const px = tw + gr, py = th + gr;
+  if (px <= 0 || py <= 0) return { cv, scale };
+  const shift = ((parseFloat(offPct) || 0) / 100) * px;
+  const iw = (img && (img.naturalWidth || img.width)) || 0;
+  const ih = (img && (img.naturalHeight || img.height)) || 0;
+  let n = 0;
+  for (let r = -1; r * py < cv.height + py && n < 9000; r++) {
+    const y = r * py;
+    const sh = ((r % 2) + 2) % 2 === 1 ? shift : 0;
+    for (let c = -1; c * px + sh < cv.width + px && n < 9000; c++) {
+      const x = c * px + sh;
+      n++;
+      if (iw && ih && img.complete !== false) {
+        g.drawImage(img, 0, 0, iw, ih, x, y, tw, th);
+      } else {
+        g.fillStyle = tile.base || '#cfc8ba';
+        g.fillRect(x, y, tw, th);
+      }
+    }
+  }
+  return { cv, scale };
+}
+
+/* --- warp پرسپکتیوی یک ناحیه --- */
+function lsPoly(ctx, q) {
+  ctx.beginPath();
+  q.forEach(([u, v], i) => { i ? ctx.lineTo(u, v) : ctx.moveTo(u, v); });
+  ctx.closePath();
+}
+function lsWarp(ctx, photoRect, quad, pat, patCv, mask, lum, photoS) {
+  // quad در مختصات ۰..۱ عکس → مختصات بوم
+  const q = quad.map(([u, v]) => [photoRect.x + u * photoRect.w, photoRect.y + v * photoRect.h]);
+  const xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+  const x0 = Math.max(0, Math.floor(Math.min(...xs))), x1 = Math.min(ctx.canvas.width, Math.ceil(Math.max(...xs)));
+  const y0 = Math.max(0, Math.floor(Math.min(...ys))), y1 = Math.min(ctx.canvas.height, Math.ceil(Math.max(...ys)));
+  if (x1 <= x0 || y1 <= y0) return;
+  const H = lsSolveH(q, [[0, 0], [1, 0], [1, 1], [0, 1]]);
+  const Hi = lsSolveH([[0, 0], [1, 0], [1, 1], [0, 1]], q); // معکوس: بوم → واحد
+  const pw = patCv.width, ph = patCv.height;
+  const pdat = patCv.getContext('2d').getImageData(0, 0, pw, ph).data;
+  const W = x1 - x0, Hh = y1 - y0;
+  const out = ctx.createImageData(W, Hh);
+  const od = out.data;
+  const inQuad = (px, py) => {
+    let s = 0;
+    for (let i = 0; i < 4; i++) {
+      const a = q[i], b = q[(i + 1) % 4];
+      const cr = (b[0] - a[0]) * (py - a[1]) - (b[1] - a[1]) * (px - a[0]);
+      if (i === 0) s = cr; else if ((cr > 0) !== (s > 0)) return false;
+    }
+    return true;
+  };
+  // ماسک پیکسلی مبلمان/اشیاء: سفید = رنگ نکن؛ لبه‌های blur شده → پوشش نرم
+  const mw = mask ? mask.w : 0, mh = mask ? mask.h : 0, md = mask ? mask.d : null;
+  const cover = (px, py) => {
+    if (!inQuad(px, py)) return 0;
+    if (md) {
+      const u = (px - photoRect.x) / photoRect.w, v = (py - photoRect.y) / photoRect.h;
+      const mx = Math.min(mw - 1, Math.max(0, (u * mw) | 0));
+      const my = Math.min(mh - 1, Math.max(0, (v * mh) | 0));
+      const mv = md[(my * mw + mx) * 4];
+      if (mv >= 250) return 0;
+      return 1 - mv / 255;
+    }
+    return 1;
+  };
+  // سایه‌زنی با روشناییِ عکس، اما حولِ میانگینِ خودِ ناحیه:
+  // آلبومِ تیرهٔ کف/دیوار قدیم کاشی نو را تیره نمی‌کند؛ فقط سایه‌ها،
+  // گرادیان نور و انعکاس‌ها (به‌صورت روشنایی) روی کاشی می‌نشینند.
+  const a1 = lum < 0.34 ? 0.20 : 0.42;
+  let lumSum = 0, lumCnt = 0;
+  for (let yy = y0; yy < y1; yy += 6) {
+    for (let xx = x0; xx < x1; xx += 6) {
+      if (cover(xx + 3, yy + 3) <= 0) continue;
+      if (photoS) {
+        const u = (xx + 3 - photoRect.x) / photoRect.w, v = (yy + 3 - photoRect.y) / photoRect.h;
+        if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+        const qx = Math.min(photoS.w - 1, (u * photoS.w) | 0);
+        const qy = Math.min(photoS.h - 1, (v * photoS.h) | 0);
+        const qp = (qy * photoS.w + qx) * 4;
+        lumSum += photoS.d[qp] * 0.2126 + photoS.d[qp + 1] * 0.7152 + photoS.d[qp + 2] * 0.0722;
+        lumCnt++;
+      }
+    }
+  }
+  const avgL = lumCnt ? lumSum / lumCnt / 255 : 0.55;
+  const pwid = photoS ? photoS.w : 0, phid = photoS ? photoS.h : 0, pdd = photoS ? photoS.d : null;
+  for (let y = 0; y < Hh; y++) {
+    const cy = y0 + y;
+    for (let x = 0; x < W; x++) {
+      const cx = x0 + x;
+      const o = (y * W + x) * 4;
+      const cv0 = cover(cx + 0.5, cy + 0.5);
+      if (cv0 <= 0) { od[o + 3] = 0; continue; }
+      const [u, v] = lsApply(Hi, cx, cy);
+      if (u < 0 || u > 1 || v < 0 || v > 1) { od[o + 3] = 0; continue; }
+      const sx = Math.min(pw - 1, Math.max(0, (u * pw) | 0));
+      const sy = Math.min(ph - 1, Math.max(0, (v * ph) | 0));
+      const sp4 = (sy * pw + sx) * 4;
+      let r = pdat[sp4], g = pdat[sp4 + 1], b = pdat[sp4 + 2];
+      if (pdd) {
+        const qx = Math.min(pwid - 1, Math.max(0, (u * pwid) | 0));
+        const qy = Math.min(phid - 1, Math.max(0, (v * phid) | 0));
+        const qp = (qy * pwid + qx) * 4;
+        const pl = (pdd[qp] * 0.2126 + pdd[qp + 1] * 0.7152 + pdd[qp + 2] * 0.0722) / 255;
+        // سمتِ روشن فشرده‌تر: الگوی خودِ سنگ دیوار روی کاشی نو «ابر» نسازد،
+        // ولی براقیتِ پنجره/نور حفظ شود
+        const dev = pl - avgL;
+        let f = 1 + a1 * (dev > 0 ? dev * (photoS.posK || 0.5) : dev);
+        if (f < 0.30) f = 0.30; else if (f > 1.30) f = 1.30;
+        r *= f; g *= f; b *= f;
+      }
+      od[o] = r; od[o + 1] = g; od[o + 2] = b;
+      od[o + 3] = cv0 >= 0.999 ? 248 : Math.round(248 * cv0);
+    }
+  }
+  // putImageData جای‌گذاری مطلق است (پیکسل‌های شفاف، عکس زیر را پاک می‌کنند)،
+  // پس روی canvas موقت می‌نویسیم و بعد composite می‌کنیم.
+  const tmp = document.createElement('canvas');
+  tmp.width = W; tmp.height = Hh;
+  tmp.getContext('2d').putImageData(out, 0, 0);
+  ctx.drawImage(tmp, x0, y0);
+}
+
+/* --- آمار کاشی/کارتنِ انتخاب‌شده (همان موتور statsFor خودِ برنامه) --- */
+function lsStats() {
+  const el = document.getElementById('lsStats');
+  if (!el || !LS.open) return;
+  const sp = LIVE_SPACES[LS.idx];
+  let waste = 10;
+  try { const wv = document.getElementById('rmWaste'); if (wv) waste = +wv.value || 10; } catch (e) {}
+  const parts = [];
+  const ft = tileByIdSafe(LS.floorId);
+  if (sp.floor && ft && typeof statsFor === 'function') {
+    const st = statsFor(ft, sp.dims.W, sp.dims.L, LS.off, waste, LS.grout);
+    if (st) parts.push('کف: ' + fa(st.tiles) + ' کاشی ≈ ' + fa(st.boxes) + ' کارتن');
+  }
+  const wt = tileByIdSafe(LS.wallId);
+  if (sp.wall && wt && typeof statsFor === 'function') {
+    const st = statsFor(wt, sp.dims.W, sp.dims.wallH, LS.off, waste, LS.grout);
+    if (st) parts.push('دیوار: ' + fa(st.tiles) + ' کاشی ≈ ' + fa(st.boxes) + ' کارتن');
+  }
+  el.style.display = 'block';
+  el.textContent = parts.length ? parts.join('  ·  ') : 'برای دیدن محاسبه، کاشی انتخاب کنید';
+}
+
+/* --- رندر صحنهٔ زنده --- */
+function lsRender() {
+  const cv = document.getElementById('lsCanvas');
+  if (!cv || !LS.open) return;
+  lsStats();
+  const sp = LIVE_SPACES[LS.idx];
+  const img = tileImageSafe(sp);
+  const wrap = cv.parentElement;
+  const cssW = Math.max(240, wrap.clientWidth - 4);
+  const iw = img.naturalWidth || 1, ih = img.naturalHeight || 1;
+  const cssH = Math.round(cssW * ih / iw);
+  // سقف رزولوشن warp تا رندر روی دستگاه‌های پرچگالی سبک بماند
+  const dpr = Math.min(window.devicePixelRatio || 1, 2, 1500 / cssW);
+  cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
+  cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  const rect = { x: 0, y: 0, w: cv.width, h: cv.height };
+  // ماسک‌ها باید بارگذاری شده باشند، وگرنه تا loading‌شدن صبر کن
+  // (یک فریمِ بدون ماسک یعنی کاشی روی مبل — بدترین حالت)
+  const mF = lsMaskGet(sp.maskF), mW = lsMaskGet(sp.maskW);
+  if (mF === 'loading' || mW === 'loading') return;
+  // کف: blur ملایم (سایه تیز + براقیت پنجره) | دیوار: blur شدید (الگوی سنگ نشت نکند)
+  const photoSf = lsPhotoSample(img, 4, 0.85);
+  const photoSw = lsPhotoSample(img, 10, 0.40);
+  const grout = LS.grout;
+  // کف
+  if (sp.floor) {
+    const t = tileByIdSafe(LS.floorId);
+    if (t) {
+      const pat = lsPattern(t, sp.dims.W, sp.dims.L, grout, LS.off, tileImageSafe(t), 1400);
+      const lum = tileLum(t);
+      lsQuads(sp.floor).forEach(q => lsWarp(ctx, rect, q, pat.scale, pat.cv, mF, lum, photoSf));
+    }
+  }
+  // دیوار
+  if (sp.wall) {
+    const t = tileByIdSafe(LS.wallId);
+    if (t) {
+      const pat = lsPattern(t, sp.dims.W, sp.dims.wallH, grout, LS.off, tileImageSafe(t), 1400);
+      const lum = tileLum(t);
+      lsQuads(sp.wall).forEach(q => lsWarp(ctx, rect, q, pat.scale, pat.cv, mW, lum, photoSw));
+    }
+  }
+  // حاشیهٔ ناحیه‌ها وقتی انتخاب شده‌اند
+  ctx.lineWidth = Math.max(1.5, 2 * dpr);
+  ctx.strokeStyle = 'rgba(163,76,32,.85)';
+  ctx.setLineDash([7 * dpr, 5 * dpr]);
+  [['floor', sp.floor], ['wall', sp.wall]].forEach(([k, q]) => {
+    if (!q) return;
+    const active = (k === 'floor' && LS.floorId) || (k === 'wall' && LS.wallId);
+    if (!active) return;
+    lsQuads(q).forEach(qq => {
+      ctx.beginPath();
+      qq.forEach(([u, v], i) => {
+        const x = rect.x + u * rect.w, y = rect.y + v * rect.h;
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      });
+      ctx.closePath(); ctx.stroke();
+    });
+  });
+  ctx.setLineDash([]);
+}
+
+const _lumCache = new Map();
+function tileLum(t) {
+  if (!t) return 0.6;
+  if (_lumCache.has(t.id)) return _lumCache.get(t.id);
+  let v = 0.6;
+  try {
+    const src = tileImageSafe(t);
+    if (src && src.naturalWidth) {
+      const c = document.createElement('canvas');
+      const w = 24, h = 24; c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      g.drawImage(src, 0, 0, w, h);
+      const d = g.getImageData(0, 0, w, h).data;
+      let s = 0;
+      for (let i = 0; i < d.length; i += 4) s += (d[i] * 0.2126 + d[i + 1] * 0.7152 + d[i + 2] * 0.0722) / 255;
+      v = s / (d.length / 4);
+    }
+  } catch (e) {}
+  _lumCache.set(t.id, v);
+  return v;
+}
+
+function tileImageSafe(t) {
+  if (!t) return new Image();
+  try { return tileImage(t) || new Image(); } catch (e) { return new Image(); }
+}
+function tileByIdSafe(id) {
+  try { return id ? tileById(id) : null; } catch (e) { return null; }
+}
+
+/* --- رابط کاربری --- */
+function lsOpen(idx) {
+  LS.open = true; LS.idx = idx;
+  const sp = LIVE_SPACES[idx];
+  LS.floorId = db.selRoom || (db.tiles[0] && db.tiles[0].id);
+  LS.wallId = null;
+  const m = document.getElementById('liveModal');
+  if (!m) return;
+  document.getElementById('lsTitle').textContent = sp.title;
+  document.getElementById('lsSub').textContent =
+    `کف ${fa(sp.dims.W)}×${fa(sp.dims.L)} · دیوار ${fa(sp.dims.W)}×${fa(sp.dims.wallH)} سانتی‌متر`;
+  lsFillSel();
+  m.classList.add('show');
+  const im = tileImageSafe(sp);
+  const go = () => { LS.ready = true; lsRender(); };
+  if (im.complete && im.naturalWidth) go(); else { im.onload = go; im.onerror = go; }
+}
+function lsClose() { LS.open = false; const m = document.getElementById('liveModal'); if (m) m.classList.remove('show'); }
+
+function lsFillSel() {
+  const opt = t => `<option value="${t.id}">${t.brand ? t.brand + ' · ' : ''}${t.name || 'بی‌نام'} — ${fa(t.w)}×${fa(t.h)}</option>`;
+  const f = document.getElementById('lsFloor'), w = document.getElementById('lsWall');
+  if (!f) return;
+  const html = db.tiles.map(opt).join('');
+  f.innerHTML = html;
+  if (LS.floorId) f.value = LS.floorId;
+  if (w) {
+    const sp = LIVE_SPACES[LS.idx];
+    w.innerHTML = sp.wall ? html : '<option value="">— این فضا دیوار ندارد —</option>';
+    w.disabled = !sp.wall;
+    if (sp.wall && LS.wallId) w.value = LS.wallId;
+  }
+  const g = document.getElementById('lsGrout');
+  if (g) { g.value = LS.grout; const gv = document.getElementById('lsGroutVal'); if (gv) gv.textContent = fa(LS.grout); }
+  const o = document.getElementById('lsOff');
+  if (o) o.value = String(LS.off);
+}
+
+function lsBind() {
+  const m = document.getElementById('liveModal');
+  if (!m) return;
+  const closeBtn = document.getElementById('lsClose');
+  if (closeBtn) closeBtn.onclick = lsClose;
+  m.addEventListener('click', e => { if (e.target.id === 'liveModal') lsClose(); });
+  const f = document.getElementById('lsFloor'), w = document.getElementById('lsWall');
+  if (f) f.onchange = () => { LS.floorId = f.value; lsRender(); };
+  if (w) w.onchange = () => { LS.wallId = w.value || null; lsRender(); };
+  const g = document.getElementById('lsGrout');
+  if (g) g.oninput = () => {
+    LS.grout = +g.value;
+    const gv = document.getElementById('lsGroutVal'); if (gv) gv.textContent = fa(LS.grout);
+    lsRenderSoon();
+  };
+  const o = document.getElementById('lsOff');
+  if (o) o.onchange = () => { LS.off = o.value; lsRender(); };
+  const ex = document.getElementById('lsExport');
+  if (ex) ex.onclick = () => {
+    const cv = document.getElementById('lsCanvas');
+    if (!cv) return;
+    cv.toBlob(b => {
+      if (!b) { toast('ساخت عکس ناموفق بود'); return; }
+      const file = new File([b], 'فضای-زنده-' + (LIVE_SPACES[LS.idx].title || '') + '.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: 'کاشی‌چین' }).catch(() => {});
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b); a.download = file.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast('عکس فضای زنده ذخیره شد 📷');
+    }, 'image/png');
+  };
+  const prev = document.getElementById('lsPrev'), next = document.getElementById('lsNext');
+  if (prev) prev.onclick = () => lsOpen((LS.idx - 1 + LIVE_SPACES.length) % LIVE_SPACES.length);
+  if (next) next.onclick = () => lsOpen((LS.idx + 1) % LIVE_SPACES.length);
+  window.addEventListener('resize', () => { if (LS.open) lsRender(); });
+}
+
+/* کارت‌های «فضای زنده» داخل تب فضاها */
+function lsMount() {
+  const host = document.getElementById('lsRow');
+  if (!host || host.childElementCount) return;
+  host.innerHTML = LIVE_SPACES.map((sp, i) => `
+    <button type="button" class="ls-card" data-ls="${i}">
+      <img loading="lazy" src="${sp.img}" alt="${sp.title}">
+      <span class="ls-badge">زنده</span>
+      <span class="ls-meta"><b>${sp.title}</b><i>${sp.wall ? 'کف + دیوار' : 'کف'} قابل تعویض</i></span>
+    </button>`).join('');
+  host.querySelectorAll('.ls-card').forEach(b => b.onclick = () => lsOpen(+b.dataset.ls));
+  const c = document.getElementById('lsCount');
+  if (c) c.textContent = fa(LIVE_SPACES.length) + ' فضای قابل ویرایش';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const t = setInterval(() => {
+    if (document.getElementById('spGrid')) { lsMount(); lsBind(); clearInterval(t); }
+  }, 400);
+});

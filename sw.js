@@ -1,9 +1,10 @@
 /* ===== کاشی‌چین v2.2 — کش آفلاین ===== */
-const CACHE = 'kashichin-v2.6';
+const CACHE = 'kashichin-v2.7';
 const ASSETS = [
   './',
   './index.html',
   './app.js',
+  './liveSpace.js',
   './three.min.js',
   './styles.css',
   './manifest.json',
@@ -24,6 +25,16 @@ const ASSETS = [
   './tiles/img/ali/g22.jpg',
   './tiles/img/ali/g24.jpg',
   './tiles/img/ali/g26.jpg',
+  './tiles/img/ali/g09.jpg',
+  './tiles/img/ali/g10.jpg',
+  './tiles/img/ali/ls-living-beige-f.png',
+  './tiles/img/ali/ls-living-beige-w.png',
+  './tiles/img/ali/ls-living-white-f.png',
+  './tiles/img/ali/ls-bath-white-f.png',
+  './tiles/img/ali/ls-bath-white-w.png',
+  './tiles/img/ali/ls-living-black-f.png',
+  './tiles/img/ali/ls-living-top-f.png',
+  './tiles/img/ali/ls-bath-dark-w.png',
 ];
 
 self.addEventListener('install', e => {
