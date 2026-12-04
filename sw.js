@@ -1,5 +1,5 @@
 /* ===== کاشی‌چین v2.2 — کش آفلاین ===== */
-const CACHE = 'kashichin-v2.8';
+const CACHE = 'kashichin-v2.9';
 const ASSETS = [
   './',
   './index.html',

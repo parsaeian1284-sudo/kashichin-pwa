@@ -243,7 +243,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     <span class="sec-sub" id="lsCount" style="display:block;text-align:center;margin:-6px 0 14px"></span>
   </section>
 
-  <!-- ============ اتاق فکر طراحی (v2.8) ============ -->
+  <!-- ============ اتاق فکر طراحی (v2.8+v2.9) ============ -->
   <section id="tab-designer" class="tab">
     <div class="sec-head">
       <h2>اتاق فکر طراحی</h2>
@@ -268,6 +268,26 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       <div id="dsProps"></div>
       <p class="hint">«نمایش زنده» همان پیشنهاد را روی عکس فضا با پرسپکتیو و ماسک مبلمان اعمال می‌کند؛ «کارت پیشنهاد» یک تصویر قابل اشتراک با آمار و برند می‌سازد.</p>
     </div>
+
+    <div class="tpl-head" style="margin-top:18px"><h3>۴ — یا اتاق خودت را بیاور</h3><span>عکس فضای خودت + چهار گوشهٔ کف</span></div>
+    <p class="hint">عکس فضای خودت را بگذار، چهار گوشهٔ کف را به ترتیب لمس کن و هر کاشی را با پرسپکتیو درست رویش ببین — مثل اپ‌های حرفه‌ای کاشی در ایتالیا. بهترین نتیجه با عکسی که کف آن کاملاً پیداست.</p>
+    <input type="file" id="dsPhotoIn" accept="image/*" hidden>
+    <button id="dsPhotoBtn" class="btn ghost block">📷 عکس فضای خودت را بگذار</button>
+    <div id="dsTapWrap" style="display:none">
+      <p class="hint" id="dsTapHint">چهار گوشهٔ کف را <b>به ترتیب</b> لمس کن: بالا‌چپ ← بالا‌راست ← پایین‌راست ← پایین‌چپ</p>
+      <div id="dsTapBox"><img id="dsTapImg" alt="عکس فضای شما"><canvas id="dsTapCv"></canvas></div>
+      <div class="field-row" style="margin-top:10px">
+        <div class="field"><label>عرض اتاق (سانتی‌متر)</label><input type="number" id="dsRoomW" value="400" min="100" max="3000"></div>
+        <div class="field"><label>عمق اتاق (سانتی‌متر)</label><input type="number" id="dsRoomL" value="450" min="100" max="3000"></div>
+      </div>
+      <div class="btn-row" style="margin-top:10px">
+        <button id="dsTapDone" class="btn primary" style="flex:1" disabled>✓ ساخت فضای زنده</button>
+        <button id="dsTapReset" class="btn ghost">از نو</button>
+      </div>
+    </div>
+
+    <div class="tpl-head" style="margin-top:18px"><h3>طرح‌های من</h3><span id="dsSavedCount"></span></div>
+    <div id="dsSaved" class="ds-saved"></div>
   </section>
 
 </main>
@@ -303,6 +323,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       <div class="btn-row" style="margin-top:12px">
         <button id="lsPrev" class="btn ghost">قبلی</button>
         <button id="lsExport" class="btn primary">عکس این فضا</button>
+        <button id="lsWa" class="btn gold">استعلام واتساپ</button>
         <button id="lsNext" class="btn ghost">بعدی</button>
       </div>
     </div>
@@ -410,7 +431,11 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>کاشی‌چین v2.8</b> — استودیوی حرفه‌ای چیدمان کاشی با کاتالوگ ۳۰۰ کاشی (گهرفام، حافظ، ستاره میبد، امین، ALI) و «اتاق فکر طراحی»: هوش درون‌برنامه‌ای که پالت رنگی عکس فضا را می‌خواند، کاشی‌ها را با سلیقهٔ شما می‌سنجد و سه پیشنهاد کامل با آمار کارتن و کارت پیشنهاد قابل اشتراک می‌سازد. گالری «فضاهای زنده»: کاشی دلخواه را روی عکس واقعی فضا (کف و دیوار) ببینید، بدون دست‌خوردن مبلمان. نمای سه‌بعدی سینمایی و حالت شب/روز با ذخیرهٔ ماندگار. تمام داده‌ها روی خود دستگاه نگه داشته می‌شود.</p>
+      <p class="about-txt"><b>کاشی‌چین v2.9</b> — استودیوی حرفه‌ای چیدمان کاشی با کاتالوگ ۳۰۰ کاشی (گهرفام، حافظ، ستاره میبد، امین، ALI) و «اتاق فکر طراحی»: هوش درون‌برنامه‌ای که پالت رنگی عکس فضا را می‌خواند و سه پیشنهاد کامل با آمار کارتن می‌سازد. حالا با الهام از Marazzi Stylizer می‌توانید <b>عکس اتاق خودتان</b> را بگذارید و کاشی را با پرسپکتیو روی کف واقعی خودتان ببینید؛ پیشنهادها را در <b>«طرح‌های من»</b> ذخیره کنید و با <b>استعلام واتساپ</b> مستقیم به انبار بفرستید. تمام داده‌ها روی خود دستگاه نگه داشته می‌شود.</p>
+      <div class="field" style="margin-top:12px">
+        <label>شماره واتساپ انبار (برای دکمهٔ «استعلام واتساپ») — اختیاری</label>
+        <input type="tel" id="abWa" dir="ltr" placeholder="+989121234567" autocomplete="off">
+      </div>
       <div class="btn-row">
         <button id="abExport" class="btn ghost" style="flex:1">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M17 8l-5 5-5-5M12 13V1"/></svg>

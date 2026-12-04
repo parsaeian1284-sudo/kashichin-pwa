@@ -739,3 +739,29 @@ html.dark .ds-prog { background: rgba(242,236,226,.10); }
   .tb.active span { display: inline; }
   .tb.active { padding: 9px 14px; }
 }
+
+/* ============ اتاق خودت + طرح‌های من (v2.9) ============ */
+#dsTapBox {
+  position: relative; border-radius: 14px; overflow: hidden;
+  border: 1px solid var(--line2); background: var(--card);
+}
+#dsTapImg { display: block; width: 100%; height: auto; }
+#dsTapCv {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  touch-action: none; cursor: crosshair;
+}
+.ds-saved { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.ds-saved-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 13px;
+  background: var(--card);
+}
+.ds-saved-meta { flex: 1; min-width: 0; }
+.ds-saved-meta b { display: block; font-size: 13px; color: var(--ink); }
+.ds-saved-meta i {
+  display: block; font-style: normal; font-size: 11px; color: var(--ink2);
+  margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ds-saved-row .btn { padding: 8px 12px; font-size: 12px; border-radius: 11px; }
+html.dark .ds-saved-row { background: #262019; border-color: rgba(242,236,226,.10); }
+html.dark #dsTapBox { border-color: rgba(242,236,226,.14); }

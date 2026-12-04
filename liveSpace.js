@@ -1,4 +1,4 @@
-/* ===== کاشی‌چین v2.7 — فضای زنده: تعویض کاشی روی عکس واقعی =====
+/* ===== کاشی‌چین v2.9 — فضای زنده: تعویض کاشی روی عکس واقعی =====
  * برای هر فضا ناحیهٔ کف و دیوار به‌صورت چهارگوشه (مختصات ۰..۱ نسبت به عکس)
  * تعریف شده. کاشی انتخابی با هموگرافی پرسپکتیوی درست داخل آن ناحیه کشیده می‌شود،
  * پس پرسپکتیو، بندکشی و آجورگی دقیقاً مثل کف/دیوار واقعی درمی‌آید.
@@ -408,8 +408,9 @@ function lsOpen(idx, pf, pw) {
   const m = document.getElementById('liveModal');
   if (!m) return;
   document.getElementById('lsTitle').textContent = sp.title;
-  document.getElementById('lsSub').textContent =
-    `کف ${fa(sp.dims.W)}×${fa(sp.dims.L)} · دیوار ${fa(sp.dims.W)}×${fa(sp.dims.wallH)} سانتی‌متر`;
+  document.getElementById('lsSub').textContent = sp.wall
+    ? `کف ${fa(sp.dims.W)}×${fa(sp.dims.L)} · دیوار ${fa(sp.dims.W)}×${fa(sp.dims.wallH)} سانتی‌متر`
+    : `کف ${fa(sp.dims.W)}×${fa(sp.dims.L)} سانتی‌متر`;
   lsFillSel();
   m.classList.add('show');
   const im = tileImageSafe(sp);
@@ -472,16 +473,45 @@ function lsBind() {
       toast('عکس فضای زنده ذخیره شد 📷');
     }, 'image/png');
   };
+  /* استعلام واتساپ (v2.9 — مثل Tilelook: تصویرسازی → استعلام) */
+  const wa = document.getElementById('lsWa');
+  if (wa) wa.onclick = () => {
+    const sp = LIVE_SPACES[LS.idx];
+    let waste = 10;
+    try { const wv = document.getElementById('rmWaste'); if (wv) waste = +wv.value || 10; } catch (e) {}
+    const lines = ['🏡 استعلام کاشی — کاشی‌چین', 'فضا: ' + sp.title];
+    const ft = tileByIdSafe(LS.floorId);
+    if (ft) {
+      lines.push('کاشی کف: ' + (ft.brand ? ft.brand + ' · ' : '') + (ft.name || 'بی‌نام') + ' — ' + fa(ft.w) + '×' + fa(ft.h));
+      if (typeof statsFor === 'function') {
+        const st = statsFor(ft, sp.dims.W, sp.dims.L, LS.off, waste, LS.grout);
+        if (st) lines.push('مقدار کف: ' + fa(st.tiles) + ' کاشی ≈ ' + fa(st.boxes) + ' کارتن (' + fa(st.cuts) + ' برش‌خور)');
+      }
+    }
+    const wt = tileByIdSafe(LS.wallId);
+    if (sp.wall && wt && typeof statsFor === 'function') {
+      lines.push('کاشی دیوار: ' + (wt.brand ? wt.brand + ' · ' : '') + (wt.name || 'بی‌نام'));
+      const st = statsFor(wt, sp.dims.W, sp.dims.wallH, LS.off, waste, LS.grout);
+      if (st) lines.push('مقدار دیوار: ' + fa(st.tiles) + ' کاشی ≈ ' + fa(st.boxes) + ' کارتن');
+    }
+    lines.push('بندکشی: ' + fa(LS.grout) + ' میلی‌متر · چیدمان: ' + (OFFSET_LABEL[String(LS.off)] || 'معمولی'));
+    lines.push('—');
+    lines.push('ارسال‌شده از استودیوی کاشی‌چین');
+    let shop = '';
+    try { shop = (localStorage.getItem('kcShopWa_v1') || '').replace(/\D/g, ''); } catch (e) {}
+    window.open('https://wa.me/' + shop + '?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+  };
   const prev = document.getElementById('lsPrev'), next = document.getElementById('lsNext');
   if (prev) prev.onclick = () => lsOpen((LS.idx - 1 + LIVE_SPACES.length) % LIVE_SPACES.length);
   if (next) next.onclick = () => lsOpen((LS.idx + 1) % LIVE_SPACES.length);
   window.addEventListener('resize', () => { if (LS.open) lsRender(); });
 }
 
-/* کارت‌های «فضای زنده» داخل تب فضاها */
+/* کارت‌های «فضای زنده» داخل تب فضاها — با اضافه‌شدن فضای شخصی بازسازی می‌شود (v2.9) */
 function lsMount() {
   const host = document.getElementById('lsRow');
-  if (!host || host.childElementCount) return;
+  if (!host) return;
+  if (host.childElementCount === LIVE_SPACES.length && host.dataset.bound === '1') return;
   host.innerHTML = LIVE_SPACES.map((sp, i) => `
     <button type="button" class="ls-card" data-ls="${i}">
       <img loading="lazy" src="${sp.img}" alt="${sp.title}">
@@ -491,6 +521,7 @@ function lsMount() {
   host.querySelectorAll('.ls-card').forEach(b => b.onclick = () => lsOpen(+b.dataset.ls));
   const c = document.getElementById('lsCount');
   if (c) c.textContent = fa(LIVE_SPACES.length) + ' فضای قابل ویرایش';
+  host.dataset.bound = '1';
 }
 
 document.addEventListener('DOMContentLoaded', () => {

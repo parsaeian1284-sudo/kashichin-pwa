@@ -1,5 +1,5 @@
 /* ============================================================
-   کاشی‌چین v2.8 — «اتاق فکر طراحی» (طراح هوشمند)
+   کاشی‌چین v2.9 — «اتاق فکر طراحی» (طراح هوشمند)
    عکس فضا تحلیل رنگی می‌شود (k-means روی LAB)، ۳۰۷ کاشی کاتالوگ
    با پالِت + سبک انتخابی + قواعد فرمت/روشنی نمره می‌گیرند و سه
    پیشنهاد کامل (هم‌آوا / تضاد / امضا) با دلیل و آمار کارتن ساخته
@@ -476,6 +476,7 @@ function dsRenderResult(sp) {
       ${stats.length ? `<div class="ds-stats">${stats.join(' &nbsp;·&nbsp; ')}</div>` : ''}
       <div class="btn-row">
         <button type="button" class="btn primary ds-apply" data-p="${i}" style="flex:1">▶ نمایش زنده روی عکس فضا</button>
+        <button type="button" class="btn ghost ds-save" data-p="${i}">💾 ذخیره</button>
         <button type="button" class="btn ghost ds-card" data-p="${i}">کارت پیشنهاد</button>
       </div>
     </div>`;
@@ -485,6 +486,7 @@ function dsRenderResult(sp) {
     if (!p) return;
     lsOpen(DS.spIdx, p.floor.t.id, p.wall ? p.wall.t.id : null);
   });
+  host.querySelectorAll('.ds-save').forEach(b => b.onclick = () => dsSaveProp(+b.dataset.p));
   host.querySelectorAll('.ds-card').forEach(b => b.onclick = () => dsCard(DS.props[+b.dataset.p]));
 }
 
@@ -606,6 +608,323 @@ async function dsCard(p) {
 }
 
 /* ---------- رابط کاربری تب ---------- */
+/* ============================================================
+   v2.9 — «اتاق خودت» + «طرح‌های من»
+   الهام از Marazzi Stylizer (عکس اتاق خودت) و Floorma (ذخیرهٔ طرح):
+   کاربر عکس فضای خودش را می‌گذارد، چهار گوشهٔ کف را لمس می‌کند و
+   کاشی دلخواه با هموگرافی پرسپکتیو روی کف واقعیِ او می‌نشیند.
+   پیشنهادها هم با دکمهٔ «ذخیره» ماندگار می‌شوند. همه on-device.
+   ============================================================ */
+const DS_CUSTOM_KEY = 'kc29custom_v1';
+const DS_SAVED_KEY = 'kc29saved_v1';
+const DS_MAX_CUSTOM = 3;
+const DS_MAX_SAVED = 9;
+
+/* --- ماسکِ ساختهٔ لحظه‌ای برای اتاق کاربر: سفید = رنگ نکن، چهارگوشِ سیاه = رنگ کن --- */
+function dsMakeMaskRast(quad) {
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S);
+  g.fillStyle = '#000000';
+  try { g.filter = 'blur(9px)'; } catch (e) {}
+  g.beginPath();
+  quad.forEach((pt, i) => { const x = pt[0] * S, y = pt[1] * S; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.closePath(); g.fill();
+  try { g.filter = 'none'; } catch (e) {}
+  const d = g.getImageData(0, 0, S, S).data;
+  return { w: S, h: S, d };
+}
+
+function dsCustomLoad() {
+  try { const a = JSON.parse(localStorage.getItem(DS_CUSTOM_KEY) || '[]'); return Array.isArray(a) ? a : []; }
+  catch (e) { return []; }
+}
+function dsCustomStore(list) {
+  try { localStorage.setItem(DS_CUSTOM_KEY, JSON.stringify(list)); return true; }
+  catch (e) { return false; }
+}
+
+/* رکورد ذخیره‌شده را به فضای زنده تبدیل می‌کند و اندیس آن را برمی‌گرداند */
+function dsCustomAdd(rec) {
+  const key = 'kc29mask_' + rec.id;
+  if (typeof _maskCache !== 'undefined' && !_maskCache.has(key)) _maskCache.set(key, dsMakeMaskRast(rec.floor));
+  const sp = {
+    id: rec.id, img: rec.img, title: rec.title, room: 'custom',
+    dims: { W: rec.dims.W, L: rec.dims.L, wallH: rec.wallH || 260 },
+    floor: rec.floor, maskF: key, wall: null, maskW: null, custom: true,
+  };
+  LIVE_SPACES.push(sp);
+  return LIVE_SPACES.length - 1;
+}
+
+/* بازیابی فضاهای ذخیره‌شدهٔ کاربر — قبل از هر مانتی اجرا می‌شود */
+function dsCustomRestore() {
+  try {
+    dsCustomLoad().forEach(rec => {
+      if (!rec || !rec.img || !Array.isArray(rec.floor) || rec.floor.length !== 4) return;
+      try { dsCustomAdd(rec); } catch (e) {}
+    });
+  } catch (e) {}
+}
+
+/* --- استودیوی عکس اتاق خودت --- */
+const DSph = { img: null, imgSmall: null, pts: [] };
+
+function dsTapHintUpdate() {
+  const el = document.getElementById('dsTapHint');
+  if (!el) return;
+  const n = DSph.pts.length;
+  if (n >= 4) el.innerHTML = 'چهار گوشه ثبت شد ✓ حالا <b>«ساخت فضای زنده»</b> را بزنید.';
+  else el.innerHTML = 'گوشهٔ ' + fa(n + 1) + ' از ۴ را لمس کنید: <b>بالا‌چپ ← بالا‌راست ← پایین‌راست ← پایین‌چپ</b>';
+  const done = document.getElementById('dsTapDone');
+  if (done) done.disabled = n < 4;
+}
+
+function dsTapDraw() {
+  const im = document.getElementById('dsTapImg'), cv = document.getElementById('dsTapCv');
+  if (!im || !cv || !im.naturalWidth) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = im.clientWidth || im.naturalWidth, h = im.clientHeight || im.naturalHeight;
+  cv.width = Math.max(2, Math.round(w * dpr)); cv.height = Math.max(2, Math.round(h * dpr));
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, cv.width, cv.height);
+  const pts = DSph.pts;
+  if (pts.length > 1) {
+    g.beginPath();
+    pts.forEach((p, i) => { const x = p[0] * cv.width, y = p[1] * cv.height; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    if (pts.length === 4) g.closePath();
+    g.strokeStyle = 'rgba(163,76,32,.7)'; g.lineWidth = 2 * dpr;
+    g.setLineDash([6 * dpr, 4 * dpr]); g.stroke(); g.setLineDash([]);
+  }
+  pts.forEach((p, i) => {
+    const x = p[0] * cv.width, y = p[1] * cv.height, r = 13 * dpr;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(163,76,32,.93)'; g.fill();
+    g.lineWidth = 2.5 * dpr; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = '#fff';
+    g.font = 'bold ' + Math.round(14 * dpr) + 'px Vazir,Tahoma,sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(fa(i + 1), x, y + dpr);
+  });
+}
+
+function dsPhotoOpen() {
+  const inp = document.getElementById('dsPhotoIn');
+  if (inp) inp.click();
+}
+
+function dsPhotoChosen(file) {
+  if (!file) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const MAX = 1400;
+        const k = Math.min(1, MAX / Math.max(im.naturalWidth, im.naturalHeight));
+        const w = Math.max(2, Math.round(im.naturalWidth * k)), h = Math.max(2, Math.round(im.naturalHeight * k));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(im, 0, 0, w, h);
+        DSph.img = c.toDataURL('image/jpeg', 0.85);
+        const k2 = Math.min(1, 1100 / Math.max(w, h));
+        if (k2 < 1) {
+          const c2 = document.createElement('canvas');
+          c2.width = Math.max(2, Math.round(w * k2)); c2.height = Math.max(2, Math.round(h * k2));
+          c2.getContext('2d').drawImage(c, 0, 0, c2.width, c2.height);
+          DSph.imgSmall = c2.toDataURL('image/jpeg', 0.72);
+        } else DSph.imgSmall = DSph.img;
+      } catch (e) { DSph.img = fr.result; DSph.imgSmall = fr.result; }
+      DSph.pts = [];
+      const tap = document.getElementById('dsTapImg');
+      const wrap = document.getElementById('dsTapWrap');
+      if (tap) {
+        tap.onload = () => { dsTapDraw(); };
+        tap.src = DSph.img;
+        if (tap.complete && tap.naturalWidth) dsTapDraw();
+      }
+      if (wrap) wrap.style.display = 'block';
+      dsTapHintUpdate();
+      const btn = document.getElementById('dsPhotoBtn');
+      if (btn) btn.textContent = '📷 عکس دیگری بگذار';
+      toast('عکس دریافت شد — حالا گوشه‌های کف را لمس کنید 📐');
+    };
+    im.onerror = () => toast('خواندن عکس ناموفق بود');
+    im.src = fr.result;
+  };
+  fr.onerror = () => toast('خواندن عکس ناموفق بود');
+  fr.readAsDataURL(file);
+}
+
+function dsTapBuild() {
+  const pts = DSph.pts;
+  if (pts.length !== 4 || !DSph.img) return;
+  const rw = document.getElementById('dsRoomW'), rl = document.getElementById('dsRoomL');
+  const W = Math.max(100, Math.min(3000, Math.round(+((rw && rw.value) || 400) || 400)));
+  const L = Math.max(100, Math.min(3000, Math.round(+((rl && rl.value) || 450) || 450)));
+  let dateStr = '';
+  try { dateStr = new Intl.DateTimeFormat('fa-IR', { day: 'numeric', month: 'long' }).format(new Date()); } catch (e) {}
+  // سقف ۳ فضای شخصی: قدیمی‌ترین حذف می‌شود
+  const list = dsCustomLoad();
+  while (list.length >= DS_MAX_CUSTOM) {
+    const old = list.shift();
+    if (!old) break;
+    const evictIdx = LIVE_SPACES.findIndex(s => s && s.id === old.id);
+    if (evictIdx >= 0) {
+      LIVE_SPACES.splice(evictIdx, 1);
+      if (LS && LS.open) {
+        if (LS.idx === evictIdx) lsClose();
+        else if (LS.idx > evictIdx) LS.idx--;
+      }
+    }
+  }
+  const rec = {
+    id: 'ls-custom-' + Date.now().toString(36),
+    img: DSph.imgSmall || DSph.img,
+    title: 'اتاق شما' + (dateStr ? ' · ' + dateStr : ''),
+    dims: { W: W, L: L, wallH: 260 },
+    floor: pts.map(p => [Math.max(0, Math.min(1, p[0])), Math.max(0, Math.min(1, p[1]))]),
+  };
+  list.push(rec);
+  const saved = dsCustomStore(list);
+  const idx = dsCustomAdd(rec);
+  try { dsRenderRooms(); } catch (e) {}
+  try { lsMount(); } catch (e) {}   // بازسازی ردیف فضاهای زنده
+  DS.spIdx = idx;
+  const pf = (DS.props && DS.props[0] && DS.props[0].floor && DS.props[0].floor.t.id) || db.selRoom || (db.tiles[0] && db.tiles[0].id);
+  lsOpen(idx, pf, null);
+  DSph.pts = [];
+  const wrap = document.getElementById('dsTapWrap');
+  if (wrap) wrap.style.display = 'none';
+  dsTapHintUpdate();
+  toast(saved ? 'فضای شما ساخته شد — کاشی‌ها را امتحان کنید! 🎨' : 'فضا ساخته شد (حافظه پر بود؛ موقت است) 🎨');
+}
+
+function dsTapReset() {
+  DSph.pts = [];
+  dsTapDraw();
+  dsTapHintUpdate();
+}
+
+/* --- طرح‌های من (ذخیرهٔ ماندگار پیشنهادها) --- */
+function dsSavedLoad() {
+  try { const a = JSON.parse(localStorage.getItem(DS_SAVED_KEY) || '[]'); return Array.isArray(a) ? a : []; }
+  catch (e) { return []; }
+}
+function dsSavedStore(list) {
+  try { localStorage.setItem(DS_SAVED_KEY, JSON.stringify(list)); return true; }
+  catch (e) { toast('حافظه پر است؛ طرح قدیمی‌تری را حذف کنید'); return false; }
+}
+function dsSavedDate(ts) {
+  try { return new Intl.DateTimeFormat('fa-IR', { day: 'numeric', month: 'long' }).format(new Date(ts)); }
+  catch (e) { return ''; }
+}
+
+function dsSaveProp(i) {
+  const p = DS.props && DS.props[i];
+  if (!p) return;
+  const sp = LIVE_SPACES[DS.spIdx];
+  const rec = {
+    id: 'ds-' + Date.now().toString(36),
+    ts: Date.now(),
+    spaceId: sp ? sp.id : '', spaceTitle: sp ? sp.title : '',
+    style: DS.style, tone: DS.tone,
+    pal: DS.palette ? DS.palette.map(c => ({ lab: c.lab, hex: c.hex, w: c.w })) : null,
+    focus: i,
+    props: DS.props.map(q => ({
+      key: q.key, name: q.name, match: q.match,
+      floor: q.floor.t.id, wall: q.wall ? q.wall.t.id : null,
+      stF: q.stF ? { tiles: q.stF.tiles, boxes: q.stF.boxes, cuts: q.stF.cuts } : null,
+      stW: q.stW ? { tiles: q.stW.tiles, boxes: q.stW.boxes, cuts: q.stW.cuts } : null,
+    })),
+  };
+  const list = dsSavedLoad();
+  list.unshift(rec);
+  while (list.length > DS_MAX_SAVED) list.pop();
+  if (dsSavedStore(list)) { toast('در «طرح‌های من» ذخیره شد 💾'); dsSavedRender(); }
+}
+
+function dsOpenSaved(id) {
+  const rec = dsSavedLoad().find(r => r.id === id);
+  if (!rec) { toast('این طرح پیدا نشد'); return; }
+  let idx = LIVE_SPACES.findIndex(s => s && s.id === rec.spaceId);
+  if (idx < 0) idx = 0;
+  DS.spIdx = idx;
+  DS.style = rec.style || DS.style;
+  DS.tone = rec.tone || DS.tone;
+  DS.palette = rec.pal && rec.pal.length ? rec.pal : null;
+  const props = (rec.props || []).map(q => {
+    if (!q || !q.floor) return null;
+    let ft = null; try { ft = tileById(q.floor); } catch (e) {}
+    if (!ft) return null;
+    let wt = null;
+    if (q.wall) { try { wt = tileById(q.wall); } catch (e) {} }
+    const featOf = t => { try { const k = dsFeatKey(t); return DS.feat[k] || [60, 0, 0, 5, 0]; } catch (e) { return [60, 0, 0, 5, 0]; } };
+    return { key: q.key, name: q.name, match: q.match, floor: { t: ft, f: featOf(ft) }, wall: wt ? { t: wt, f: featOf(wt) } : null, stF: q.stF || null, stW: q.stW || null };
+  }).filter(Boolean);
+  if (!props.length) { toast('کاشی‌های این طرح دیگر در کاتالوگ نیستند'); return; }
+  DS.props = props;
+  try { dsRenderRooms(); } catch (e) {}
+  const st = document.getElementById('dsStyles'), tn = document.getElementById('dsTones');
+  if (st) st.querySelectorAll('.type-chip').forEach(x => x.classList.toggle('active', x.dataset.s === DS.style));
+  if (tn) tn.querySelectorAll('.type-chip').forEach(x => x.classList.toggle('active', x.dataset.t === DS.tone));
+  dsRenderResult(LIVE_SPACES[idx]);
+  const think = document.getElementById('dsThink');
+  if (think) think.style.display = 'none';
+  toast('طرح بازگشایی شد — «نمایش زنده» یا «کارت پیشنهاد» ✨');
+}
+
+function dsDeleteSaved(id) {
+  const list = dsSavedLoad().filter(r => r.id !== id);
+  dsSavedStore(list);
+  dsSavedRender();
+  toast('طرح حذف شد');
+}
+
+function dsSavedRender() {
+  const host = document.getElementById('dsSaved');
+  if (!host) return;
+  const list = dsSavedLoad();
+  const cnt = document.getElementById('dsSavedCount');
+  if (cnt) cnt.textContent = list.length ? fa(list.length) + ' طرح ذخیره‌شده' : '';
+  if (!list.length) {
+    host.innerHTML = '<p class="hint" style="margin:0">بعد از اجرای اتاق فکر، با دکمهٔ «💾 ذخیره» هر پیشنهادی را نگه دار تا همیشه قابل بازکردن و اشتراک باشد.</p>';
+    return;
+  }
+  host.innerHTML = list.map(r => {
+    const q = (r.props || [])[r.focus || 0] || (r.props || [])[0] || {};
+    let fname = '—';
+    try { const t = q.floor ? tileById(q.floor) : null; if (t) fname = (t.brand ? t.brand + ' · ' : '') + (t.name || 'بی‌نام'); } catch (e) {}
+    return `
+    <div class="ds-saved-row" data-s="${r.id}">
+      <div class="ds-saved-meta">
+        <b>${q.name || 'طرح'} ${q.match ? '· ' + fa(q.match) + '٪' : ''}</b>
+        <i>${fname} — ${r.spaceTitle || ''}${r.ts ? ' · ' + dsSavedDate(r.ts) : ''}</i>
+      </div>
+      <button type="button" class="btn primary ds-open" data-s="${r.id}">بازکردن</button>
+      <button type="button" class="btn ghost ds-del" data-s="${r.id}" aria-label="حذف">🗑</button>
+    </div>`;
+  }).join('');
+  host.querySelectorAll('.ds-open').forEach(b => b.onclick = () => dsOpenSaved(b.dataset.s));
+  host.querySelectorAll('.ds-del').forEach(b => b.onclick = () => dsDeleteSaved(b.dataset.s));
+}
+
+function dsRenderRooms() {
+  const rooms = document.getElementById('dsRooms');
+  if (!rooms) return;
+  rooms.innerHTML = LIVE_SPACES.map((sp, i) => `
+      <button type="button" class="ds-room${i === DS.spIdx ? ' active' : ''}" data-r="${i}">
+        <img loading="lazy" src="${sp.img}" alt="${sp.title}">
+        <span class="ds-room-meta"><b>${sp.title}${sp.custom ? ' 🏠' : ''}</b><i>${fa(sp.dims.W)}×${fa(sp.dims.L)}${sp.wall ? ' · کف+دیوار' : ' · فقط کف'}</i></span>
+      </button>`).join('');
+  rooms.querySelectorAll('.ds-room').forEach(b => b.onclick = () => {
+    DS.spIdx = +b.dataset.r;
+    rooms.querySelectorAll('.ds-room').forEach(x => x.classList.toggle('active', x === b));
+    const res = document.getElementById('dsResult');
+    if (res) res.style.display = 'none';
+  });
+}
+
 function dsMount() {
   const host = document.getElementById('tab-designer');
   if (!host || DS.mounted) return;
@@ -613,20 +932,7 @@ function dsMount() {
   dsFeatLoad();
 
   // ۱) انتخاب فضا
-  const rooms = document.getElementById('dsRooms');
-  if (rooms) {
-    rooms.innerHTML = LIVE_SPACES.map((sp, i) => `
-      <button type="button" class="ds-room${i === 0 ? ' active' : ''}" data-r="${i}">
-        <img loading="lazy" src="${sp.img}" alt="${sp.title}">
-        <span class="ds-room-meta"><b>${sp.title}</b><i>${fa(sp.dims.W)}×${fa(sp.dims.L)}${sp.wall ? ' · کف+دیوار' : ' · فقط کف'}</i></span>
-      </button>`).join('');
-    rooms.querySelectorAll('.ds-room').forEach(b => b.onclick = () => {
-      DS.spIdx = +b.dataset.r;
-      rooms.querySelectorAll('.ds-room').forEach(x => x.classList.toggle('active', x === b));
-      const res = document.getElementById('dsResult');
-      if (res) res.style.display = 'none';
-    });
-  }
+  dsRenderRooms();
   // ۲) سبک و دما
   const sTry = (() => { try { return localStorage.getItem(DS_STYLE_KEY) || null; } catch (e) { return null; } })();
   const stHost = document.getElementById('dsStyles');
@@ -662,9 +968,36 @@ function dsMount() {
   // ۳) دکمه اجرا
   const run = document.getElementById('dsRun');
   if (run) run.onclick = dsRun;
+
+  // ۴) استودیوی «اتاق خودت» (v2.9)
+  const pb = document.getElementById('dsPhotoBtn');
+  if (pb) pb.onclick = dsPhotoOpen;
+  const pi = document.getElementById('dsPhotoIn');
+  if (pi) pi.onchange = () => { dsPhotoChosen(pi.files && pi.files[0]); pi.value = ''; };
+  const tapCv = document.getElementById('dsTapCv');
+  if (tapCv) tapCv.addEventListener('pointerdown', e => {
+    if (DSph.pts.length >= 4) return;
+    const r = tapCv.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    DSph.pts.push([
+      Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+      Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
+    ]);
+    dsTapDraw();
+    dsTapHintUpdate();
+  });
+  const tapDone = document.getElementById('dsTapDone');
+  if (tapDone) tapDone.onclick = dsTapBuild;
+  const tapReset = document.getElementById('dsTapReset');
+  if (tapReset) tapReset.onclick = dsTapReset;
+  window.addEventListener('resize', () => { if (DSph.pts.length) dsTapDraw(); });
+
+  // ۵) طرح‌های من (v2.9)
+  dsSavedRender();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  dsCustomRestore(); // فضاهای شخصی ذخیره‌شده قبل از هر مانتی به LIVE_SPACES برمی‌گردند
   dsWarmup();
   const t = setInterval(() => {
     if (document.getElementById('tab-designer')) { dsMount(); clearInterval(t); }

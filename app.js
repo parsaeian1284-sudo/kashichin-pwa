@@ -975,6 +975,14 @@ function init() {
 
   // تنظیمات
   $('#btnSettings').onclick = () => $('#aboutModal').classList.add('show');
+  // شماره واتساپ انبار برای استعلام (v2.9)
+  const abWa = $('#abWa');
+  if (abWa) {
+    try { abWa.value = localStorage.getItem('kcShopWa_v1') || ''; } catch (e) {}
+    abWa.onchange = () => {
+      try { localStorage.setItem('kcShopWa_v1', abWa.value.trim()); toast('شماره واتساپ ذخیره شد'); } catch (e) {}
+    };
+  }
 
   // حالت روز/شب (v2.2) — با ذخیرهٔ ماندگار در localStorage
   const metaTheme = document.querySelector('meta[name="theme-color"]');
