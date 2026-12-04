@@ -1,8 +1,9 @@
-/* ===== کاشی‌چین v2.9 — فضای زنده: تعویض کاشی روی عکس واقعی =====
+/* ===== کاشی‌چین v2.11 — فضای زنده: تعویض کاشی روی عکس واقعی =====
  * برای هر فضا ناحیهٔ کف و دیوار به‌صورت چهارگوشه (مختصات ۰..۱ نسبت به عکس)
  * تعریف شده. کاشی انتخابی با هموگرافی پرسپکتیوی درست داخل آن ناحیه کشیده می‌شود،
  * پس پرسپکتیو، بندکشی و آجورگی دقیقاً مثل کف/دیوار واقعی درمی‌آید.
  */
+'use strict';
 
 /* --- برچسب‌گذاری فضاها ---
  * quad = [TL, TR, BR, BL] به ترتیب ساعتگرد، مختصات ۰..۱
@@ -111,7 +112,7 @@ function lsRenderSoon() {
   _lsRaf = requestAnimationFrame(() => { _lsRaf = 0; lsRender(); });
 }
 
-const LS = { open: false, idx: 0, floorId: null, wallId: null, grout: 2, off: 50, ready: false, real: true };
+const LS = { open: false, idx: 0, floorId: null, wallId: null, grout: 2, off: 50, ready: false, real: true, compare: false, split: 0.5 };
 
 /* --- v2.10 رندر واقع‌گرایانه: نقشهٔ براقیت (پنجره/نور) از خود عکس --- */
 const _specCache = new Map();
@@ -188,22 +189,47 @@ function lsPattern(tile, wCm, hCm, groutMm, offPct, img, outW) {
   const tw = tile.w * scale, th = tile.h * scale, gr = groutMm / 10 * scale;
   const px = tw + gr, py = th + gr;
   if (px <= 0 || py <= 0) return { cv, scale };
-  const shift = ((parseFloat(offPct) || 0) / 100) * px;
+  const offStr = String(offPct);
+  const isBook = offStr === 'book';
   const iw = (img && (img.naturalWidth || img.width)) || 0;
   const ih = (img && (img.naturalHeight || img.height)) || 0;
+  const drawCell = (x, y, cw, ch, rot, fx, fy) => {
+    if (iw && ih && img.complete !== false) {
+      if (rot || fx < 0 || fy < 0) {
+        g.save();
+        g.translate(x + cw / 2, y + ch / 2);
+        if (rot) g.rotate(Math.PI / 2);
+        if (fx < 0 || fy < 0) g.scale(fx || 1, fy || 1);
+        const dw = rot ? ch : cw, dh = rot ? cw : ch;
+        g.drawImage(img, 0, 0, iw, ih, -dw / 2, -dh / 2, dw, dh);
+        g.restore();
+      } else {
+        g.drawImage(img, 0, 0, iw, ih, x, y, cw, ch);
+      }
+    } else {
+      g.fillStyle = tile.base || '#cfc8ba';
+      g.fillRect(x, y, cw, ch);
+    }
+  };
+  if (offStr === 'herr' && typeof forEachHerringbone === 'function') {
+    forEachHerringbone({ x: 0, y: 0, w: wCm, h: hCm }, tile, groutMm / 10, 0, 0, 9000, cell => {
+      drawCell(cell.x * scale, cell.y * scale, cell.w * scale, cell.h * scale, cell.rot, 1, 1);
+    });
+    return { cv, scale };
+  }
+  const shiftFn = typeof rowShiftFor === 'function'
+    ? (r, p) => rowShiftFor(r, p, offStr)
+    : (r, p) => (offStr === '369' ? [0, 1 / 3, 2 / 3][((r % 3) + 3) % 3] * p : ((((r % 2) + 2) % 2 === 1) ? ((parseFloat(offStr) || 0) / 100) * p : 0));
   let n = 0;
   for (let r = -1; r * py < cv.height + py && n < 9000; r++) {
     const y = r * py;
-    const sh = ((r % 2) + 2) % 2 === 1 ? shift : 0;
+    const sh = isBook ? 0 : shiftFn(r, px);
+    const fy = isBook && (((r % 2) + 2) % 2 === 1) ? -1 : 1;
     for (let c = -1; c * px + sh < cv.width + px && n < 9000; c++) {
       const x = c * px + sh;
+      const fx = isBook && (((c % 2) + 2) % 2 === 1) ? -1 : 1;
       n++;
-      if (iw && ih && img.complete !== false) {
-        g.drawImage(img, 0, 0, iw, ih, x, y, tw, th);
-      } else {
-        g.fillStyle = tile.base || '#cfc8ba';
-        g.fillRect(x, y, tw, th);
-      }
+      drawCell(x, y, tw, th, false, fx, fy);
     }
   }
   return { cv, scale };
@@ -295,8 +321,9 @@ function lsWarp(ctx, photoRect, quad, pat, patCv, mask, lum, photoS, specD) {
       const sp4 = (sy * pw + sx) * 4;
       let r = pdat[sp4], g = pdat[sp4 + 1], b = pdat[sp4 + 2];
       if (pdd) {
-        const qx = Math.min(pwid - 1, Math.max(0, (u * pwid) | 0));
-        const qy = Math.min(phid - 1, Math.max(0, (v * phid) | 0));
+        const pu = (cx + 0.5 - photoRect.x) / photoRect.w, pv = (cy + 0.5 - photoRect.y) / photoRect.h;
+        const qx = Math.min(pwid - 1, Math.max(0, (pu * pwid) | 0));
+        const qy = Math.min(phid - 1, Math.max(0, (pv * phid) | 0));
         const qp = (qy * pwid + qx) * 4;
         const pl = (pdd[qp] * 0.2126 + pdd[qp + 1] * 0.7152 + pdd[qp + 2] * 0.0722) / 255;
         // سمتِ روشن فشرده‌تر: الگوی خودِ سنگ دیوار روی کاشی نو «ابر» نسازد،
@@ -310,9 +337,7 @@ function lsWarp(ctx, photoRect, quad, pat, patCv, mask, lum, photoS, specD) {
           r *= wbR; g *= wbG; b *= wbB;
           // ۲) بازتاب براقیتِ پنجره/منبع نور (screen blend)
           if (specD) {
-            const sx2 = Math.min(pwid - 1, Math.max(0, (u * pwid) | 0));
-            const sy2 = Math.min(phid - 1, Math.max(0, (v * phid) | 0));
-            const sv = specD[(sy2 * pwid + sx2) * 4] / 255;
+            const sv = specD[(qy * pwid + qx) * 4] / 255;
             if (sv > 0.02) {
               const add = sv * 0.45 * cv0;
               r = 255 - (255 - r) * (1 - add);
@@ -386,11 +411,23 @@ function lsRender() {
   const photoSw = lsPhotoSample(img, 10, 0.40);
   const specF = LS.real ? lsSpecGet(sp.img, photoSf) : null;
   const grout = LS.grout;
+  const splitX = LS.compare ? Math.round(cv.width * Math.min(0.95, Math.max(0.05, LS.split || 0.5))) : 0;
+  if (LS.compare) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(splitX, 0, cv.width - splitX, cv.height);
+    ctx.clip();
+  }
   // کف
   if (sp.floor) {
     const t = tileByIdSafe(LS.floorId);
     if (t) {
-      const pat = lsPattern(t, sp.dims.W, sp.dims.L, grout, LS.off, tileImageSafe(t), 1400);
+      const tim = tileImageSafe(t);
+      if (tim && !tim.complete && !tim._lsWait) {
+        tim._lsWait = true;
+        tim.addEventListener('load', () => { tim._lsWait = false; if (LS.open) lsRenderSoon(); }, { once: true });
+      }
+      const pat = lsPattern(t, sp.dims.W, sp.dims.L, grout, LS.off, tim, 1400);
       const lum = tileLum(t);
       lsQuads(sp.floor).forEach(q => lsWarp(ctx, rect, q, pat.scale, pat.cv, mF, lum, photoSf, specF));
     }
@@ -399,29 +436,67 @@ function lsRender() {
   if (sp.wall) {
     const t = tileByIdSafe(LS.wallId);
     if (t) {
-      const pat = lsPattern(t, sp.dims.W, sp.dims.wallH, grout, LS.off, tileImageSafe(t), 1400);
+      const tim = tileImageSafe(t);
+      if (tim && !tim.complete && !tim._lsWait) {
+        tim._lsWait = true;
+        tim.addEventListener('load', () => { tim._lsWait = false; if (LS.open) lsRenderSoon(); }, { once: true });
+      }
+      const pat = lsPattern(t, sp.dims.W, sp.dims.wallH, grout, LS.off, tim, 1400);
       const lum = tileLum(t);
       lsQuads(sp.wall).forEach(q => lsWarp(ctx, rect, q, pat.scale, pat.cv, mW, lum, photoSw));
     }
   }
-  // حاشیهٔ ناحیه‌ها وقتی انتخاب شده‌اند
-  ctx.lineWidth = Math.max(1.5, 2 * dpr);
-  ctx.strokeStyle = 'rgba(163,76,32,.85)';
-  ctx.setLineDash([7 * dpr, 5 * dpr]);
-  [['floor', sp.floor], ['wall', sp.wall]].forEach(([k, q]) => {
-    if (!q) return;
-    const active = (k === 'floor' && LS.floorId) || (k === 'wall' && LS.wallId);
-    if (!active) return;
-    lsQuads(q).forEach(qq => {
+  if (LS.compare) {
+    ctx.restore();
+    // خط و دستگیرهٔ مقایسهٔ قبل / بعد
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,.95)';
+    ctx.lineWidth = Math.max(2, 2.5 * dpr);
+    ctx.beginPath(); ctx.moveTo(splitX, 0); ctx.lineTo(splitX, cv.height); ctx.stroke();
+    const cy = cv.height / 2, hr = 18 * dpr;
+    ctx.fillStyle = '#c05f2e';
+    ctx.beginPath(); ctx.arc(splitX, cy, hr, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * dpr; ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold ' + Math.round(12 * dpr) + 'px Vazir, Tahoma, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('◀ ▶', splitX, cy);
+    const pill = (txt, x, align) => {
+      ctx.font = 'bold ' + Math.round(11 * dpr) + 'px Vazir, Tahoma, sans-serif';
+      const pad = 10 * dpr, bw = ctx.measureText(txt).width + pad * 2, bh = 22 * dpr;
+      const bx = align === 'left' ? x : x - bw;
+      ctx.fillStyle = 'rgba(24,20,16,.72)';
       ctx.beginPath();
-      qq.forEach(([u, v], i) => {
-        const x = rect.x + u * rect.w, y = rect.y + v * rect.h;
-        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      if (ctx.roundRect) ctx.roundRect(bx, 12 * dpr, bw, bh, 999); else ctx.rect(bx, 12 * dpr, bw, bh);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.fillText(txt, bx + bw / 2, 12 * dpr + bh / 2);
+    };
+    pill('قبل', Math.max(10 * dpr, splitX - 10 * dpr), 'right');
+    pill('جدید', Math.min(cv.width - 10 * dpr, splitX + 10 * dpr), 'left');
+    ctx.restore();
+  }
+  // حاشیهٔ ناحیه‌ها وقتی انتخاب شده‌اند
+  if (!LS.compare) {
+    ctx.lineWidth = Math.max(1.5, 2 * dpr);
+    ctx.strokeStyle = 'rgba(163,76,32,.85)';
+    ctx.setLineDash([7 * dpr, 5 * dpr]);
+    [['floor', sp.floor], ['wall', sp.wall]].forEach(([k, q]) => {
+      if (!q) return;
+      const active = (k === 'floor' && LS.floorId) || (k === 'wall' && LS.wallId);
+      if (!active) return;
+      lsQuads(q).forEach(qq => {
+        ctx.beginPath();
+        qq.forEach(([u, v], i) => {
+          const x = rect.x + u * rect.w, y = rect.y + v * rect.h;
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        });
+        ctx.closePath(); ctx.stroke();
       });
-      ctx.closePath(); ctx.stroke();
     });
-  });
-  ctx.setLineDash([]);
+    ctx.setLineDash([]);
+  }
 }
 
 const _lumCache = new Map();
@@ -471,23 +546,43 @@ function lsOpen(idx, pf, pw) {
   lsFillSel();
   m.classList.add('show');
   const im = tileImageSafe(sp);
-  const go = () => { LS.ready = true; lsRender(); };
-  if (im.complete && im.naturalWidth) go(); else { im.onload = go; im.onerror = go; }
+  const go = () => { if (!LS.open) return; LS.ready = true; lsRender(); };
+  if (im.complete && im.naturalWidth) go();
+  else {
+    im.addEventListener('load', go, { once: true });
+    im.addEventListener('error', go, { once: true });
+  }
 }
 function lsClose() { LS.open = false; const m = document.getElementById('liveModal'); if (m) m.classList.remove('show'); }
 
 function lsFillSel() {
-  const opt = t => `<option value="${t.id}">${t.brand ? t.brand + ' · ' : ''}${t.name || 'بی‌نام'} — ${fa(t.w)}×${fa(t.h)}</option>`;
   const f = document.getElementById('lsFloor'), w = document.getElementById('lsWall');
   if (!f) return;
-  const html = db.tiles.map(opt).join('');
-  f.innerHTML = html;
+  const fillOpts = sel => {
+    sel.textContent = '';
+    db.tiles.forEach(t => {
+      const o = document.createElement('option');
+      o.value = t.id;
+      o.textContent = (t.brand ? t.brand + ' · ' : '') + (t.name || 'بی‌نام') + ' — ' + fa(t.w) + '×' + fa(t.h);
+      sel.appendChild(o);
+    });
+  };
+  fillOpts(f);
   if (LS.floorId) f.value = LS.floorId;
   if (w) {
     const sp = LIVE_SPACES[LS.idx];
-    w.innerHTML = sp.wall ? html : '<option value="">— این فضا دیوار ندارد —</option>';
-    w.disabled = !sp.wall;
-    if (sp.wall && LS.wallId) w.value = LS.wallId;
+    if (sp.wall) {
+      fillOpts(w);
+      w.disabled = false;
+      if (LS.wallId) w.value = LS.wallId;
+    } else {
+      w.textContent = '';
+      const o = document.createElement('option');
+      o.value = '';
+      o.textContent = '— این فضا دیوار ندارد —';
+      w.appendChild(o);
+      w.disabled = true;
+    }
   }
   const g = document.getElementById('lsGrout');
   if (g) { g.value = LS.grout; const gv = document.getElementById('lsGroutVal'); if (gv) gv.textContent = fa(LS.grout); }
@@ -518,6 +613,32 @@ function lsBind() {
     try { localStorage.setItem('kc30real_v1', rl.checked ? '1' : '0'); } catch (e) {}
     lsRender();
   };
+  const cmp = document.getElementById('lsCompare');
+  const cvEl = document.getElementById('lsCanvas');
+  if (cmp) cmp.onchange = () => {
+    LS.compare = cmp.checked;
+    if (cvEl && cvEl.parentElement) cvEl.parentElement.classList.toggle('comparing', LS.compare);
+    lsRender();
+  };
+  if (cvEl) {
+    let draggingSplit = false;
+    const moveSplit = e => {
+      const r = cvEl.getBoundingClientRect();
+      if (!r.width) return;
+      LS.split = Math.min(0.95, Math.max(0.05, (e.clientX - r.left) / r.width));
+      lsRenderSoon();
+    };
+    cvEl.addEventListener('pointerdown', e => {
+      if (!LS.compare) return;
+      draggingSplit = true;
+      try { cvEl.setPointerCapture(e.pointerId); } catch (err) {}
+      moveSplit(e);
+    });
+    cvEl.addEventListener('pointermove', e => { if (draggingSplit) moveSplit(e); });
+    const endSplit = () => { draggingSplit = false; };
+    cvEl.addEventListener('pointerup', endSplit);
+    cvEl.addEventListener('pointercancel', endSplit);
+  }
   const ex = document.getElementById('lsExport');
   if (ex) ex.onclick = () => {
     const cv = document.getElementById('lsCanvas');
@@ -526,7 +647,7 @@ function lsBind() {
       if (!b) { toast('ساخت عکس ناموفق بود'); return; }
       const file = new File([b], 'فضای-زنده-' + (LIVE_SPACES[LS.idx].title || '') + '.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: 'کاشی‌چین' }).catch(() => {});
+        navigator.share({ files: [file], title: 'هلدینگ سامان' }).catch(() => {});
         return;
       }
       const a = document.createElement('a');
@@ -542,7 +663,7 @@ function lsBind() {
     const sp = LIVE_SPACES[LS.idx];
     let waste = 10;
     try { const wv = document.getElementById('rmWaste'); if (wv) waste = +wv.value || 10; } catch (e) {}
-    const lines = ['🏡 استعلام کاشی — کاشی‌چین', 'فضا: ' + sp.title];
+    const lines = ['🏡 استعلام کاشی — هلدینگ سامان', 'فضا: ' + sp.title];
     const ft = tileByIdSafe(LS.floorId);
     if (ft) {
       lines.push('کاشی کف: ' + (ft.brand ? ft.brand + ' · ' : '') + (ft.name || 'بی‌نام') + ' — ' + fa(ft.w) + '×' + fa(ft.h));
@@ -559,7 +680,7 @@ function lsBind() {
     }
     lines.push('بندکشی: ' + fa(LS.grout) + ' میلی‌متر · چیدمان: ' + (OFFSET_LABEL[String(LS.off)] || 'معمولی'));
     lines.push('—');
-    lines.push('ارسال‌شده از استودیوی کاشی‌چین');
+    lines.push('ارسال‌شده از استودیوی هلدینگ سامان');
     let shop = '';
     try { shop = (localStorage.getItem('kcShopWa_v1') || '').replace(/\D/g, ''); } catch (e) {}
     window.open('https://wa.me/' + shop + '?text=' + encodeURIComponent(lines.join('\n')), '_blank');
@@ -575,13 +696,30 @@ function lsMount() {
   const host = document.getElementById('lsRow');
   if (!host) return;
   if (host.childElementCount === LIVE_SPACES.length && host.dataset.bound === '1') return;
-  host.innerHTML = LIVE_SPACES.map((sp, i) => `
-    <button type="button" class="ls-card" data-ls="${i}">
-      <img loading="lazy" src="${sp.img}" alt="${sp.title}">
-      <span class="ls-badge">زنده</span>
-      <span class="ls-meta"><b>${sp.title}</b><i>${sp.wall ? 'کف + دیوار' : 'کف'} قابل تعویض</i></span>
-    </button>`).join('');
-  host.querySelectorAll('.ls-card').forEach(b => b.onclick = () => lsOpen(+b.dataset.ls));
+  host.textContent = '';
+  LIVE_SPACES.forEach((sp, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ls-card';
+    btn.dataset.ls = String(i);
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.src = sp.img;
+    img.alt = sp.title || '';
+    const badge = document.createElement('span');
+    badge.className = 'ls-badge';
+    badge.textContent = 'زنده';
+    const meta = document.createElement('span');
+    meta.className = 'ls-meta';
+    const b = document.createElement('b');
+    b.textContent = sp.title || '';
+    const it = document.createElement('i');
+    it.textContent = sp.wall ? 'کف + دیوار قابل تعویض' : 'کف قابل تعویض';
+    meta.append(b, it);
+    btn.append(img, badge, meta);
+    btn.onclick = () => lsOpen(i);
+    host.appendChild(btn);
+  });
   const c = document.getElementById('lsCount');
   if (c) c.textContent = fa(LIVE_SPACES.length) + ' فضای قابل ویرایش';
   host.dataset.bound = '1';

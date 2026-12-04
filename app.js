@@ -10,6 +10,40 @@ const fa = n => String(n).replace(/[0-9]/g, d => FA[+d]).replace(/\./g, '٫');
 const fmt = (n, dec = 1) => Number(n).toLocaleString('fa-IR', { maximumFractionDigits: dec });
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const uid = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function rectUnionArea(rects) {
+  if (!rects || !rects.length) return 0;
+  if (rects.length === 1) return Math.max(0, rects[0].w || 0) * Math.max(0, rects[0].h || 0);
+  const xs = [], ys = [];
+  for (let i = 0; i < rects.length; i++) {
+    const r = rects[i];
+    if (!r || !(r.w > 0) || !(r.h > 0)) continue;
+    xs.push(r.x, r.x + r.w);
+    ys.push(r.y, r.y + r.h);
+  }
+  if (!xs.length) return 0;
+  xs.sort((a, b) => a - b); ys.sort((a, b) => a - b);
+  let area = 0;
+  for (let i = 0; i < xs.length - 1; i++) {
+    const dx = xs[i + 1] - xs[i];
+    if (dx <= 1e-9) continue;
+    const mx = (xs[i] + xs[i + 1]) * 0.5;
+    for (let j = 0; j < ys.length - 1; j++) {
+      const dy = ys[j + 1] - ys[j];
+      if (dy <= 1e-9) continue;
+      const my = (ys[j] + ys[j + 1]) * 0.5;
+      for (let k = 0; k < rects.length; k++) {
+        const r = rects[k];
+        if (r && r.w > 0 && r.h > 0 && mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h) {
+          area += dx * dy;
+          break;
+        }
+      }
+    }
+  }
+  return area;
+}
 
 function mulberry32(a) {
   return function () {
@@ -252,6 +286,50 @@ function tileImage(tile, onReady) {
 }
 
 /* ---------- موتور رسم ---------- */
+function randRowFrac(r) {
+  return (((Math.imul(((r + 4096) * 374761393) | 0, 668265263) >>> 0) % 700) + 150) / 1000;
+}
+function rowShiftFor(r, pitchX, offSel) {
+  const s = String(offSel);
+  if (s === '369') return [0, 1 / 3, 2 / 3][(((r % 3) + 3) % 3)] * pitchX;
+  if (s === 'rand') return randRowFrac(r) * pitchX;
+  if (s === 'rot' || s === 'herr' || s === 'book') return 0;
+  return (((r % 2) + 2) % 2 === 1) ? ((parseFloat(s) || 0) / 100) * pitchX : 0;
+}
+function forEachHerringbone(rect, tile, grout, sx0, sy0, maxCells, fn) {
+  const Wtile = Math.min(tile.w, tile.h), Ltile = Math.max(tile.w, tile.h);
+  const u = Ltile + grout, v = Wtile + grout;
+  if (u <= 0 || v <= 0) return;
+  const rx0 = rect.x - u - v, rx1 = rect.x + rect.w + u + v;
+  const ry0 = rect.y - u - v, ry1 = rect.y + rect.h + u + v;
+  const corners = [[rx0, ry0], [rx1, ry0], [rx1, ry1], [rx0, ry1]];
+  let iMin = Infinity, iMax = -Infinity, jMin = Infinity, jMax = -Infinity;
+  for (let k = 0; k < 4; k++) {
+    const dx = corners[k][0] - sx0, dy = corners[k][1] - sy0;
+    const ci = (dx - dy) / (2 * v), cj = (dx + dy) / (2 * u);
+    if (ci < iMin) iMin = ci; if (ci > iMax) iMax = ci;
+    if (cj < jMin) jMin = cj; if (cj > jMax) jMax = cj;
+  }
+  const i0 = Math.floor(iMin) - 1, i1 = Math.ceil(iMax) + 1;
+  const j0 = Math.floor(jMin) - 1, j1 = Math.ceil(jMax) + 1;
+  let n = 0;
+  const rotH = tile.w < tile.h, rotV = tile.w >= tile.h;
+  for (let j = j0; j <= j1 && n < maxCells; j++) {
+    for (let i = i0; i <= i1 && n < maxCells; i++) {
+      const px = i * v + j * u + sx0;
+      const py = -i * v + j * u + sy0;
+      const c1 = { x: px, y: py, w: Ltile, h: Wtile, rot: rotH };
+      let ix0 = Math.max(c1.x, rect.x), ix1 = Math.min(c1.x + c1.w, rect.x + rect.w);
+      let iy0 = Math.max(c1.y, rect.y), iy1 = Math.min(c1.y + c1.h, rect.y + rect.h);
+      if (ix1 > ix0 + 0.01 && iy1 > iy0 + 0.01) { fn(c1, ix0, iy0, ix1, iy1); n++; if (n >= maxCells) break; }
+      const c2 = { x: px + u, y: py, w: Wtile, h: Ltile, rot: rotV };
+      ix0 = Math.max(c2.x, rect.x); ix1 = Math.min(c2.x + c2.w, rect.x + rect.w);
+      iy0 = Math.max(c2.y, rect.y); iy1 = Math.min(c2.y + c2.h, rect.y + rect.h);
+      if (ix1 > ix0 + 0.01 && iy1 > iy0 + 0.01) { fn(c2, ix0, iy0, ix1, iy1); n++; }
+    }
+  }
+}
+
 function drawScene(ctx, pxW, pxH, world, o) {
   const scale = Math.min(pxW / world.w, pxH / world.h);
   const ox = (pxW - world.w * scale) / 2, oy = (pxH - world.h * scale) / 2;
@@ -284,31 +362,97 @@ function drawScene(ctx, pxW, pxH, world, o) {
     if (o.groutColor) { ctx.fillStyle = o.groutColor; ctx.fillRect(cm2px(0), cm2py(0), o.roomW * scale, o.roomL * scale); }
   }
 
-  const offFrac = (o.offsetPct || 0) / 100;
-  const r0 = Math.floor(world.y / pitchY) - 1, r1 = Math.ceil((world.y + world.h) / pitchY) + 1;
-  const maxCells = 6000;
+  const offSel = o.offSel != null ? String(o.offSel) : (o.mode369 ? '369' : (o.rot90 ? 'rot' : String(o.offsetPct || 0)));
+  const sx0 = (o.startX || 0), sy0 = (o.startY || 0);
+  const openings = (o.mode === 'room' && Array.isArray(o.openings)) ? o.openings : null;
+  const maxCells = 9000;
   let drawn = 0;
-  for (let r = r0; r <= r1 && drawn < maxCells; r++) {
-    const y = r * pitchY;
-    const shift = ((r % 2) + 2) % 2 === 1 ? offFrac * pitchX : 0;
-    const c0 = Math.floor((world.x - shift) / pitchX) - 1;
-    const c1 = Math.ceil((world.x + world.w - shift) / pitchX) + 1;
-    for (let c = c0; c <= c1 && drawn < maxCells; c++) {
-      const x = c * pitchX + shift;
-      const ix0 = Math.max(x, world.x), ix1 = Math.min(x + tw, world.x + world.w);
-      const iy0 = Math.max(y, world.y), iy1 = Math.min(y + th, world.y + world.h);
-      if (ix1 <= ix0 || iy1 <= iy0) continue;
-      drawn++;
-      const dx = cm2px(ix0), dy = cm2py(iy0), dw = (ix1 - ix0) * scale, dh = (iy1 - iy0) * scale;
-      if (img && img.complete && img.naturalWidth) {
-        const sx = (ix0 - x) / tw * img.naturalWidth;
-        const sy = (iy0 - y) / th * img.naturalHeight;
-        const sw = (ix1 - ix0) / tw * img.naturalWidth;
-        const sh = (iy1 - iy0) / th * img.naturalHeight;
-        ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  const opRects = [];
+  if (openings && openings.length) for (let k = 0; k < openings.length; k++) {
+    const op = openings[k];
+    opRects.push({ x: op.x, y: op.y, w: op.w, h: op.h, kind: op.kind || 'door', sel: (o.selOp === k) });
+  }
+  const drawCell = (cx, cy, cw, ch, rotImg, ix0, iy0, ix1, iy1, fx, fy) => {
+    let cov = 0;
+    if (opRects.length) {
+      if (opRects.length === 1) {
+        const op = opRects[0];
+        const ox0 = Math.max(ix0, op.x), ox1 = Math.min(ix1, op.x + op.w);
+        const oy0 = Math.max(iy0, op.y), oy1 = Math.min(iy1, op.y + op.h);
+        if (ox1 > ox0 && oy1 > oy0) cov = (ox1 - ox0) * (oy1 - oy0);
       } else {
-        ctx.fillStyle = o.fallbackColor || '#cfc8ba';
+        const clipped = [];
+        for (let k = 0; k < opRects.length; k++) {
+          const op = opRects[k];
+          const ox0 = Math.max(ix0, op.x), ox1 = Math.min(ix1, op.x + op.w);
+          const oy0 = Math.max(iy0, op.y), oy1 = Math.min(iy1, op.y + op.h);
+          if (ox1 > ox0 && oy1 > oy0) clipped.push({ x: ox0, y: oy0, w: ox1 - ox0, h: oy1 - oy0 });
+        }
+        cov = rectUnionArea(clipped);
+      }
+      if (cov >= (ix1 - ix0) * (iy1 - iy0) * 0.985) return;
+    }
+    drawn++;
+    const dx = cm2px(ix0), dy = cm2py(iy0), dw = (ix1 - ix0) * scale, dh = (iy1 - iy0) * scale;
+    if (img && img.complete && img.naturalWidth) {
+      if (rotImg || fx < 0 || fy < 0) {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(dx, dy, dw, dh); ctx.clip();
+        ctx.translate(cm2px(cx + cw / 2), cm2py(cy + ch / 2));
+        if (rotImg) ctx.rotate(Math.PI / 2);
+        if (fx < 0 || fy < 0) ctx.scale(fx || 1, fy || 1);
+        const rw = rotImg ? ch : cw, rh = rotImg ? cw : ch;
+        ctx.drawImage(img, -rw * scale / 2, -rh * scale / 2, rw * scale, rh * scale);
+        ctx.restore();
+      } else {
+        const sx = (ix0 - cx) / cw * img.naturalWidth;
+        const sy = (iy0 - cy) / ch * img.naturalHeight;
+        const sw = (ix1 - ix0) / cw * img.naturalWidth;
+        const sh = (iy1 - iy0) / ch * img.naturalHeight;
+        ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+      }
+    } else {
+      ctx.fillStyle = o.fallbackColor || '#cfc8ba';
+      ctx.fillRect(dx, dy, dw, dh);
+    }
+    if (o.cutMap && o.mode === 'room') {
+      const cutW = ix1 - ix0, cutH = iy1 - iy0;
+      const netArea = cutW * cutH - cov;
+      const fullArea = cw * ch;
+      if (netArea < fullArea * 0.985) {
+        const sliverLim = Math.min(10, Math.min(cw, ch) * 0.25);
+        const isSliver = (cutW < sliverLim - 0.05) || (cutH < sliverLim - 0.05);
+        ctx.save();
+        ctx.fillStyle = isSliver ? 'rgba(220, 38, 38, 0.36)' : 'rgba(217, 119, 6, 0.22)';
         ctx.fillRect(dx, dy, dw, dh);
+        ctx.strokeStyle = isSliver ? 'rgba(185, 28, 28, 0.92)' : 'rgba(180, 83, 9, 0.72)';
+        ctx.lineWidth = Math.max(1.2 * dprEff, isSliver ? 2 * dprEff : 1.2 * dprEff);
+        if (isSliver) ctx.setLineDash([4 * dprEff, 3 * dprEff]);
+        ctx.strokeRect(dx + 0.5, dy + 0.5, Math.max(0, dw - 1), Math.max(0, dh - 1));
+        ctx.restore();
+      }
+    }
+  };
+  if (offSel === 'herr') {
+    forEachHerringbone(world, tile, grout, sx0, sy0, maxCells, (cell, ix0, iy0, ix1, iy1) => {
+      drawCell(cell.x, cell.y, cell.w, cell.h, cell.rot, ix0, iy0, ix1, iy1, 1, 1);
+    });
+  } else {
+    const isBook = offSel === 'book';
+    const r0 = Math.floor((world.y - sy0) / pitchY) - 1, r1 = Math.ceil((world.y + world.h - sy0) / pitchY) + 1;
+    for (let r = r0; r <= r1 && drawn < maxCells; r++) {
+      const y = r * pitchY + sy0;
+      const shift = rowShiftFor(r, pitchX, offSel);
+      const fy = isBook && (((r % 2) + 2) % 2 === 1) ? -1 : 1;
+      const c0 = Math.floor((world.x - shift - sx0) / pitchX) - 1;
+      const c1 = Math.ceil((world.x + world.w - shift - sx0) / pitchX) + 1;
+      for (let c = c0; c <= c1 && drawn < maxCells; c++) {
+        const x = c * pitchX + shift + sx0;
+        const ix0 = Math.max(x, world.x), ix1 = Math.min(x + tw, world.x + world.w);
+        const iy0 = Math.max(y, world.y), iy1 = Math.min(y + th, world.y + world.h);
+        if (ix1 <= ix0 || iy1 <= iy0) continue;
+        const fx = isBook && (((c % 2) + 2) % 2 === 1) ? -1 : 1;
+        drawCell(x, y, tw, th, !!o.rot90, ix0, iy0, ix1, iy1, fx, fy);
       }
     }
   }
@@ -332,6 +476,30 @@ function drawScene(ctx, pxW, pxH, world, o) {
       ctx.textAlign = 'center';
       for (let x = 100; x < o.roomW; x += 100) ctx.fillText(fa(x / 100) + 'م', cm2px(x), cm2py(o.roomL) - 4 * dprEff);
       for (let y = 100; y < o.roomL; y += 100) { ctx.textAlign = 'left'; ctx.fillText(fa(y / 100) + 'م', cm2px(0) + 4 * dprEff, cm2py(y) - 3 * dprEff); }
+    }
+    // بازشوها: در و پنجره از محاسبه و نقشه کسر می‌شوند
+    if (opRects.length) for (let k = 0; k < opRects.length; k++) {
+      const op = opRects[k];
+      const dx2 = cm2px(op.x), dy2 = cm2py(op.y), dw2 = op.w * scale, dh2 = op.h * scale;
+      ctx.fillStyle = op.kind === 'win' ? 'rgba(70,150,190,.34)' : 'rgba(163,76,32,.20)';
+      ctx.fillRect(dx2, dy2, dw2, dh2);
+      ctx.strokeStyle = op.kind === 'win' ? '#1f6c8f' : '#8f4a1c';
+      ctx.lineWidth = Math.max(1.5 * dprEff, (op.sel ? 3 : 1.8) * dprEff);
+      ctx.strokeRect(dx2, dy2, dw2, dh2);
+      if (op.kind === 'win') {   // خط وسط پنجره
+        ctx.beginPath();
+        ctx.moveTo(dx2, dy2 + dh2 / 2); ctx.lineTo(dx2 + dw2, dy2 + dh2 / 2);
+        ctx.moveTo(dx2 + dw2 / 2, dy2); ctx.lineTo(dx2 + dw2 / 2, dy2 + dh2);
+        ctx.lineWidth = Math.max(1 * dprEff, 1 * dprEff);
+        ctx.stroke();
+      }
+      if (op.sel) {
+        ctx.setLineDash([4 * dprEff, 3 * dprEff]);
+        ctx.strokeStyle = '#a34c20';
+        ctx.lineWidth = Math.max(1.5 * dprEff, 2 * dprEff);
+        ctx.strokeRect(dx2 - 3, dy2 - 3, dw2 + 6, dh2 + 6);
+        ctx.setLineDash([]);
+      }
     }
     // دیواره‌ها
     ctx.strokeStyle = '#2a241d';
@@ -400,7 +568,8 @@ function renderPreview() {
     mode: 'preview', tile, img,
     grout: (+$('#pvGrout').value || 0) / 10,
     groutColor: db.ui && db.ui.groutColor || '#d8d2c4',
-    offsetPct: +$('#pvOffset').value || 0,
+    offSel: $('#pvOffset').value,
+    offsetPct: parseFloat($('#pvOffset').value) || 0,
     dprEff: geo.dpr,
     fallbackColor: tile.base || '#cfc8ba',
   });
@@ -412,7 +581,7 @@ function roomNumbers() {
   return { W, L };
 }
 
-function statsFor(tile, W, L, offVal, waste, groutMmOverride) {
+function statsFor(tile, W, L, offVal, waste, groutMmOverride, opt) {
   if (!tile) return null;
   const tw = tile.w, th = tile.h;
   const grout = (groutMmOverride === undefined ? (+$('#rmGrout').value || 0) : (+groutMmOverride || 0)) / 10;
@@ -420,38 +589,154 @@ function statsFor(tile, W, L, offVal, waste, groutMmOverride) {
   const rot90 = offSel === 'rot';
   const twr = rot90 ? th : tw, thr = rot90 ? tw : th;
   const pitchX = twr + grout, pitchY = thr + grout;
-  const offFrac = rot90 ? 0 : ((parseFloat(offVal) || 0) / 100);
-  const rows = Math.ceil(L / pitchY);
-  const colsEst = Math.ceil(W / pitchX) + 2;
-  let cells = 0, cuts = 0;
+  /* v2.11: بازشوها + نقطهٔ شروع + چیدمان سه‌مرحله‌ای + تصادفی + جناغی */
+  const openings = (opt && Array.isArray(opt.openings)) ? opt.openings : null;
+  const sx = (opt && +opt.sx) || 0, sy = (opt && +opt.sy) || 0;
+  const rows = Math.ceil(L / pitchY) + 2;
+  const colsEst = Math.ceil(W / pitchX) + 3;
+  let cells = 0, cuts = 0, slivers = 0;
   const tileArea = tw * th;
+  const sliverLim = Math.min(10, Math.min(twr, thr) * 0.25);
+  const countCell = (ix0, iy0, ix1, iy1) => {
+    const cutW = ix1 - ix0, cutH = iy1 - iy0;
+    let area = cutW * cutH;
+    if (openings && openings.length) {
+      let ov = 0;
+      if (openings.length === 1) {
+        const op = openings[0];
+        const ox0 = Math.max(ix0, op.x), ox1 = Math.min(ix1, op.x + op.w);
+        const oy0 = Math.max(iy0, op.y), oy1 = Math.min(iy1, op.y + op.h);
+        if (ox1 > ox0 && oy1 > oy0) ov = (ox1 - ox0) * (oy1 - oy0);
+      } else {
+        const clipped = [];
+        for (let k = 0; k < openings.length; k++) {
+          const op = openings[k];
+          const ox0 = Math.max(ix0, op.x), ox1 = Math.min(ix1, op.x + op.w);
+          const oy0 = Math.max(iy0, op.y), oy1 = Math.min(iy1, op.y + op.h);
+          if (ox1 > ox0 && oy1 > oy0) clipped.push({ x: ox0, y: oy0, w: ox1 - ox0, h: oy1 - oy0 });
+        }
+        ov = rectUnionArea(clipped);
+      }
+      area -= ov;
+      if (area <= tileArea * 0.015) return;   // سوراخِ تمام‌وکمال: کاشی نمی‌خورد
+    }
+    cells++;
+    if (area < tileArea * 0.985) {
+      cuts++;
+      if (cutW < sliverLim - 0.05 || cutH < sliverLim - 0.05) slivers++;
+    }
+  };
   if (rows * colsEst > 60000) {
     cells = Math.round(W * L / (pitchX * pitchY));
     cuts = Math.round(cells * 0.2);
-  } else for (let r = 0; r < rows; r++) {
-    const y = r * pitchY;
+  } else if (offSel === 'herr') {
+    forEachHerringbone({ x: 0, y: 0, w: W, h: L }, tile, grout, sx, sy, 60000, (_, ix0, iy0, ix1, iy1) => {
+      countCell(ix0, iy0, ix1, iy1);
+    });
+  } else for (let r = Math.floor(-sy / pitchY); r < rows + 40; r++) {
+    const y = r * pitchY + sy;
     if (y >= L) break;
-    const shift = ((r % 2) + 2) % 2 === 1 ? offFrac * pitchX : 0;
-    for (let c = -1; c <= colsEst; c++) {
-      const x = c * pitchX + shift;
+    const shift = rowShiftFor(r, pitchX, offSel);
+    for (let c = Math.floor((-shift - sx) / pitchX); c < colsEst + 40; c++) {
+      if (c * pitchX + shift + sx >= W) break;
+      const x = c * pitchX + shift + sx;
       const ix0 = Math.max(x, 0), ix1 = Math.min(x + twr, W);
       const iy0 = Math.max(y, 0), iy1 = Math.min(y + thr, L);
       if (ix1 <= ix0 + 0.01 || iy1 <= iy0 + 0.01) continue;
-      cells++;
-      const area = (ix1 - ix0) * (iy1 - iy0);
-      if (area < tileArea * 0.985) cuts++;
+      countCell(ix0, iy0, ix1, iy1);
     }
   }
   const m2 = W * L / 10000;
+  let openCm2 = 0;
+  if (openings && openings.length) {
+    const roomClip = [];
+    for (let k = 0; k < openings.length; k++) {
+      const o = openings[k];
+      const ox0 = Math.max(0, o.x), ox1 = Math.min(W, o.x + o.w);
+      const oy0 = Math.max(0, o.y), oy1 = Math.min(L, o.y + o.h);
+      if (ox1 > ox0 && oy1 > oy0) roomClip.push({ x: ox0, y: oy0, w: ox1 - ox0, h: oy1 - oy0 });
+    }
+    openCm2 = rectUnionArea(roomClip);
+  }
+  const openM2 = Math.min(openCm2 / 10000, m2);
   const need = Math.ceil(cells * (1 + (waste || 0) / 100));
   let boxes;
   if (tile.perBox > 0) boxes = Math.ceil(need / tile.perBox);
   else boxes = Math.ceil(need * tileArea / 10000 / (tile.boxM2 || 1.44));
-  return { W, L, m2, tiles: cells, cuts, boxes, waste: waste || 0, tile, rot90, offSel };
+  const boxM2 = tile.boxM2 || (tile.perBox ? tile.perBox * tileArea / 10000 : 1.44);
+  const priceTotal = (tile.priceM2 > 0) ? Math.round(boxes * boxM2 * tile.priceM2) : 0;
+  return { W, L, m2, openM2, netM2: Math.max(0, m2 - openM2), tiles: cells, cuts, slivers, boxes, waste: waste || 0, tile, rot90, offSel, priceTotal };
+}
+function boxesForTiles(tile, tileCount, waste) {
+  if (!tile || !tileCount) return 0;
+  const need = Math.ceil(tileCount * (1 + (waste || 0) / 100));
+  if (tile.perBox > 0) return Math.ceil(need / tile.perBox);
+  const tileArea = (tile.w || 60) * (tile.h || 60);
+  return Math.ceil(need * tileArea / 10000 / (tile.boxM2 || 1.44));
+}
+function wallSummary(W, L, wallH, offVal, waste) {
+  const s = roomStudio();
+  const split = !!s.wallSplit && wallH >= 80;
+  const splitH = split ? clamp(+s.wallSplitH || 120, 30, wallH - 30) : wallH;
+  const topT = split ? wallTopTile() : null;
+  const per = WALL_SLOTS.map(x => {
+    const t = wallTile(x.id);
+    const span = x.span === 'L' ? L : W;
+    const stLow = t ? statsFor(t, span, split ? splitH : wallH, offVal, waste) : null;
+    const stTop = (split && topT) ? statsFor(topT, span, wallH - splitH, offVal, waste) : null;
+    let st = stLow;
+    if (stLow && stTop) {
+      st = Object.assign({}, stLow, {
+        m2: stLow.m2 + stTop.m2,
+        tiles: stLow.tiles + stTop.tiles,
+        cuts: stLow.cuts + stTop.cuts,
+        slivers: (stLow.slivers || 0) + (stTop.slivers || 0),
+        boxes: stLow.boxes + stTop.boxes,
+      });
+    } else if (!stLow && stTop) {
+      st = stTop;
+    }
+    return { x, t, topT, splitH, split: split && !!topT, stLow, stTop, st };
+  });
+  const byId = new Map();
+  const tot = { m2: 0, tiles: 0, boxes: 0, cuts: 0, slivers: 0, waste: waste || 0 };
+  const addPart = (tile, pst, label) => {
+    if (!tile || !pst) return;
+    tot.m2 += pst.m2;
+    tot.tiles += pst.tiles;
+    tot.cuts += pst.cuts;
+    tot.slivers += (pst.slivers || 0);
+    let g = byId.get(tile.id);
+    if (!g) { g = { tile, names: [], tiles: 0, cuts: 0, m2: 0, boxes: 0 }; byId.set(tile.id, g); }
+    if (!g.names.includes(label)) g.names.push(label);
+    g.tiles += pst.tiles;
+    g.cuts += pst.cuts;
+    g.m2 += pst.m2;
+  };
+  per.forEach(p => {
+    if (p.split) {
+      addPart(p.t, p.stLow, p.x.short + ' (پایین)');
+      addPart(p.topT, p.stTop, 'بالای دیوار');
+    } else {
+      addPart(p.t, p.st, p.x.short);
+    }
+  });
+  const groups = [];
+  byId.forEach(g => {
+    g.boxes = boxesForTiles(g.tile, g.tiles, waste);
+    tot.boxes += g.boxes;
+    const boxM2 = g.tile.boxM2 || (g.tile.perBox ? g.tile.perBox * (g.tile.w * g.tile.h) / 10000 : 1.44);
+    g.priceTotal = (g.tile.priceM2 > 0) ? Math.round(g.boxes * boxM2 * g.tile.priceM2) : 0;
+    tot.priceTotal = (tot.priceTotal || 0) + g.priceTotal;
+    groups.push(g);
+  });
+  return { per, groups, tot };
 }
 function computeStats() {
   const { W, L } = roomNumbers();
-  return statsFor(tileById(db.selRoom), W, L, offFloor(), +$('#rmWaste').value || 0);
+  const s = roomStudio();
+  return statsFor(tileById(db.selRoom), W, L, offFloor(), +$('#rmWaste').value || 0, undefined,
+    { openings: s.openings, sx: s.startX, sy: s.startY });
 }
 
 function renderRoom() {
@@ -468,28 +753,25 @@ function renderRoom() {
   if (ty.wall) {
     const wallH = clamp(+$('#rmWallH').value || 240, 100, 400);
     const waste = +$('#rmWaste').value || 0;
-    const per = WALL_SLOTS.map(x => {
-      const t = wallTile(x.id);
-      const span = x.span === 'L' ? st.L : st.W;
-      return { x, t, st: t ? statsFor(t, span, wallH, offWall(), waste) : null };
-    });
-    const tot = { m2: 0, tiles: 0, boxes: 0, cuts: 0, waste };
-    per.forEach(p => { if (p.st) { tot.m2 += p.st.m2; tot.tiles += p.st.tiles; tot.boxes += p.st.boxes; tot.cuts += p.st.cuts; } });
+    const ws = wallSummary(st.W, st.L, wallH, offWall(), waste);
     html = '<div class="stat-group-h">کف</div>' + floorCards(st) +
-           '<div class="stat-group-h">دیوارها — جمع هر ۴ دیوار</div>' + floorCards(tot) +
-           '<div class="wall-lines">' + per.map(p =>
-             `<div class="wall-line"><span>${p.x.name}</span><b>${p.t ? (p.t.name || 'بی‌نام') : '—'}</b>` +
-             `<i>${p.st ? fa(Math.round(p.st.boxes)) + ' کارتن' : '—'}</i></div>`).join('') + '</div>';
+           '<div class="stat-group-h">دیوارها — جمع هر ۴ دیوار</div>' + floorCards(ws.tot) +
+           '<div class="wall-lines">' + ws.per.map(p =>
+             `<div class="wall-line"><span>${esc(p.x.name)}</span><b>${p.t ? esc(p.t.name || 'بی‌نام') : '—'}${p.split && p.topT ? ' + ' + esc(p.topT.name || 'بی‌نام') : ''}</b>` +
+             `<i>${p.st ? fa(Math.round(p.st.tiles)) + ' کاشی' : '—'}</i></div>`).join('') + '</div>';
   } else {
     html = floorCards(st);
   }
   $('#rmStats').innerHTML = html;
 }
 function floorCards(st) {
-  return stat(fmt(st.m2) + ' م²', 'متراژ') +
+  const net = (st.openM2 || 0) > 0;
+  return stat(fmt(net ? st.netM2 : st.m2, 2) + ' م²', net ? 'متراژ خالص (از ' + fmt(st.m2, 2) + ')' : 'متراژ') +
     stat(fmt(st.tiles, 0), 'کاشی لازم (تقریبی)') +
     stat(fmt(st.boxes, 0), `کارتن (با ${fa(st.waste)}٪ پرت)`, true) +
-    stat(fmt(st.cuts, 0), 'کاشی برش‌خور');
+    stat(fmt(st.cuts, 0), 'کاشی برش‌خور') +
+    (st.slivers > 0 ? `<div class="stat warn"><div class="v">${fmt(st.slivers, 0)}</div><div class="k">⚠️ تکهٔ باریک (پیشنهاد: ⌖ قرینه)</div></div>` : '') +
+    (st.priceTotal > 0 ? stat(fmt(st.priceTotal, 0) + ' ت', 'برآورد هزینه (بر اساس کارتن)', true) : '');
 }
 function renderFloorView(st) {
   const cv = $('#cvRoom');
@@ -505,9 +787,14 @@ function renderFloorView(st) {
     roomW: W, roomL: L,
     grout: (+$('#rmGrout').value || 0) / 10,
     groutColor: tile.groutColor || '#d8d2c4',
+    offSel: String(st.offSel),
     offsetPct: st.rot90 ? 0 : (parseFloat(st.offSel) || 0),
+    mode369: String(st.offSel) === '369' && !st.rot90,
     rot90: st.rot90,
+    startX: roomStudio().startX || 0, startY: roomStudio().startY || 0,
+    openings: roomStudio().openings, selOp: roomStudio().selOp,
     grid: $('#rmGrid').checked,
+    cutMap: !!($('#rmCutMap') && $('#rmCutMap').checked),
     dprEff: geo.dpr,
     fallbackColor: tile.base || '#cfc8ba',
   });
@@ -520,7 +807,7 @@ async function shareOrDownload(blob, name) {
   const file = new File([blob], name, { type: 'image/png' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'کاشی‌چین' });
+      await navigator.share({ files: [file], title: 'هلدینگ سامان' });
       return;
     }
   } catch (e) {}
@@ -548,7 +835,8 @@ function exportScene(mode) {
       mode: 'preview', tile, img: imgCache.get(tile.id),
       grout: (+$('#pvGrout').value || 0) / 10,
       groutColor: db.ui && db.ui.groutColor || '#d8d2c4',
-      offsetPct: +$('#pvOffset').value || 0,
+      offSel: $('#pvOffset').value,
+      offsetPct: parseFloat($('#pvOffset').value) || 0,
       dprEff: 2, fallbackColor: tile.base || '#cfc8ba',
     };
     const name = 'پیش‌نمایش-' + (tile.name || 'کاشی') + '.png';
@@ -588,8 +876,13 @@ function exportScene(mode) {
     roomW: st.W, roomL: st.L,
     grout: (+$('#rmGrout').value || 0) / 10,
     groutColor: st.tile.groutColor || '#d8d2c4',
+    offSel: String(st.offSel),
     offsetPct: st.rot90 ? 0 : (parseFloat(st.offSel) || 0),
+    mode369: String(st.offSel) === '369' && !st.rot90,
     rot90: st.rot90, grid: $('#rmGrid').checked,
+    cutMap: !!($('#rmCutMap') && $('#rmCutMap').checked),
+    startX: roomStudio().startX || 0, startY: roomStudio().startY || 0,
+    openings: roomStudio().openings, selOp: null,
     dprEff: 2, fallbackColor: st.tile.base || '#cfc8ba',
   };
   const pxW = 1400;
@@ -600,40 +893,48 @@ function exportScene(mode) {
 }
 
 /* ---------- متن مشتری ---------- */
-const OFFSET_LABEL = { '0': 'راسته', '25': 'یک‌چهارم', '33': 'یک‌سوم', '50': 'نیم‌برش (آجری)', 'rot': 'چرخیده ۹۰ درجه' };
+const OFFSET_LABEL = {
+  '0': 'راسته', '25': 'یک‌چهارم', '33': 'یک‌سوم', '369': 'سه‌مرحله‌ای (۳۶۹)',
+  '50': 'نیم‌برش (آجری)', 'rand': 'تصادفی', 'herr': 'جناغی (هفت‌وهشت)', 'book': 'بوک‌مچ (آینه‌ای)', 'rot': 'چرخیده ۹۰ درجه',
+};
+/* درصدِ معادل برای مسیرهای عددی — ۳۶۹ ≈ یک‌سوم */
+function offNum(v) { const t = String(v); return t === '369' ? 33 : (parseFloat(t) || 0); }
 function customerText() {
   const s = roomStudio(); const ty = curType();
   const st = computeStats();
   if (!st) return '';
   const t = st.tile;
   const lines = [
-    '🏡 چیدمان کاشی — کاشی‌چین',
+    '🏡 چیدمان کاشی — هلدینگ سامان',
     `فضا: ${ty.name}`,
     `ابعاد: ${fa(st.W)}×${fa(st.L)} سانتی‌متر (${fmt(st.m2)} متر مربع)`,
     `کاشی کف: ${t.name} — ${fa(t.w)}×${fa(t.h)}`,
     `چیدمان کف: ${OFFSET_LABEL[offFloor()] || 'معمولی'}`,
+    ...(opArea() > 0 ? [`کسر بازشو: ${fmt(opArea() / 10000)} م² (${fa(s.openings.length)} در و پنجره)`] : []),
+    ...((+s.startX || +s.startY) ? ['نقطهٔ شروع: ' + (s.startMode === 'center' ? 'قرینه از مرکز ⌖' : 'بهینه‌شده ✨')] : []),
     `بندکشی: ${fa($('#rmGrout').value)} میلی‌متر`,
     '—',
-    `کف: ${fmt(st.tiles, 0)} کاشی ≈ ${fmt(st.boxes, 0)} کارتن (${fmt(st.cuts, 0)} برش‌خور)`,
+    `کف: ${fmt(st.tiles, 0)} کاشی ≈ ${fmt(st.boxes, 0)} کارتن (${fmt(st.cuts, 0)} برش‌خور)` +
+      (st.priceTotal > 0 ? ` — حدود ${fmt(st.priceTotal, 0)} تومان` : ''),
   ];
   if (ty.wall) {
     const wallH = clamp(+$('#rmWallH').value || 240, 100, 400);
     const waste = +$('#rmWaste').value || 0;
-    const per = WALL_SLOTS.map(x => {
-      const t = wallTile(x.id);
-      const span = x.span === 'L' ? st.L : st.W;
-      return { x, t, st: t ? statsFor(t, span, wallH, offWall(), waste) : null };
-    }).filter(p => p.t && p.st);
+    const ws = wallSummary(st.W, st.L, wallH, offWall(), waste);
+    const per = ws.per.filter(p => p.t && p.st);
     if (per.length) {
-      const wTiles = per.reduce((a, p) => a + p.st.tiles, 0);
-      const wBoxes = per.reduce((a, p) => a + p.st.boxes, 0);
-      const wCuts = per.reduce((a, p) => a + p.st.cuts, 0);
       lines.push(`چیدمان دیوار: ${OFFSET_LABEL[offWall()] || 'معمولی'} (ارتفاع ${fa(wallH)} سانتی‌متر)`);
+      if (s.wallSplit && wallH >= 80 && wallTopTile()) {
+        const splitH = clamp(+s.wallSplitH || 120, 30, wallH - 30);
+        lines.push(`دیوار دو رنگ: پایین تا ${fa(splitH)} سم · بالا ${wallTopTile().name}`);
+      }
       per.forEach(p => lines.push(
-        `— ${p.x.name}: ${p.t.name} ${fa(p.t.w)}×${fa(p.t.h)} ≈ ${fmt(p.st.boxes, 0)} کارتن`));
+        `— ${p.x.name}: ${p.t.name} ${fa(p.t.w)}×${fa(p.t.h)}${p.split && p.topT ? ' + ' + p.topT.name : ''} (${fmt(p.st.tiles, 0)} کاشی)`));
+      const grandPrice = (st.priceTotal || 0) + (ws.tot.priceTotal || 0);
       lines.push(
-        `دیوارها جمع: ${fmt(wTiles, 0)} کاشی ≈ ${fmt(wBoxes, 0)} کارتن (${fmt(wCuts, 0)} برش)`,
-        `جمع کارتن: ${fmt(st.boxes + wBoxes, 0)} کارتن (با ${fa(st.waste)}٪ پرت)`,
+        `دیوارها جمع: ${fmt(ws.tot.tiles, 0)} کاشی ≈ ${fmt(ws.tot.boxes, 0)} کارتن (${fmt(ws.tot.cuts, 0)} برش)`,
+        `جمع کارتن: ${fmt(st.boxes + ws.tot.boxes, 0)} کارتن (با ${fa(st.waste)}٪ پرت)` +
+          (grandPrice > 0 ? ` — برآورد کل: ${fmt(grandPrice, 0)} تومان` : ''),
       );
     }
   }
@@ -673,10 +974,10 @@ function renderTiles() {
     const card = document.createElement('div');
     card.className = 'tile-card';
     card.innerHTML =
-      `<img class="thumb" src="${tileImgSrc(t)}" alt="" loading="lazy">` +
-      (t.brand ? `<span class="brandtag">${t.brand}</span>` : '') +
+      `<img class="thumb" src="${esc(tileImgSrc(t))}" alt="" loading="lazy">` +
+      (t.brand ? `<span class="brandtag">${esc(t.brand)}</span>` : '') +
       `<span class="use">${fa(t.w)}×${fa(t.h)}</span>` +
-      `<div class="meta"><b>${t.name || 'بی‌نام'}</b><span>هر کارتن ≈ ${fmt(t.boxM2 || 0, 2)} متر مربع</span></div>`;
+      `<div class="meta"><b>${esc(t.name || 'بی‌نام')}</b><span>هر کارتن ≈ ${fmt(t.boxM2 || 0, 2)} متر مربع</span></div>`;
     card.onclick = () => openTileModal(t.id);
     grid.appendChild(card);
   });
@@ -688,12 +989,12 @@ function renderTiles() {
 function fillSelects() {
   if (!db.tiles.some(t => t.id === db.selPreview)) db.selPreview = db.tiles[0] ? db.tiles[0].id : null;
   if (!db.tiles.some(t => t.id === db.selRoom)) db.selRoom = db.tiles[0] ? db.tiles[0].id : null;
-  const opt = t => `<option value="${t.id}">${t.name || 'بی‌نام'} — ${fa(t.w)}×${fa(t.h)}</option>`;
+  const opt = t => `<option value="${esc(t.id)}">${esc(t.name || 'بی‌نام')} — ${fa(t.w)}×${fa(t.h)}</option>`;
   let opts;
   if (db.tiles.some(t => t.brand)) {
     const byB = {};
     db.tiles.forEach(t => { const b = t.brand || 'سایر'; (byB[b] = byB[b] || []).push(t); });
-    opts = Object.keys(byB).map(b => `<optgroup label="${b}">` + byB[b].map(opt).join('') + '</optgroup>').join('');
+    opts = Object.keys(byB).map(b => `<optgroup label="${esc(b)}">` + byB[b].map(opt).join('') + '</optgroup>').join('');
   } else {
     opts = db.tiles.map(opt).join('');
   }
@@ -719,6 +1020,7 @@ function openTileModal(id) {
   $('#tmBoxM2').value = t ? t.boxM2 : 1.44;
   $('#tmGrout').value = t ? (t.grout || 2) : 2;
   $('#tmGroutColor').value = t ? (t.groutColor || '#d8d2c4') : '#d8d2c4';
+  if ($('#tmPrice')) $('#tmPrice').value = (t && t.priceM2 > 0) ? t.priceM2 : '';
   $('#tmPattern').value = t ? (t.pattern || 'marble') : 'marble';
   $('#tmColor').value = t ? (t.base || '#e8e2d6') : '#e8e2d6';
   tm.imgData = t ? t.img : null;
@@ -779,9 +1081,9 @@ function currentGenPreview() {
 const SPACES = [
   { img: 'tiles/img/ali/g10.jpg', title: 'سنگ مرمر کلاکاتا',  sub: 'حمام روشن با دیوار شیاردار و نور مخفی' },
   { img: 'tiles/img/ali/g19.jpg', title: 'سنگ تیرهٔ دیزاین',   sub: 'فضای دراماتیک با آینهٔ گرد و کف طوسی' },
-  { img: 'tiles/img/ali/g26.jpg', title: 'کف سنگ مشکی',       sub: 'رگه‌های سفید براق — مناسب کفپذیرایی لوکس' },
+  { img: 'tiles/img/ali/g26.jpg', title: 'کف سنگ مشکی',       sub: 'رگه‌های سفید براق — مناسب کف پذیرایی لوکس' },
   { img: 'tiles/img/ali/g03.jpg', title: 'طوسی بتنی مات',     sub: 'سبک مینیمال و خنثی' },
-  { img: 'tiles/img/ali/g05.jpg', title: 'مرمر سفید براق',    sub: 'نشیست با میز گرد و صندلی چرم' },
+  { img: 'tiles/img/ali/g05.jpg', title: 'مرمر سفید براق',    sub: 'نشیمن با میز گرد و صندلی چرم' },
   { img: 'tiles/img/ali/g21.jpg', title: 'بژ روشن و دلباز',    sub: 'نور طبیعی و کف براق' },
   { img: 'tiles/img/ali/g01.jpg', title: 'خاکستری مدرن',      sub: 'کف بزرگ‌فرمت با مبلمان خنثی' },
   { img: 'tiles/img/ali/g13.jpg', title: 'گرم و طبیعی',       sub: 'ترکیب چوب و سنگ کرم' },
@@ -805,8 +1107,8 @@ function renderSpaces() {
   if (!grid || grid.childElementCount === SPACES.length) return;
   grid.innerHTML = SPACES.map((sp, i) => `
     <button class="sp-card" type="button" data-sp="${i}">
-      <img loading="lazy" src="${sp.img}" alt="${sp.title}">
-      <span class="sp-meta"><b>${sp.title}</b><i>${sp.sub}</i></span>
+      <img loading="lazy" src="${esc(sp.img)}" alt="${esc(sp.title)}">
+      <span class="sp-meta"><b>${esc(sp.title)}</b><i>${esc(sp.sub)}</i></span>
     </button>`).join('');
   const cnt = $('#spCount');
   if (cnt) cnt.textContent = fa(SPACES.length) + ' فضای آماده';
@@ -816,6 +1118,8 @@ function bindSpaceLb() {
   const lb = $('#spaceLb');
   if (!lb) return;
   lb.addEventListener('click', e => { if (e.target.id === 'spaceLb') return closeSpace(); });
+  const cl = $('#spClose');
+  if (cl) cl.onclick = closeSpace;
   const prev = $('#spPrev'), next = $('#spNext');
   if (prev) prev.onclick = () => openSpaceAt((_spOpen - 1 + SPACES.length) % SPACES.length);
   if (next) next.onclick = () => openSpaceAt((_spOpen + 1) % SPACES.length);
@@ -837,6 +1141,7 @@ function init() {
 
   renderTiles();
   initRoomStudio();
+  if (typeof initAssist === 'function') initAssist();
   mergeCatalog().then(n => {
     if (n > 0) { renderTiles(); scheduleRender(); toast(fa(n) + ' کاشی تازه از کاتالوگ اضافه شد ✨'); }
   });
@@ -872,6 +1177,7 @@ function init() {
       boxM2: Math.max(.01, +$('#tmBoxM2').value || 1.44),
       grout: clamp(+$('#tmGrout').value || 0, 0, 8),
       groutColor: $('#tmGroutColor').value,
+      priceM2: $('#tmPrice') ? Math.max(0, Math.round(+$('#tmPrice').value || 0)) : 0,
       pattern: tm.src === 'gen' ? $('#tmPattern').value : null,
       base: tm.src === 'gen' ? $('#tmColor').value : null,
       seed: tm.src === 'gen' ? tm.seed : null,
@@ -950,12 +1256,102 @@ function init() {
   }, { passive: false });
 
   // اتاق
+  const resetStartIfStale = () => {
+    const st = roomStudio();
+    if (+st.startX || +st.startY || st.startMode) { st.startX = 0; st.startY = 0; st.startMode = null; renderOpUI(); }
+  };
+  const persistRoomNums = () => {
+    const st = roomStudio();
+    st.W = clamp(+$('#rmW').value || 300, 50, 3000);
+    st.L = clamp(+$('#rmL').value || 300, 50, 3000);
+    st.wallH = clamp(+$('#rmWallH').value || 240, 100, 400);
+    st.grout = clamp(+$('#rmGrout').value || 0, 0, 8);
+    st.waste = clamp(+$('#rmWaste').value || 0, 0, 30);
+    st.grid = !!$('#rmGrid').checked;
+    saveDb();
+  };
   ['#rmW', '#rmL', '#rmTile', '#rmOffset', '#rmWaste', '#rmGrid'].forEach(sel => {
-    $(sel).addEventListener('input', () => { $('#rmWasteVal') && ($('#rmWasteVal').textContent = fa($('#rmWaste').value)); scheduleRender(); });
-    $(sel).addEventListener('change', () => { if (sel === '#rmTile') { db.selRoom = $(sel).value; saveDb(); } scheduleRender(); });
+    $(sel).addEventListener('input', () => {
+      $('#rmWasteVal') && ($('#rmWasteVal').textContent = fa($('#rmWaste').value));
+      if (sel === '#rmW' || sel === '#rmL' || (sel === '#rmOffset' && roomStudio().view !== 'wall')) resetStartIfStale();
+      scheduleRender();
+    });
+    $(sel).addEventListener('change', () => {
+      if (sel === '#rmTile') { db.selRoom = $(sel).value; resetStartIfStale(); saveDb(); }
+      if (sel === '#rmW' || sel === '#rmL') { resetStartIfStale(); syncOpenings(); renderOpUI(); }
+      persistRoomNums();
+      scheduleRender();
+    });
   });
-  $('#rmGrout').oninput = e => { $('#rmGroutVal').textContent = fa(e.target.value); scheduleRender(); };
+  $('#rmGrout').oninput = e => { $('#rmGroutVal').textContent = fa(e.target.value); resetStartIfStale(); scheduleRender(); };
+  $('#rmGrout').onchange = () => { persistRoomNums(); };
   $('#rmWaste').oninput = e => { $('#rmWasteVal').textContent = fa(e.target.value); scheduleRender(); };
+  /* v2.11: کسر بازشو + شروع بهینه + شروع قرینه */
+  $('#opAddDoor').onclick = () => opAdd('door');
+  $('#opAddWin').onclick = () => opAdd('win');
+  $('#opSmart').onclick = () => smartStart();
+  if ($('#opCenter')) $('#opCenter').onclick = () => centerStart();
+  $('#opDel').onclick = () => opDelSel();
+  const opChipsEl = $('#opChips');
+  if (opChipsEl) opChipsEl.addEventListener('click', e => {
+    const st = roomStudio();
+    const b = e.target.closest('[data-op]');
+    if (b) { const i = +b.dataset.op; st.selOp = (st.selOp === i ? null : i); saveDb(); renderOpUI(); scheduleRender(); return; }
+    if (e.target.closest('[data-opstart]')) { st.startX = 0; st.startY = 0; st.startMode = null; saveDb(); renderOpUI(); scheduleRender(); toast('نقطهٔ شروع به حالت پیش‌فرض برگشت'); }
+  });
+  [['#opX', 'x'], ['#opY', 'y'], ['#opW', 'w'], ['#opH', 'h']].forEach(([sel, key]) => {
+    const el = $(sel); if (!el) return;
+    el.onchange = () => {
+      const i = roomStudio().selOp; const list = syncOpenings();
+      if (i == null || !list[i]) return;
+      list[i][key] = Math.round(+el.value || 0);
+      saveDb(); renderOpUI(); scheduleRender();
+    };
+  });
+  /* کشیدن بازشو روی نقشهٔ کف */
+  const cvRoomEl = $('#cvRoom');
+  if (cvRoomEl) {
+    let drag = null;
+    const ptToCm = e => {
+      const r = cvRoomEl.getBoundingClientRect();
+      const { W, L } = roomNumbers();
+      const m = 34, world = { x: -m, y: -m, w: W + m * 2, h: L + m * 2 };
+      const scale = Math.min(cvRoomEl.width / world.w, cvRoomEl.height / world.h);
+      const ox = (cvRoomEl.width - world.w * scale) / 2, oy = (cvRoomEl.height - world.h * scale) / 2;
+      const dpr = cvRoomEl.width / Math.max(1, r.width);
+      const px = (e.clientX - r.left) * dpr, py = (e.clientY - r.top) * dpr;
+      return { x: (px - ox) / scale + world.x, y: (py - oy) / scale + world.y };
+    };
+    cvRoomEl.addEventListener('pointerdown', e => {
+      const st = roomStudio();
+      if (st.view !== 'floor') return;
+      const list = syncOpenings();
+      const p = ptToCm(e);
+      for (let i = 0; i < list.length; i++) {
+        const o = list[i];
+        if (p.x >= o.x && p.x <= o.x + o.w && p.y >= o.y && p.y <= o.y + o.h) {
+          st.selOp = i; drag = { i, dx: p.x - o.x, dy: p.y - o.y };
+          saveDb(); renderOpUI(); scheduleRender();
+          try { cvRoomEl.setPointerCapture(e.pointerId); } catch (err) {}
+          e.preventDefault();
+          return;
+        }
+      }
+      if (st.selOp != null) { st.selOp = null; saveDb(); renderOpUI(); scheduleRender(); }
+    });
+    cvRoomEl.addEventListener('pointermove', e => {
+      if (!drag) return;
+      const list = syncOpenings(); const o = list[drag.i]; if (!o) return;
+      const { W, L } = roomNumbers();
+      const p = ptToCm(e);
+      o.x = clamp(Math.round(p.x - drag.dx), 0, Math.max(0, W - o.w));
+      o.y = clamp(Math.round(p.y - drag.dy), 0, Math.max(0, L - o.h));
+      scheduleRender();
+    });
+    const endDrag = () => { if (!drag) return; drag = null; saveDb(); renderOpUI(); scheduleRender(); };
+    cvRoomEl.addEventListener('pointerup', endDrag);
+    cvRoomEl.addEventListener('pointercancel', endDrag);
+  }
   $('#rmExport').onclick = () => exportScene('room');
   $('#rmPlan').onclick = () => {
     try { planExport(); }
@@ -979,34 +1375,44 @@ function init() {
 
   // تنظیمات
   $('#btnSettings').onclick = () => $('#aboutModal').classList.add('show');
-  // شماره واتساپ انبار برای استعلام (v2.9)
-  const abWa = $('#abWa');
-  if (abWa) {
-    try { abWa.value = localStorage.getItem('kcShopWa_v1') || ''; } catch (e) {}
-    abWa.onchange = () => {
-      try { localStorage.setItem('kcShopWa_v1', abWa.value.trim()); toast('شماره واتساپ ذخیره شد'); } catch (e) {}
+  // نام فروشگاه، مشتری و شماره واتساپ انبار (v2.9 + v2.12)
+  const abShop = $('#abShopName'), abClient = $('#abClientName');
+  const bindPrefInput = (el, key, msg) => {
+    if (!el) return;
+    try { el.value = localStorage.getItem(key) || ''; } catch (e) {}
+    el.onchange = () => {
+      try { localStorage.setItem(key, el.value.trim()); toast(msg); } catch (e) {}
     };
-  }
+  };
+  const abWa = $('#abWa');
+  bindPrefInput(abShop, 'kcShopName_v1', 'نام فروشگاه ذخیره شد');
+  bindPrefInput(abClient, 'kcClientName_v1', 'نام مشتری/پروژه ذخیره شد');
+  bindPrefInput(abWa, 'kcShopWa_v1', 'شماره واتساپ ذخیره شد');
 
-  // حالت روز/شب (v2.2) — با ذخیرهٔ ماندگار در localStorage
+  // حالت روز/شب — پیش‌فرض: تم تیره لوکس مشکی زغالی و طلایی
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  const syncThemeMeta = () => { if (metaTheme) metaTheme.setAttribute('content', document.documentElement.classList.contains('dark') ? '#161210' : '#f4f2ed'); };
+  const syncThemeMeta = () => { if (metaTheme) metaTheme.setAttribute('content', document.documentElement.classList.contains('dark') ? '#0d0d10' : '#f4f1ea'); };
   syncThemeMeta();
   $('#btnTheme').onclick = () => {
     const dark = !document.documentElement.classList.contains('dark');
     document.documentElement.classList.toggle('dark', dark);
     try { localStorage.setItem('kcDark', dark ? '1' : '0'); } catch (e) {}
     syncThemeMeta();
-    toast(dark ? 'حالت شب 🌙' : 'حالت روز ☀️');
+    toast(dark ? 'تم لوکس شب 🌙' : 'تم روشن روز ☀️');
   };
   $('#abClose').onclick = () => $('#aboutModal').classList.remove('show');
   $('#aboutModal').addEventListener('click', e => { if (e.target.id === 'aboutModal') $('#aboutModal').classList.remove('show'); });
+  const PREF_KEYS = ['kcShopWa_v1', 'kcShopName_v1', 'kcClientName_v1', 'kcDark', 'kc30real_v1', 'kc28style_v1', 'kc29custom_v1', 'kc29saved_v1'];
   $('#abExport').onclick = () => {
-    const blob = new Blob([JSON.stringify(db, null, 1)], { type: 'application/json' });
+    const prefs = {};
+    PREF_KEYS.forEach(k => { try { const v = localStorage.getItem(k); if (v !== null) prefs[k] = v; } catch (e) {} });
+    const payload = Object.assign({}, db, { _prefs: prefs });
+    const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'kashichin-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.download = 'saman-backup-' + new Date().toISOString().slice(0, 10) + '.json';
     document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast('فایل پشتیبان ساخته شد');
   };
   $('#abFile').onchange = e => {
@@ -1017,9 +1423,22 @@ function init() {
       try {
         const d = JSON.parse(fr.result);
         if (!d || !Array.isArray(d.tiles)) throw 0;
+        const prefs = d._prefs;
+        delete d._prefs;
         db = d; db.ui = db.ui || { groutColor: '#d8d2c4' };
+        if (prefs && typeof prefs === 'object') {
+          PREF_KEYS.forEach(k => {
+            if (typeof prefs[k] === 'string') { try { localStorage.setItem(k, prefs[k]); } catch (err) {} }
+          });
+          if (abWa) { try { abWa.value = localStorage.getItem('kcShopWa_v1') || ''; } catch (err) {} }
+          if (abShop) { try { abShop.value = localStorage.getItem('kcShopName_v1') || ''; } catch (err) {} }
+          if (abClient) { try { abClient.value = localStorage.getItem('kcClientName_v1') || ''; } catch (err) {} }
+          document.documentElement.classList.toggle('dark', prefs.kcDark === '1');
+          syncThemeMeta();
+        }
         imgCache.clear();
-        saveDb(); renderTiles(); scheduleRender();
+        saveDb(); renderTiles(); renderRoomStudio(); scheduleRender();
+        if (typeof dsSavedRender === 'function') dsSavedRender();
         toast('بازیابی انجام شد ✅');
         $('#aboutModal').classList.remove('show');
       } catch (err) { toast('فایل پشتیبان معتبر نیست'); }
@@ -1030,12 +1449,33 @@ function init() {
   $('#abReset').onclick = () => {
     if (!confirm('همهٔ کاشی‌ها و داده‌ها پاک شوند؟')) return;
     localStorage.removeItem(LS_KEY);
+    PREF_KEYS.concat(['kc28feat_v1']).forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    if (abWa) abWa.value = '';
+    if (abShop) abShop.value = '';
+    if (abClient) abClient.value = '';
+    document.documentElement.classList.remove('dark');
+    syncThemeMeta();
     db = { tiles: [], ui: { groutColor: '#d8d2c4' } };
     seedTiles(); saveDb();
-    imgCache.clear(); renderTiles(); scheduleRender();
+    imgCache.clear(); renderTiles(); renderRoomStudio(); scheduleRender();
+    if (typeof dsSavedRender === 'function') dsSavedRender();
     $('#aboutModal').classList.remove('show');
     toast('داده‌ها پاک و نمونه‌ها ساخته شدند');
   };
+
+  // بستن مودال‌ها با Escape و پیمایش لایت‌باکس با کلیدهای چپ/راست
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if ($('#pickModal') && $('#pickModal').classList.contains('show')) { $('#pickModal').classList.remove('show'); return; }
+      if ($('#tileModal') && $('#tileModal').classList.contains('show')) { $('#tileModal').classList.remove('show'); return; }
+      if ($('#aboutModal') && $('#aboutModal').classList.contains('show')) { $('#aboutModal').classList.remove('show'); return; }
+      if ($('#liveModal') && $('#liveModal').classList.contains('show')) { if (typeof lsClose === 'function') lsClose(); else $('#liveModal').classList.remove('show'); return; }
+      if ($('#spaceLb') && $('#spaceLb').classList.contains('show')) { closeSpace(); return; }
+    } else if ($('#spaceLb') && $('#spaceLb').classList.contains('show')) {
+      if (e.key === 'ArrowLeft') openSpaceAt((_spOpen + 1) % SPACES.length);
+      else if (e.key === 'ArrowRight') openSpaceAt((_spOpen - 1 + SPACES.length) % SPACES.length);
+    }
+  });
 
   // رندر اولیه
   window.addEventListener('resize', scheduleRender);
@@ -1171,11 +1611,218 @@ function roomStudio() {
   const s = db.ui.room;
   if (!ROOM_TYPES.some(t => t.id === s.type)) s.type = 'living';
   if (s.tpl == null || s.tpl < 0) s.tpl = 0;
+  if (!Array.isArray(s.openings)) s.openings = [];   // v2.11: کسر در و پنجره
+  if (!(+s.startX >= 0)) s.startX = 0;               // v2.11: نقطهٔ شروع بهینه
+  if (!(+s.startY >= 0)) s.startY = 0;
+  if (s.selOp == null) s.selOp = null;
   return s;
 }
 function curType() { return ROOM_TYPES.find(t => t.id === roomStudio().type) || ROOM_TYPES[3]; }
 function offFloor() { const v = roomStudio().offF; return v == null ? 50 : v; }
 function offWall() { const v = roomStudio().offW; return v == null ? 33 : v; }
+
+/* ---------- v2.11: کسر بازشو (در و پنجره) + نقطهٔ شروع بهینه ---------- */
+const OP_DEF = { door: { w: 90, h: 12, name: 'در' }, win: { w: 140, h: 15, name: 'پنجره' } };
+function opArea() { return rectUnionArea(roomStudio().openings || []); }
+function opName(o) { return (OP_DEF[o.kind] || OP_DEF.door).name; }
+
+/* بازشوها را داخل اتاق نگه می‌دارد و با تغییر ابعاد اتاق تطبیق می‌دهد */
+function syncOpenings() {
+  const s = roomStudio(); const { W, L } = roomNumbers();
+  const src = Array.isArray(s.openings) ? s.openings : [];
+  const out = [];
+  for (let i = 0; i < src.length && out.length < 12; i++) {
+    const o = src[i]; if (!o) continue;
+    const d = OP_DEF[o.kind === 'win' ? 'win' : 'door'];
+    const w = clamp(Math.round(+o.w || d.w), 10, W);
+    const h = clamp(Math.round(+o.h || d.h), 4, L);
+    const x = clamp(Math.round(+o.x || 0), 0, Math.max(0, W - w));
+    const y = clamp(Math.round(+o.y || 0), 0, Math.max(0, L - h));
+    out.push({ kind: o.kind === 'win' ? 'win' : 'door', x, y, w, h });
+  }
+  s.openings = out;
+  if (s.selOp != null && !out[s.selOp]) s.selOp = null;
+  return out;
+}
+function opAdd(kind) {
+  const s = roomStudio(); syncOpenings();
+  const { W, L } = roomNumbers();
+  const d = OP_DEF[kind === 'win' ? 'win' : 'door'];
+  const list = s.openings;
+  /* جای خالی روی دیوارها را می‌گردد: اول دیوار پایین، بعد چپ، بعد بالا، بعد راست */
+  const spots = [
+    { x: (W - d.w) / 2, y: 0, dx: 1 }, { x: (W - d.w) / 2, y: L - d.h, dx: 1 },
+    { x: 0, y: (L - d.h) / 2, dy: 1 }, { x: W - d.w, y: (L - d.h) / 2, dy: 1 },
+  ];
+  let best = null;
+  for (const sp of spots) {
+    for (let t = 0; t <= 10; t++) {
+      const px = sp.dx ? clamp(sp.x + sp.dx * t * 40, 0, W - d.w) : sp.x;
+      const py = sp.dy ? clamp(sp.y + sp.dy * t * 40, 0, L - d.h) : sp.y;
+      const cand = { x: Math.round(px), y: Math.round(py), w: d.w, h: d.h };
+      const clash = list.some(o => !(cand.x + cand.w <= o.x || cand.x >= o.x + o.w || cand.y + cand.h <= o.y || cand.y >= o.y + o.h));
+      if (!clash) { best = cand; break; }
+    }
+    if (best) break;
+  }
+  if (!best) { toast('جای خالی برای بازشو نیست'); return; }
+  s.selOp = list.length;
+  list.push({ kind: kind === 'win' ? 'win' : 'door', x: best.x, y: best.y, w: best.w, h: best.h });
+  saveDb(); renderOpUI(); scheduleRender();
+  toast(d.name + ' اضافه شد — ' + fa(d.w) + '×' + fa(d.h) + ' سانتی‌متر از متراژ کسر شد');
+}
+function opDelSel() {
+  const s = roomStudio();
+  if (s.selOp == null) { toast('اول یک بازشو را انتخاب کنید'); return; }
+  s.openings.splice(s.selOp, 1); s.selOp = null;
+  saveDb(); renderOpUI(); scheduleRender(); toast('بازشو حذف شد');
+}
+function renderOpUI() {
+  const s = roomStudio();
+  const list = syncOpenings();
+  const chips = $('#opChips'); if (!chips) return;
+  let html = '';
+  list.forEach((o, i) => {
+    html += `<button type="button" class="type-chip${s.selOp === i ? ' active' : ''}" data-op="${i}">` +
+      `${o.kind === 'win' ? '🪟' : '🚪'} ${opName(o)} ${fa(o.w)}×${fa(o.h)}</button>`;
+  });
+  if (+s.startX || +s.startY || s.startMode === 'center') {
+    const lbl = s.startMode === 'center' ? '⌖ قرینه از مرکز' : '✨ شروع بهینه';
+    html += `<button type="button" class="type-chip" data-opstart="1" title="بازگشت به نقطهٔ شروع پیش‌فرض">` +
+      `${lbl} ${fa(Math.round(s.startX))},${fa(Math.round(s.startY))} ✕</button>`;
+  }
+  if (!html) html = '<span class="hint" style="font-size:12px;opacity:.75">بازشویی ثبت نشده — متراژ کامل حساب می‌شود.</span>';
+  chips.innerHTML = html;
+  const sel = (s.selOp != null) ? list[s.selOp] : null;
+  const ed = $('#opEdit');
+  if (ed) {
+    ed.style.display = sel ? '' : 'none';
+    if (sel) {
+      $('#opX').value = sel.x; $('#opY').value = sel.y;
+      $('#opW').value = sel.w; $('#opH').value = sel.h;
+    }
+  }
+  const del = $('#opDel'); if (del) del.style.display = sel ? '' : 'none';
+}
+
+/* امتیاز نقطهٔ شروع: برش‌های کم و تکه‌های باریکِ کمتر = بهتر */
+function startCost(tile, W, L, offSel, groutCm, sx, sy, openings) {
+  const sOff = String(offSel);
+  const rot = sOff === 'rot';
+  const tw = rot ? tile.h : tile.w, th = rot ? tile.w : tile.h;
+  const px = tw + groutCm, py = th + groutCm;
+  if (px <= 0 || py <= 0) return 1e9;
+  const tileArea = tw * th;
+  let cost = 0, n = 0;
+  const scoreCell = (ix0, iy0, ix1, iy1) => {
+    let area = (ix1 - ix0) * (iy1 - iy0);
+    if (openings && openings.length) {
+      let ov = 0;
+      if (openings.length === 1) {
+        const o = openings[0];
+        const ax = Math.min(ix1, o.x + o.w) - Math.max(ix0, o.x);
+        const ay = Math.min(iy1, o.y + o.h) - Math.max(iy0, o.y);
+        if (ax > 0 && ay > 0) ov = ax * ay;
+      } else {
+        const clipped = [];
+        for (let k = 0; k < openings.length; k++) {
+          const o = openings[k];
+          const ax0 = Math.max(ix0, o.x), ax1 = Math.min(ix1, o.x + o.w);
+          const ay0 = Math.max(iy0, o.y), ay1 = Math.min(iy1, o.y + o.h);
+          if (ax1 > ax0 && ay1 > ay0) clipped.push({ x: ax0, y: ay0, w: ax1 - ax0, h: ay1 - ay0 });
+        }
+        ov = rectUnionArea(clipped);
+      }
+      area -= ov;
+    }
+    if (area <= tileArea * 0.015) return;
+    n++;
+    if (area < tileArea * 0.985) cost += 1;
+    if (area < tileArea * 0.5) cost += 1.5;   // تکهٔ باریک: پرت و نصبِ سخت
+  };
+  if (sOff === 'herr') {
+    forEachHerringbone({ x: 0, y: 0, w: W, h: L }, tile, groutCm, sx, sy, 60000, (_, ix0, iy0, ix1, iy1) => {
+      scoreCell(ix0, iy0, ix1, iy1);
+    });
+  } else for (let r = Math.floor(-sy / py); r * py + sy < L && r < 2000 && n < 60000; r++) {
+    const y = r * py + sy;
+    const shift = rowShiftFor(r, px, sOff);
+    for (let c = Math.floor((-shift - sx) / px); c * px + shift + sx < W && c < 2000 && n < 60000; c++) {
+      const x = c * px + shift + sx;
+      const ix0 = Math.max(x, 0), ix1 = Math.min(x + tw, W);
+      const iy0 = Math.max(y, 0), iy1 = Math.min(y + th, L);
+      if (ix1 <= ix0 + 0.01 || iy1 <= iy0 + 0.01) continue;
+      scoreCell(ix0, iy0, ix1, iy1);
+    }
+  }
+  return n ? cost + n * 0.0001 : 1e9;
+}
+function centerStart() {
+  const tile = tileById(db.selRoom);
+  if (!tile) { toast('کاشی کف را انتخاب کنید'); return; }
+  const s = roomStudio(); const { W, L } = roomNumbers();
+  const grout = (+$('#rmGrout').value || 0) / 10;
+  const offSel = String(offFloor());
+  const rot = offSel === 'rot';
+  const tw = rot ? tile.h : tile.w, th = rot ? tile.w : tile.h;
+  const px = tw + grout, py = th + grout;
+  if (px <= 0 || py <= 0) { toast('کاشی نامعتبر است'); return; }
+  if (offSel === 'herr') {
+    const u = Math.max(tile.w, tile.h) + grout;
+    const period = 2 * u;
+    s.startX = Math.round(((((W / 2) % period) + period) % period) * 10) / 10;
+    s.startY = Math.round(((((L / 2) % period) + period) % period) * 10) / 10;
+  } else {
+    s.startX = Math.round(((((W / 2 - tw / 2) % px) + px) % px) * 10) / 10;
+    s.startY = Math.round(((((L / 2 - th / 2) % py) + py) % py) * 10) / 10;
+  }
+  s.startMode = 'center';
+  saveDb(); renderOpUI(); scheduleRender();
+  toast('⌖ چیدمان از مرکز اتاق قرینه شد (برش لبه‌های مقابل برابر)');
+}
+function smartStart() {
+  const tile = tileById(db.selRoom);
+  if (!tile) { toast('کاشی کف را انتخاب کنید'); return; }
+  const s = roomStudio(); const { W, L } = roomNumbers();
+  const list = syncOpenings();
+  const grout = (+$('#rmGrout').value || 0) / 10;
+  const offSel = String(offFloor());
+  const rot = offSel === 'rot';
+  const tw = rot ? tile.h : tile.w, th = rot ? tile.w : tile.h;
+  const px = offSel === 'herr' ? 2 * (Math.max(tile.w, tile.h) + grout) : tw + grout;
+  const py = offSel === 'herr' ? px : th + grout;
+  if (px <= 0 || py <= 0) { toast('کاشی نامعتبر است'); return; }
+  const base = startCost(tile, W, L, offSel, grout, 0, 0, list);
+  let best = { sx: 0, sy: 0, cost: base }, n = 0;
+  const NX = 12, NY = 12;
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) {
+    const sx = (i / NX) * px, sy = (j / NY) * py;
+    const c = startCost(tile, W, L, offSel, grout, sx, sy, list);
+    n++;
+    if (c < best.cost - 1e-6) best = { sx, sy, cost: c };
+  }
+  /* ریزگرد: حول بهترین نقطهٔ پیدا شده دقیق‌تر می‌گردیم */
+  const stepX = px / NX, stepY = py / NY;
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
+    const sx = best.sx + i * stepX / 3, sy = best.sy + j * stepY / 3;
+    if (sx < 0 || sy < 0) continue;
+    const c = startCost(tile, W, L, offSel, grout, sx, sy, list);
+    n++;
+    if (c < best.cost - 1e-6) best = { sx, sy, cost: c };
+  }
+  if (best.cost >= base - 1e-6) {
+    s.startX = 0; s.startY = 0; s.startMode = null;
+    saveDb(); renderOpUI(); scheduleRender();
+    toast('چیدمان فعلی همین حالا هم بهینه است ✨');
+    return;
+  }
+  s.startX = Math.round(best.sx * 10) / 10;
+  s.startY = Math.round(best.sy * 10) / 10;
+  s.startMode = 'smart';
+  saveDb(); renderOpUI(); scheduleRender();
+  const before = startCost(tile, W, L, offSel, grout, 0, 0, list);
+  toast(`✨ نقطهٔ شروع بهینه: ${fa(Math.round(before - best.cost))} واحد برش کمتر (${fa(n)} حالت بررسی شد)`);
+}
 
 /* --- v2.6: هر دیوار کاشی جداگانه --- */
 const WALL_SLOTS = [
@@ -1196,6 +1843,15 @@ function wallTile(id) {
   const s = roomStudio(), w = wallIds();
   return tileById(w[id]) || tileById(s.wallId);
 }
+function wallTopTile() {
+  const s = roomStudio();
+  if (s.wallTopId) {
+    const t = tileById(s.wallTopId);
+    if (t) return t;
+  }
+  const base = wallTile('back');
+  return (db.tiles || []).find(t => t.id !== (base && base.id) && t.id !== db.selRoom) || base || (db.tiles && db.tiles[0]) || null;
+}
 function setWallTile(id, tileId, all) {
   const s = roomStudio(), w = wallIds();
   if (all) { WALL_SLOTS.forEach(x => { w[x.id] = tileId; }); s.wallId = tileId; }
@@ -1215,27 +1871,32 @@ function applyTemplate(i) {
   }
   s.offF = tpl.offF;
   s.offW = tpl.offW != null ? tpl.offW : tpl.offF;
-  $('#rmW').value = ty.defW; $('#rmL').value = ty.defL;
-  if (ty.wall) $('#rmWallH').value = ty.defWallH || 240;
+  s.startX = 0; s.startY = 0;
+  s.W = ty.defW; s.L = ty.defL;
+  s.wallH = ty.defWallH || 240;
+  s.grout = tpl.grout; s.waste = 10;
+  $('#rmW').value = s.W; $('#rmL').value = s.L;
+  syncOpenings(); renderOpUI();
+  if (ty.wall) $('#rmWallH').value = s.wallH;
   $('#rmGrout').value = tpl.grout; $('#rmGroutVal').textContent = fa(tpl.grout);
   $('#rmWaste').value = 10; $('#rmWasteVal').textContent = '۱۰';
   saveDb(); renderRoomStudio(); fillSelects(); scheduleRender();
 }
 
 function slotChip(slot, label, tile) {
-  return `<button type="button" class="slot-chip" data-slot="${slot}"><img src="${tileImgSrc(tile)}" alt=""><span><span class="lb">${label}:</span> ${tile.name || 'بی‌نام'}</span></button>`;
+  return `<button type="button" class="slot-chip" data-slot="${esc(slot)}"><img src="${esc(tileImgSrc(tile))}" alt=""><span><span class="lb">${esc(label)}:</span> ${esc(tile.name || 'بی‌نام')}</span></button>`;
 }
 
 function renderRoomStudio() {
   const s = roomStudio(); const ty = curType();
   $('#roomTypes').innerHTML = ROOM_TYPES.map(t =>
-    `<button type="button" class="type-chip${t.id === ty.id ? ' active' : ''}" data-t="${t.id}">${t.name}</button>`).join('');
+    `<button type="button" class="type-chip${t.id === ty.id ? ' active' : ''}" data-t="${esc(t.id)}">${esc(t.name)}</button>`).join('');
   $('#tplRow').innerHTML = ty.tpls.map((tp, i) => {
     const f = genCached(tp.floor);
     const w = (ty.wall && tp.wall) ? genCached(tp.wall) : null;
     return `<button type="button" class="tpl-card${i === s.tpl ? ' active' : ''}" data-i="${i}">` +
-      `<span class="thumbs"><img src="${f}" alt="">` + (w ? `<img src="${w}" alt="">` : '') + `</span>` +
-      `<b>${tp.name}</b><span class="sz">${fa(tp.floor.w)}×${fa(tp.floor.h)}${w ? ' + دیوار' : ''}</span></button>`;
+      `<span class="thumbs"><img src="${esc(f)}" alt="">` + (w ? `<img src="${esc(w)}" alt="">` : '') + `</span>` +
+      `<b>${esc(tp.name)}</b><span class="sz">${fa(tp.floor.w)}×${fa(tp.floor.h)}${w ? ' + دیوار' : ''}</span></button>`;
   }).join('');
   const ft = tileById(db.selRoom);
   let slots = '';
@@ -1244,6 +1905,10 @@ function renderRoomStudio() {
     const t = wallTile(x.id);
     if (t) slots += slotChip('wall:' + x.id, x.short, t);
   });
+  if (ty.wall && s.wallSplit) {
+    const tt = wallTopTile();
+    if (tt) slots += slotChip('wallTop', 'بالای دیوار', tt);
+  }
   $('#slotRow').innerHTML = slots;
   const frow = $('#wallFaceRow');
   if (frow) {
@@ -1253,34 +1918,43 @@ function renderRoomStudio() {
       if (!WALL_SLOTS.some(x => x.id === s.wallFocus)) s.wallFocus = 'back';
       frow.innerHTML = WALL_SLOTS.map(x => {
         const t = wallTile(x.id);
-        return `<button type="button" class="wall-face-chip${x.id === s.wallFocus ? ' active' : ''}" data-w="${x.id}">${x.short}${t ? ' · ' + (t.name || 'بی‌نام') : ''}</button>`;
+        return `<button type="button" class="wall-face-chip${x.id === s.wallFocus ? ' active' : ''}" data-w="${esc(x.id)}">${esc(x.short)}${t ? ' · ' + esc(t.name || 'بی‌نام') : ''}</button>`;
       }).join('');
     }
   }
   $('#wallHField').hidden = !ty.wall;
+  if ($('#rmWallSplit')) $('#rmWallSplit').checked = !!s.wallSplit;
+  if ($('#wallSplitHBox')) $('#wallSplitHBox').hidden = !s.wallSplit;
+  if ($('#rmWallSplitH') && s.wallSplitH) $('#rmWallSplitH').value = clamp(+s.wallSplitH, 30, 350);
+  if ($('#rmCutMap')) $('#rmCutMap').checked = !!s.cutMap;
   $('#viewToggle').style.display = 'flex';
   $$('#viewToggle .seg[data-view="wall"]').forEach(b => { b.style.display = ty.wall ? '' : 'none'; });
   if (!ty.wall && s.view === 'wall') s.view = 'floor';
   $$('#viewToggle .seg').forEach(b => b.classList.toggle('active', b.dataset.view === s.view));
   $('#rmOffset').value = String(s.view === 'wall' ? offWall() : offFloor());
+  const opBox = $('#opBox');
+  if (opBox) opBox.style.display = (s.view === 'floor') ? '' : 'none';
+  if (s.view === 'floor') renderOpUI();
 }
 
 function openPicker(slot) {
   const s = roomStudio();
-  const isWall = String(slot).indexOf('wall:') === 0;
+  const isTopWall = slot === 'wallTop';
+  const isWall = !isTopWall && String(slot).indexOf('wall:') === 0;
   const wid = isWall ? String(slot).slice(5) : null;
   const wname = isWall ? wallSlot(wid).name : '';
-  $('#pickTitle').textContent = isWall ? 'کاشی ' + wname + ' را انتخاب کنید' : 'کاشی کف را انتخاب کنید';
-  const cur = isWall ? (wallTile(wid) || {}).id : db.selRoom;
+  $('#pickTitle').textContent = isTopWall ? 'کاشی بخش بالای دیوار را انتخاب کنید' : (isWall ? 'کاشی ' + wname + ' را انتخاب کنید' : 'کاشی کف را انتخاب کنید');
+  const cur = isTopWall ? (wallTopTile() || {}).id : (isWall ? (wallTile(wid) || {}).id : db.selRoom);
   $('#pickGrid').innerHTML = db.tiles.map(t =>
-    `<button type="button" class="pick-card${t.id === cur ? ' active' : ''}" data-id="${t.id}"><img src="${tileImgSrc(t)}" alt="" loading="lazy"><span>${t.brand ? t.brand + ' · ' : ''}${t.name || 'بی‌نام'} — ${fa(t.w)}×${fa(t.h)}</span></button>`).join('');
+    `<button type="button" class="pick-card${t.id === cur ? ' active' : ''}" data-id="${esc(t.id)}"><img src="${esc(tileImgSrc(t))}" alt="" loading="lazy"><span>${t.brand ? esc(t.brand) + ' · ' : ''}${esc(t.name || 'بی‌نام')} — ${fa(t.w)}×${fa(t.h)}</span></button>`).join('');
   const closePick = () => $('#pickModal').classList.remove('show');
   const done = msg => { closePick(); renderRoomStudio(); fillSelects(); scheduleRender(); toast(msg); };
-  /* کف: با یک کلیک اعمال می‌شود (رفتار قبلی) — دیوار: انتخاب ثم «اعمال» */
+  /* کف و بالای دیوار: با یک کلیک اعمال می‌شود — دیوار: انتخاب ثم «اعمال» */
   let picked = cur;
   const cards = $$('#pickGrid .pick-card');
   cards.forEach(b => b.onclick = () => {
-    if (!isWall) { db.selRoom = b.dataset.id; saveDb(); done('کاشی کف جایگزین شد'); return; }
+    if (isTopWall) { s.wallTopId = b.dataset.id; saveDb(); done('کاشی بخش بالای دیوار انتخاب شد'); return; }
+    if (!isWall) { db.selRoom = b.dataset.id; s.startX = 0; s.startY = 0; s.startMode = null; saveDb(); done('کاشی کف جایگزین شد'); return; }
     picked = b.dataset.id;
     cards.forEach(x => x.classList.toggle('active', x === b));
   });
@@ -1302,41 +1976,96 @@ function openPicker(slot) {
 
 /* --- نمای دیوار (نما) --- */
 function wallWorld() {
-  const W = clamp(+$('#rmW').value || 300, 50, 3000);
+  const s = roomStudio();
+  const focus = WALL_SLOTS.some(x => x.id === s.wallFocus) ? s.wallFocus : 'back';
+  const W = wallSlot(focus).span === 'L'
+    ? clamp(+$('#rmL').value || 300, 50, 3000)
+    : clamp(+$('#rmW').value || 300, 50, 3000);
   const wallH = clamp(+$('#rmWallH').value || 240, 100, 400);
   const m = 30, band = 16;
   return { W, wallH, band, m, world: { x: -m, y: -m, w: W + m * 2, h: wallH + band + m * 2 } };
 }
-function drawTilesRect(g, X, Y, scale, rect, tile, img, grout, offPct, fallback, groutColor) {
+function drawTilesRect(g, X, Y, scale, rect, tile, img, grout, offPct, fallback, groutColor, opt) {
   g.save();
   g.beginPath(); g.rect(X(rect.x), Y(rect.y), rect.w * scale, rect.h * scale); g.clip();
   g.fillStyle = groutColor || '#d8d2c4';
   g.fillRect(X(rect.x), Y(rect.y), rect.w * scale, rect.h * scale);
-  const tw = tile.w, th = tile.h;
+  const offSel = String(offPct);
+  const rotWall = offSel === 'rot';
+  const tw = rotWall ? tile.h : tile.w, th = rotWall ? tile.w : tile.h;
   const px = tw + grout, py = th + grout;
   if (px <= 0 || py <= 0) { g.restore(); return; }
-  const shift = ((parseFloat(offPct) || 0) / 100) * px;
-  const r0 = Math.floor(rect.y / py) - 1, r1 = Math.ceil((rect.y + rect.h) / py) + 1;
-  const c0 = Math.floor((rect.x - shift) / px) - 1, c1 = Math.ceil((rect.x + rect.w - shift) / px) + 1;
+  const sx0 = (opt && +opt.startX) || 0, sy0 = (opt && +opt.startY) || 0;
+  const ops = (opt && Array.isArray(opt.openings)) ? opt.openings : null;
   let n = 0;
-  for (let r = r0; r <= r1 && n < 6000; r++) {
-    const y = r * py;
-    const sh = ((r % 2) + 2) % 2 === 1 ? shift : 0;
-    for (let c = c0; c <= c1 && n < 6000; c++) {
-      const x = c * px + sh;
-      const ix0 = Math.max(x, rect.x), ix1 = Math.min(x + tw, rect.x + rect.w);
-      const iy0 = Math.max(y, rect.y), iy1 = Math.min(y + th, rect.y + rect.h);
-      if (ix1 <= ix0 || iy1 <= iy0) continue;
-      n++;
-      const dx = X(ix0), dy = Y(iy0), dw = (ix1 - ix0) * scale, dh = (iy1 - iy0) * scale;
-      const iw = (img && (img.naturalWidth || img.width)) || 0;
-      const ih = (img && (img.naturalHeight || img.height)) || 0;
-      if (iw && ih && img.complete !== false) {
-        const sx = (ix0 - x) / tw * iw, sy = (iy0 - y) / th * ih;
-        const sw = (ix1 - ix0) / tw * iw, shh = (iy1 - iy0) / th * ih;
-        g.drawImage(img, sx, sy, sw, shh, dx, dy, dw, dh);
-      } else { g.fillStyle = fallback || '#cfc8ba'; g.fillRect(dx, dy, dw, dh); }
+  const drawOne = (cx, cy, cw, ch, rotImg, ix0, iy0, ix1, iy1, fx, fy) => {
+    if (ops && ops.length) {
+      let cov = 0;
+      if (ops.length === 1) {
+        const o = ops[0];
+        const ax = Math.min(ix1, o.x + o.w) - Math.max(ix0, o.x);
+        const ay = Math.min(iy1, o.y + o.h) - Math.max(iy0, o.y);
+        if (ax > 0 && ay > 0) cov = ax * ay;
+      } else {
+        const clipped = [];
+        for (let k = 0; k < ops.length; k++) {
+          const o = ops[k];
+          const ax0 = Math.max(ix0, o.x), ax1 = Math.min(ix1, o.x + o.w);
+          const ay0 = Math.max(iy0, o.y), ay1 = Math.min(iy1, o.y + o.h);
+          if (ax1 > ax0 && ay1 > ay0) clipped.push({ x: ax0, y: ay0, w: ax1 - ax0, h: ay1 - ay0 });
+        }
+        cov = rectUnionArea(clipped);
+      }
+      if (cov >= (ix1 - ix0) * (iy1 - iy0) * 0.985) return;
     }
+    n++;
+    const dx = X(ix0), dy = Y(iy0), dw = (ix1 - ix0) * scale, dh = (iy1 - iy0) * scale;
+    const iw = (img && (img.naturalWidth || img.width)) || 0;
+    const ih = (img && (img.naturalHeight || img.height)) || 0;
+    if (iw && ih && img.complete !== false) {
+      if (rotImg || fx < 0 || fy < 0) {
+        g.save();
+        g.beginPath(); g.rect(dx, dy, dw, dh); g.clip();
+        g.translate(X(cx + cw / 2), Y(cy + ch / 2));
+        if (rotImg) g.rotate(Math.PI / 2);
+        if (fx < 0 || fy < 0) g.scale(fx || 1, fy || 1);
+        const rw = rotImg ? ch : cw, rh = rotImg ? cw : ch;
+        g.drawImage(img, -rw * scale / 2, -rh * scale / 2, rw * scale, rh * scale);
+        g.restore();
+      } else {
+        const sx = (ix0 - cx) / cw * iw, sy = (iy0 - cy) / ch * ih;
+        const sw = (ix1 - ix0) / cw * iw, shh = (iy1 - iy0) / ch * ih;
+        g.drawImage(img, sx, sy, sw, shh, dx, dy, dw, dh);
+      }
+    } else { g.fillStyle = fallback || '#cfc8ba'; g.fillRect(dx, dy, dw, dh); }
+  };
+  if (offSel === 'herr') {
+    forEachHerringbone(rect, tile, grout, sx0, sy0, 6000, (cell, ix0, iy0, ix1, iy1) => {
+      drawOne(cell.x, cell.y, cell.w, cell.h, cell.rot, ix0, iy0, ix1, iy1, 1, 1);
+    });
+  } else {
+    const isBook = offSel === 'book';
+    const r0 = Math.floor((rect.y - sy0) / py) - 1, r1 = Math.ceil((rect.y + rect.h - sy0) / py) + 1;
+    for (let r = r0; r <= r1 && n < 6000; r++) {
+      const y = r * py + sy0;
+      const sh = rowShiftFor(r, px, offSel);
+      const fy = isBook && (((r % 2) + 2) % 2 === 1) ? -1 : 1;
+      const c0 = Math.floor((rect.x - sh - sx0) / px) - 1, c1 = Math.ceil((rect.x + rect.w - sh - sx0) / px) + 1;
+      for (let c = c0; c <= c1 && n < 6000; c++) {
+        const x = c * px + sh + sx0;
+        const ix0 = Math.max(x, rect.x), ix1 = Math.min(x + tw, rect.x + rect.w);
+        const iy0 = Math.max(y, rect.y), iy1 = Math.min(y + th, rect.y + rect.h);
+        if (ix1 <= ix0 || iy1 <= iy0) continue;
+        const fx = isBook && (((c % 2) + 2) % 2 === 1) ? -1 : 1;
+        drawOne(x, y, tw, th, rotWall, ix0, iy0, ix1, iy1, fx, fy);
+      }
+    }
+  }
+  if (ops && ops.length) {
+    ops.forEach(o => {
+      g.fillStyle = o.kind === 'win' ? 'rgba(130,175,200,.42)' : 'rgba(138,98,64,.35)';
+      g.fillRect(X(o.x), Y(o.y), o.w * scale, o.h * scale);
+    });
   }
   g.restore();
 }
@@ -1348,10 +2077,29 @@ function drawWallScene(g, pxW, pxH, o) {
   const X = v => ox + (v - world.x) * scale, Y = v => oy + (v - world.y) * scale;
   const s = roomStudio();
   const focus = WALL_SLOTS.some(x => x.id === s.wallFocus) ? s.wallFocus : 'back';
+  const span = wallSlot(focus).span === 'L' ? clamp(+$('#rmL').value || 300, 50, 3000) : W;
   const wt = wallTile(focus), ft = tileById(db.selRoom);
+  const split = !!s.wallSplit && wallH >= 80 && !!wallTopTile();
+  const splitH = split ? clamp(+s.wallSplitH || 120, 30, wallH - 30) : wallH;
+  const topH = wallH - splitH;
   g.fillStyle = '#f1ece1'; g.fillRect(0, 0, pxW, pxH);
   const grout = (+$('#rmGrout').value || 0) / 10;
-  if (wt) {
+  if (split) {
+    const tt = wallTopTile();
+    if (tt) {
+      drawTilesRect(g, X, Y, scale, { x: 0, y: 0, w: W, h: topH }, tt, tileImage(tt), grout, offWall(), tt.base, tt.groutColor);
+    } else {
+      g.fillStyle = '#f3efe6'; g.fillRect(X(0), Y(0), W * scale, topH * scale);
+    }
+    if (wt) {
+      drawTilesRect(g, X, Y, scale, { x: 0, y: topH, w: W, h: splitH }, wt, tileImage(wt), grout, offWall(), wt.base, wt.groutColor);
+    } else {
+      g.fillStyle = '#e5ddcc'; g.fillRect(X(0), Y(topH), W * scale, splitH * scale);
+    }
+    // نوار جداکننده (قرنیز / لیسته لو)
+    g.fillStyle = '#c8aa7e';
+    g.fillRect(X(0), Y(topH) - 1.5 * scale, W * scale, Math.max(2 * dprEff, 2.2 * scale));
+  } else if (wt) {
     const wImg = tileImage(wt);
     drawTilesRect(g, X, Y, scale, { x: 0, y: 0, w: W, h: wallH }, wt, wImg, grout, offWall(), wt.base, wt.groutColor);
   } else {
@@ -1367,7 +2115,7 @@ function drawWallScene(g, pxW, pxH, o) {
   g.strokeRect(X(0), Y(0), W * scale, wallH * scale);
   g.beginPath(); g.moveTo(X(0), Y(wallH)); g.lineTo(X(W), Y(wallH)); g.stroke();
   g.fillStyle = '#a34c20'; g.font = `700 ${13 * dprEff}px Vazir, Tahoma`; g.textAlign = 'center';
-  g.fillText(wallSlot(focus).name + ' — ' + fa(W) + ' × ' + fa(wallH) + ' سانتی‌متر', X(W / 2), Y(0) - 8 * dprEff);
+  g.fillText(wallSlot(focus).name + ' — ' + fa(span) + ' × ' + fa(wallH) + ' سانتی‌متر', X(W / 2), Y(0) - 8 * dprEff);
   g.fillStyle = '#6b6459'; g.font = `${9.5 * dprEff}px Vazir, Tahoma`; g.textAlign = 'left';
   g.fillText('کف', X(0) + 2 * dprEff, Y(wallH + band) + 13 * dprEff);
 }
@@ -1380,10 +2128,20 @@ function renderWallView() {
 }
 
 function initRoomStudio() {
-  const s = roomStudio();
+  const s = roomStudio(); const ty = curType();
+  if (s.W) $('#rmW').value = clamp(+s.W, 50, 3000);
+  else $('#rmW').value = ty.defW;
+  if (s.L) $('#rmL').value = clamp(+s.L, 50, 3000);
+  else $('#rmL').value = ty.defL;
+  if (s.wallH) $('#rmWallH').value = clamp(+s.wallH, 100, 400);
+  else if (ty.wall) $('#rmWallH').value = ty.defWallH || 240;
+  if (s.grout != null) { $('#rmGrout').value = clamp(+s.grout, 0, 8); $('#rmGroutVal').textContent = fa($('#rmGrout').value); }
+  if (s.waste != null) { $('#rmWaste').value = clamp(+s.waste, 0, 30); $('#rmWasteVal').textContent = fa($('#rmWaste').value); }
+  if (s.grid != null) $('#rmGrid').checked = !!s.grid;
   $('#rmPolish').value = s.polish != null ? s.polish : 65;
   $('#rmPolishVal').textContent = fa($('#rmPolish').value);
   $('#furn3d').classList.toggle('on', !!s.furn);
+  $('#env3dBtn').classList.toggle('on', !!s.env3d);
   $('#roomTypes').addEventListener('click', e => {
     const b = e.target.closest('.type-chip'); if (!b) return;
     const t = ROOM_TYPES.find(x => x.id === b.dataset.t); if (!t) return;
@@ -1413,37 +2171,54 @@ function initRoomStudio() {
   $$('#hud3 .chip3[data-cam]').forEach(b => b.onclick = () => {
     applyCamPreset(b.dataset.cam);
     $$('#hud3 .chip3[data-cam]').forEach(x => x.classList.toggle('active', x === b));
+    startLoop3D();
   });
   $('#env3dBtn').onclick = () => {
     s.env3d = !s.env3d;
     $('#env3dBtn').classList.toggle('on', !!s.env3d);
     saveDb();
     R3.dirty = true;
+    startLoop3D();
     toast(s.env3d ? 'پوستهٔ آپارتمان واقعی روشن شد' : 'پوستهٔ آپارتمان خاموش شد');
   };
   $$('#hud3 .chip3[data-light]').forEach(b => b.onclick = () => {
     R3.light = b.dataset.light;
     $$('#hud3 .chip3[data-light]').forEach(x => x.classList.toggle('active', x === b));
-    applyLights(); R3.dirty = true;
+    applyLights(); R3.dirty = true; startLoop3D();
   });
   $('#furn3d').onclick = () => {
     s.furn = !s.furn;
     $('#furn3d').classList.toggle('on', !!s.furn);
-    saveDb(); R3.dirty = true;
+    saveDb(); R3.dirty = true; startLoop3D();
     toast(s.furn ? 'مبلمان مقیاس اضافه شد' : 'مبلمان حذف شد');
   };
   $('#rmPolish').addEventListener('input', e => { $('#rmPolishVal').textContent = fa(+e.target.value); });
-  $('#rmPolish').addEventListener('change', e => { s.polish = +e.target.value; saveDb(); R3.dirty = true; });
+  $('#rmPolish').addEventListener('change', e => { s.polish = +e.target.value; saveDb(); R3.dirty = true; startLoop3D(); });
   $('#spin3d').onclick = () => {
     R3.spin = !R3.spin;
     $('#spin3d').textContent = R3.spin ? 'چرخش خودکار ✓' : 'چرخش خودکار';
     $('#spin3d').classList.toggle('on', R3.spin);
+    if (R3.spin) startLoop3D();
   };
   window.addEventListener('resize', () => {
     const act = document.querySelector('.tab.active');
-    if (act && act.id === 'tab-room' && roomStudio().view === '3d' && R3.ready) size3D();
+    if (act && act.id === 'tab-room' && roomStudio().view === '3d' && R3.ready) { size3D(); startLoop3D(); }
   });
   $('#rmWallH').addEventListener('input', scheduleRender);
+  $('#rmWallH').addEventListener('change', () => { s.wallH = clamp(+$('#rmWallH').value || 240, 100, 400); saveDb(); scheduleRender(); });
+  if ($('#rmWallSplit')) $('#rmWallSplit').addEventListener('change', e => {
+    s.wallSplit = !!e.target.checked;
+    if (s.wallSplit && !s.wallTopId) { const tt = wallTopTile(); if (tt) s.wallTopId = tt.id; }
+    saveDb(); renderRoomStudio(); R3.dirty = true; scheduleRender();
+  });
+  if ($('#rmWallSplitH')) {
+    $('#rmWallSplitH').addEventListener('input', e => { s.wallSplitH = clamp(+e.target.value || 120, 30, 350); scheduleRender(); });
+    $('#rmWallSplitH').addEventListener('change', e => { s.wallSplitH = clamp(+e.target.value || 120, 30, 350); saveDb(); R3.dirty = true; scheduleRender(); });
+  }
+  if ($('#rmCutMap')) $('#rmCutMap').addEventListener('change', e => {
+    s.cutMap = !!e.target.checked;
+    saveDb(); scheduleRender();
+  });
   $('#rmOffset').addEventListener('input', e => {
     const v = e.target.value;
     if (s.view === 'wall' && curType().wall) s.offW = v;
@@ -1489,7 +2264,7 @@ function groutShade(c) {
   return 'rgb(' + f((n >> 16) & 255) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
 }
 /* بوم پیوستهٔ یک سطح (کف/دیوار) با بندها و چیدمان — برای بوافتر سه‌بعدی */
-function surfaceCanvas(t, wCm, hCm, offPct, groutCm, img) {
+function surfaceCanvas(t, wCm, hCm, offPct, groutCm, img, opt) {
   const sc = 1280 / Math.max(wCm, hCm, 1);
   const cv = document.createElement('canvas');
   cv.width = Math.max(32, Math.round(wCm * sc));
@@ -1498,7 +2273,22 @@ function surfaceCanvas(t, wCm, hCm, offPct, groutCm, img) {
   const gc = groutShade(t.groutColor);
   g.fillStyle = gc;
   g.fillRect(0, 0, cv.width, cv.height);
-  drawTilesRect(g, v => v * sc, v => v * sc, sc, { x: 0, y: 0, w: wCm, h: hCm }, t, img, groutCm, offPct, t.base, gc);
+  drawTilesRect(g, v => v * sc, v => v * sc, sc, { x: 0, y: 0, w: wCm, h: hCm }, t, img, groutCm, offPct, t.base, gc, opt);
+  return cv;
+}
+function wallSurfaceCanvas(lowT, topT, wCm, wallHcm, splitHcm, offPct, groutCm, lowImg, topImg) {
+  const sc = 1280 / Math.max(wCm, wallHcm, 1);
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(32, Math.round(wCm * sc));
+  cv.height = Math.max(32, Math.round(wallHcm * sc));
+  const g = cv.getContext('2d');
+  const topH = Math.max(10, wallHcm - splitHcm);
+  g.fillStyle = groutShade(lowT.groutColor);
+  g.fillRect(0, 0, cv.width, cv.height);
+  drawTilesRect(g, v => v * sc, v => v * sc, sc, { x: 0, y: 0, w: wCm, h: topH }, topT, topImg, groutCm, offPct, topT.base, groutShade(topT.groutColor));
+  drawTilesRect(g, v => v * sc, v => v * sc, sc, { x: 0, y: topH, w: wCm, h: splitHcm }, lowT, lowImg, groutCm, offPct, lowT.base, groutShade(lowT.groutColor));
+  g.fillStyle = '#c8aa7e';
+  g.fillRect(0, topH * sc - 1.5 * sc, cv.width, Math.max(2, 2.2 * sc));
   return cv;
 }
 function makeTex(canvas) {
@@ -1514,7 +2304,9 @@ const pbrCache = new Map();
 let _texLoader = null;
 function pbrSet(name, path, srgb) {
   if (!_texLoader && window.THREE && THREE.TextureLoader) _texLoader = new THREE.TextureLoader();
-  const t = _texLoader.load(path);
+  const t = _texLoader.load(path, () => {
+    if (R3.ready && roomStudio().view === '3d') { R3.dirty = true; startLoop3D(); }
+  });
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   if (srgb && THREE.sRGBEncoding != null) t.encoding = THREE.sRGBEncoding;
   t.anisotropy = R3.maxAniso || 4;
@@ -1525,22 +2317,10 @@ function pbrMaps() {
   if (pbrCache.size) return true;
   if (!window.THREE || !THREE.TextureLoader) return false;
   try {
-    pbrSet('marbleDiff', PBR_DIR + 'marble_diff.jpg', true);
     pbrSet('marbleNor', PBR_DIR + 'marble_nor_gl.jpg', false);
-    pbrSet('marbleRough', PBR_DIR + 'marble_rough.jpg', false);
-    pbrSet('marbleAO', PBR_DIR + 'marble_ao.jpg', false);
-    pbrSet('plasterDiff', PBR_DIR + 'plastered_wall_diff.jpg', true);
     pbrSet('plasterNor', PBR_DIR + 'plastered_wall_nor_gl.jpg', false);
-    pbrSet('plasterRough', PBR_DIR + 'plastered_wall_rough.jpg', false);
-    pbrSet('plasterAO', PBR_DIR + 'plastered_wall_ao.jpg', false);
     return true;
   } catch (e) { return false; }
-}
-function cloneRepeat(name, rx, ry) {
-  const src = pbrCache.get(name); if (!src) return null;
-  const t = src.clone(); t.needsUpdate = true;
-  t.repeat.set(rx, ry || rx);
-  return t;
 }
 function envLoad() {
   if (R3.envReady || !R3.scene || typeof THREE.RGBELoader === 'undefined') return;
@@ -1552,66 +2332,60 @@ function envLoad() {
       const rt = pm.fromEquirectangular(hdr);
       R3.envBg = rt.texture;
       R3.scene.environment = R3.envBg;
-      if (!R3.scene.background) R3.scene.background = new THREE.Color(0xefe9dc);
       R3.envReady = true;
-      if (R3.winOn) R3.scene.background = R3.envBg;
+      applyLights();
+      startLoop3D();
       hdr.dispose();
     } catch (e) { /* HDRI اختیاری است — بدون آن صحنه کار می‌کند */ }
   });
 }
 
 /* پوستهٔ آپارتمان (GLB) — فقط وقتی ابعاد کاربر به یک اتاق واقعی نزدیک است */
-let _aptScene = null, _aptBusy = false;
+let _aptScene = null, _aptBusy = false, _aptGen = 0;
 function aptFit(W, L) {
   const mx = Math.max(W, L), mn = Math.min(W, L);
   return mx >= 1.8 && mx <= 9 && mn >= 1.2;
 }
-function aptLoad(W, L) {
-  if (!aptFit(W, L) || _aptBusy || typeof THREE.GLTFLoader === 'undefined') return;
-  _aptBusy = true;
-  new THREE.GLTFLoader().load('assets/models/architecture.glb', gltf => {
-    try {
-      _aptScene = gltf.scene;
-      /* مقیاس ۰٫۶ تا پیرامونِ کاربر بماند، کف مدل روی زمین ourselves بنشیند (y از -1.3 به 0) */
-      const s = 0.6;
-      _aptScene.scale.setScalar(s);
-      /* کف مدل روی سطح کاشی کاربر (y≈0) می‌نشیند و اتاق کاربر در مرکز پلان قرار می‌گیرد */
-      _aptScene.position.set(-2.4 * s, 0.03 * s, 1.5 * s);
-      _aptScene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-      R3.scene.add(_aptScene);
-    } catch (e) { _aptScene = null; }
-    _aptBusy = false;
-  }, undefined, () => { _aptBusy = false; });
-}
-function clearApt() {
-  if (!_aptScene) return;
-  R3.scene.remove(_aptScene);
-  _aptScene.traverse(o => {
+function disposeModel(root) {
+  if (!root) return;
+  root.traverse(o => {
     if (o.isMesh) {
       if (o.geometry) o.geometry.dispose();
       const ms = Array.isArray(o.material) ? o.material : [o.material];
       ms.forEach(m => { if (m && m.dispose) m.dispose(); });
     }
   });
+}
+function aptLoad(W, L) {
+  if (!aptFit(W, L) || _aptBusy || typeof THREE.GLTFLoader === 'undefined') return;
+  _aptBusy = true;
+  const gen = _aptGen;
+  new THREE.GLTFLoader().load('assets/models/architecture.glb', gltf => {
+    _aptBusy = false;
+    if (gen !== _aptGen || !R3.scene || !roomStudio().env3d) { disposeModel(gltf && gltf.scene); return; }
+    try {
+      _aptScene = gltf.scene;
+      /* مقیاس ۰٫۶ تا پیرامونِ کاربر بماند، کف مدل روی زمین بنشیند */
+      const s = 0.6;
+      _aptScene.scale.setScalar(s);
+      _aptScene.position.set(-2.4 * s, 0.03 * s, 1.5 * s);
+      _aptScene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      R3.scene.add(_aptScene);
+      startLoop3D();
+    } catch (e) { _aptScene = null; }
+  }, undefined, () => { _aptBusy = false; });
+}
+function clearApt() {
+  _aptGen++;
+  _aptBusy = false;
+  if (!_aptScene) return;
+  R3.scene.remove(_aptScene);
+  disposeModel(_aptScene);
   _aptScene = null;
 }
 
-/* متریال PBR برای کف/دیوار با تکسچر چیدنِ کاشی روی آن */
-function pbrSurfaceMat(kind, tileCm, tex, sizeCm) {
-  const pre = kind === 'plaster' ? 'plaster' : 'marble';
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0.04 });
-  m.map = tex || null;
-  const rep = Math.max(1, Math.round(sizeCm / (tileCm || 60)));
-  const dm = cloneRepeat(pre + 'Diff', rep), nm = cloneRepeat(pre + 'Nor', rep),
-        rm = cloneRepeat(pre + 'Rough', rep);
-  if (dm) m.map = tex ? tex : dm; /* تکسچر چیدمان اولویت دارد */
-  if (nm) { m.normalMap = nm; m.normalScale = new THREE.Vector2(0.55, 0.55); }
-  if (rm) m.roughnessMap = rm;
-  return m;
-}
-
 /* نورمال‌مپ ترکیبی: میکرو-بافت سنگ/گچ + شیار بندکشی با دیوارهٔ گرد (عمق واقعی) */
-function makeDetailNormal(pre, tileCm, wCm, hCm, groutCm, offPct) {
+function makeDetailNormal(pre, tileWcm, tileHcm, wCm, hCm, groutCm, offSel, sxCm, syCm) {
   const sc = 1024 / Math.max(wCm, hCm, 1);
   const cv = document.createElement('canvas');
   cv.width = Math.max(64, Math.round(wCm * sc)); cv.height = Math.max(64, Math.round(hCm * sc));
@@ -1619,34 +2393,55 @@ function makeDetailNormal(pre, tileCm, wCm, hCm, groutCm, offPct) {
   g.fillStyle = 'rgb(128,128,255)'; g.fillRect(0, 0, cv.width, cv.height);
   const src = pbrCache.get(pre + 'Nor');
   if (src && src.image && src.image.width) {
-    const rep = Math.max(1, Math.round(Math.max(wCm, hCm) / (tileCm || 60)));
-    const tw0 = cv.width / rep, th0 = cv.height / rep;
+    const repX = Math.max(1, Math.round(wCm / (tileWcm || 60)));
+    const repY = Math.max(1, Math.round(hCm / (tileHcm || tileWcm || 60)));
+    const tw0 = cv.width / repX, th0 = cv.height / repY;
     g.globalAlpha = 0.8;
-    for (let y = 0; y < rep; y++) for (let x = 0; x < rep; x++) g.drawImage(src.image, x * tw0, y * th0, tw0 + 0.5, th0 + 0.5);
+    for (let y = 0; y < repY; y++) for (let x = 0; x < repX; x++) g.drawImage(src.image, x * tw0, y * th0, tw0 + 0.5, th0 + 0.5);
     g.globalAlpha = 1;
   }
   const gw = Math.max(2, (groutCm || 0.2) * sc * 2);
-  const tw = (tileCm || 60) * sc, th = (tileCm || 60) * sc;
-  const off = (typeof offPct === 'number' ? offPct / 100 : 0) * tw;
-  const seamV = (x, y0, y1) => {
-    g.lineWidth = gw; g.strokeStyle = 'rgb(128,128,210)';
-    g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke();
-    g.lineWidth = Math.max(1, gw * 0.5);
-    g.strokeStyle = 'rgb(228,128,255)'; g.beginPath(); g.moveTo(x - gw * 0.6, y0); g.lineTo(x - gw * 0.6, y1); g.stroke();
-    g.strokeStyle = 'rgb(28,128,255)'; g.beginPath(); g.moveTo(x + gw * 0.6, y0); g.lineTo(x + gw * 0.6, y1); g.stroke();
-  };
-  const seamH = y => {
-    g.lineWidth = gw; g.strokeStyle = 'rgb(128,128,210)';
-    g.beginPath(); g.moveTo(0, y); g.lineTo(cv.width, y); g.stroke();
-    g.lineWidth = Math.max(1, gw * 0.5);
-    g.strokeStyle = 'rgb(228,128,255)'; g.beginPath(); g.moveTo(0, y - gw * 0.6); g.lineTo(cv.width, y - gw * 0.6); g.stroke();
-    g.strokeStyle = 'rgb(28,128,255)'; g.beginPath(); g.moveTo(0, y + gw * 0.6); g.lineTo(cv.width, y + gw * 0.6); g.stroke();
-  };
-  for (let r = 0, y0 = 0; y0 < cv.height; r++, y0 += th) {
-    const y1 = Math.min(cv.height, y0 + th);
-    if (y0 > 0) seamH(y0);
-    const shift = (offPct === 50 && r % 2 === 1) ? tw / 2 : 0;
-    for (let x = off + tw + shift; x < cv.width; x += tw) seamV(x, y0, y1);
+  const offStr = String(offSel);
+  const tw = (offStr === 'rot' ? (tileHcm || tileWcm || 60) : (tileWcm || 60)) * sc;
+  const th = (offStr === 'rot' ? (tileWcm || 60) : (tileHcm || tileWcm || 60)) * sc;
+  const px = tw + (groutCm || 0) * sc, py = th + (groutCm || 0) * sc;
+  if (px > 0 && py > 0) {
+    const sx0 = (sxCm || 0) * sc, sy0 = (syCm || 0) * sc;
+    const seamV = (x, y0, y1) => {
+      g.lineWidth = gw; g.strokeStyle = 'rgb(128,128,210)';
+      g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke();
+      g.lineWidth = Math.max(1, gw * 0.5);
+      g.strokeStyle = 'rgb(228,128,255)'; g.beginPath(); g.moveTo(x - gw * 0.6, y0); g.lineTo(x - gw * 0.6, y1); g.stroke();
+      g.strokeStyle = 'rgb(28,128,255)'; g.beginPath(); g.moveTo(x + gw * 0.6, y0); g.lineTo(x + gw * 0.6, y1); g.stroke();
+    };
+    const seamH = (y, x0 = 0, x1 = cv.width) => {
+      g.lineWidth = gw; g.strokeStyle = 'rgb(128,128,210)';
+      g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke();
+      g.lineWidth = Math.max(1, gw * 0.5);
+      g.strokeStyle = 'rgb(228,128,255)'; g.beginPath(); g.moveTo(x0, y - gw * 0.6); g.lineTo(x1, y - gw * 0.6); g.stroke();
+      g.strokeStyle = 'rgb(28,128,255)'; g.beginPath(); g.moveTo(x0, y + gw * 0.6); g.lineTo(x1, y + gw * 0.6); g.stroke();
+    };
+    if (offStr === 'herr') {
+      forEachHerringbone({ x: 0, y: 0, w: wCm, h: hCm }, { w: tileWcm || 60, h: tileHcm || tileWcm || 60 }, groutCm || 0, sxCm || 0, syCm || 0, 2500, cell => {
+        const x0 = cell.x * sc, y0 = cell.y * sc, x1 = (cell.x + cell.w) * sc, y1 = (cell.y + cell.h) * sc;
+        seamH(y0, Math.max(0, x0), Math.min(cv.width, x1));
+        seamV(x0, Math.max(0, y0), Math.min(cv.height, y1));
+      });
+    } else {
+      const r0 = Math.floor(-sy0 / py) - 1, r1 = Math.ceil((cv.height - sy0) / py) + 1;
+      let n = 0;
+      for (let r = r0; r <= r1 && n < 2000; r++) {
+        const y0 = r * py + sy0;
+        const y1 = Math.min(cv.height, y0 + py);
+        if (y0 > 0 && y0 < cv.height) seamH(y0);
+        const shift = rowShiftFor(r, px, offStr);
+        const c0 = Math.floor((-shift - sx0) / px) - 1, c1 = Math.ceil((cv.width - shift - sx0) / px) + 1;
+        for (let c = c0; c <= c1 && n < 2000; c++) {
+          const x = c * px + shift + sx0;
+          if (x > 0 && x < cv.width) { seamV(x, Math.max(0, y0), Math.max(0, y1)); n++; }
+        }
+      }
+    }
   }
   const t = new THREE.CanvasTexture(cv);
   t.anisotropy = R3.maxAniso || 4;
@@ -1668,7 +2463,7 @@ function applyLights() {
   }
   if (R3.d2) R3.d2.intensity = m === 'night' ? 0.34 : 0.22;
   if (R3.renderer) R3.renderer.toneMappingExposure = m === 'night' ? 0.82 : m === 'evening' ? 1.0 : 1.05;
-  if (R3.winOn && R3.envBg) R3.scene.background = R3.envBg;
+  if (m === 'day' && R3.winOn && R3.envBg) R3.scene.background = R3.envBg;
   else R3.scene.background = new THREE.Color(m === 'night' ? 0x1a1614 : m === 'evening' ? 0xf3e2cf : 0xefe9dc);
 }
 
@@ -1712,12 +2507,15 @@ function addWindowWall(W, wallH, L, matPlain) {
 }
 
 /* مبلمان مقیاس (GLB سنتتیک CC) */
-let _furnScene = null, _furnBusy = false;
+let _furnScene = null, _furnBusy = false, _furnGen = 0;
 function furnLoad(W, L) {
   if (!roomStudio().furn || _furnBusy || typeof THREE.GLTFLoader === 'undefined') return;
   if (Math.min(W, L) < 2.0) return;
   _furnBusy = true;
+  const gen = _furnGen;
   new THREE.GLTFLoader().load('assets/models/furniture_living_room.glb', g => {
+    _furnBusy = false;
+    if (gen !== _furnGen || !R3.scene || !roomStudio().furn) { disposeModel(g && g.scene); return; }
     try {
       _furnScene = g.scene;
       const box = new THREE.Box3().setFromObject(_furnScene);
@@ -1732,20 +2530,16 @@ function furnLoad(W, L) {
         ms.forEach(m => { if (m && m.color && m.color.getHex() === 0xffffff) m.color.set(0xd9cfbf); });
       });
       R3.scene.add(_furnScene);
+      startLoop3D();
     } catch (e) { _furnScene = null; }
-    _furnBusy = false;
   }, undefined, () => { _furnBusy = false; });
 }
 function clearFurn() {
+  _furnGen++;
+  _furnBusy = false;
   if (!_furnScene) return;
   R3.scene.remove(_furnScene);
-  _furnScene.traverse(o => {
-    if (o.isMesh) {
-      if (o.geometry) o.geometry.dispose();
-      const ms = Array.isArray(o.material) ? o.material : [o.material];
-      ms.forEach(m => { if (m && m.dispose) m.dispose(); });
-    }
-  });
+  disposeModel(_furnScene);
   _furnScene = null;
 }
 
@@ -1785,30 +2579,23 @@ function ensure3D() {
 
 function clear3D() {
   if (!R3.scene) return;
+  const keep = new Set(Array.from(pbrCache.values()));
   R3.meshes.forEach(m => {
     R3.scene.remove(m);
     if (m.geometry) m.geometry.dispose();
     const ms = Array.isArray(m.material) ? m.material : [m.material];
-    ms.forEach(mt => { if (mt && mt.map) mt.map.dispose(); if (mt) mt.dispose(); });
+    ms.forEach(mt => {
+      if (!mt) return;
+      ['map', 'normalMap', 'roughnessMap', 'aoMap'].forEach(k => {
+        const t = mt[k];
+        if (t && !keep.has(t)) t.dispose();
+      });
+      mt.dispose();
+    });
   });
   R3.meshes = [];
   clearApt();
   clearFurn();
-  /* تکسچرهای کلون‌شدهٔ PBR با هر بازسازی صحنه آزاد می‌شوند */
-  if (pbrCache.size) {
-    const keep = new Set(Array.from(pbrCache.values()));
-    R3.scene.traverse(o => {
-      if (!o.isMesh) return;
-      const ms = Array.isArray(o.material) ? o.material : [o.material];
-      ms.forEach(m => {
-        if (!m) return;
-        ['map', 'normalMap', 'roughnessMap', 'aoMap'].forEach(k => {
-          const t = m[k];
-          if (t && !keep.has(t)) t.dispose();
-        });
-      });
-    });
-  }
 }
 
 function applyCamPreset(mode) {
@@ -1861,14 +2648,15 @@ function buildRoom3D() {
       if (rot) { img = rot; t = { w: ft.h, h: ft.w, base: ft.base, groutColor: ft.groutColor }; offPct = 0; }
     }
     if (img && img.complete !== false && (img.naturalWidth || img.width)) {
-      const tex = makeTex(surfaceCanvas(t, Wcm, Lcm, offPct, groutCm, img));
+      const floorOpt = { startX: s.startX || 0, startY: s.startY || 0, openings: s.openings };
+      const tex = makeTex(surfaceCanvas(t, Wcm, Lcm, offPct, groutCm, img, floorOpt));
       const side = new THREE.MeshLambertMaterial({ color: 0x57504a });
       let top;
       if (pbrMaps()) {
         const pol = clamp((+($('#rmPolish') || { value: 65 }).value) / 100, 0, 1);
         top = new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.62 - 0.3 * pol, metalness: 0.04,
           envMapIntensity: 0.9 + 0.6 * pol, clearcoat: pol * 0.9, clearcoatRoughness: 0.1 + 0.25 * (1 - pol) });
-        const dn = makeDetailNormal('marble', t.w || 60, Wcm, Lcm, groutCm, offPct);
+        const dn = makeDetailNormal('marble', t.w || 60, t.h || t.w || 60, Wcm, Lcm, groutCm, offPct, s.startX, s.startY);
         top.normalMap = dn; top.normalScale = new THREE.Vector2(0.9, 0.9);
       } else {
         top = new THREE.MeshPhongMaterial({ map: tex, shininess: 45, specular: 0x3a342c });
@@ -1889,12 +2677,20 @@ function buildRoom3D() {
       R3.scene.add(m); R3.meshes.push(m);
     };
     let ok = false;
-    /* هر دیوار بافت کاشی خودش را دارد */
+    /* هر دیوار بافت کاشی خودش را دارد (یک‌تکه یا دو رنگ بالا/پایین) */
+    const split = !!s.wallSplit && wallHcm >= 80 && !!wallTopTile();
+    const splitHcm = split ? clamp(+s.wallSplitH || 120, 30, wallHcm - 30) : wallHcm;
+    const topT = split ? wallTopTile() : null;
+    const topImg = topT ? tileImage(topT) : null;
+    if (topT && (!topImg || topImg.complete === false)) pending = true;
     const texFor = (slot, gwCm, ghCm) => {
       const t = wallTile(slot); if (!t) return null;
       const img = tileImage(t);
       if (!img || img.complete === false) { pending = true; return null; }
       if (!(img.naturalWidth || img.width)) return null;
+      if (split && topT && topImg && topImg.complete !== false && (topImg.naturalWidth || topImg.width)) {
+        return { t, tex: makeTex(wallSurfaceCanvas(t, topT, gwCm, ghCm, splitHcm, offWall(), groutCm, img, topImg)) };
+      }
       return { t, tex: makeTex(surfaceCanvas(t, gwCm, ghCm, offWall(), groutCm, img)) };
     };
     if (WALL_SLOTS.some(x => wallTile(x.id))) {
@@ -1902,27 +2698,27 @@ function buildRoom3D() {
       const f = texFor('front', Wcm, wallHcm);
       const l = texFor('left', Lcm, wallHcm);
       const r = texFor('right', Lcm, wallHcm);
-      const wallMat = (t, tex, gw, gh) => {
+      const wallMat = (t, tex, gwCm, ghCm) => {
         if (!pbrMaps()) return new THREE.MeshLambertMaterial({ map: tex });
         const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.7 });
-        const dn = makeDetailNormal('plaster', t.w || 60, gw, gh, groutCm, offWall());
+        const dn = makeDetailNormal('plaster', t.w || 60, t.h || t.w || 60, gwCm, ghCm, groutCm, offWall());
         m.normalMap = dn; m.normalScale = new THREE.Vector2(0.8, 0.8);
         return m;
       };
-      const wallAdd = (o, gw, gh, x, z, ry) => {
+      const wallAdd = (o, gw, gh, gwCm, ghCm, x, z, ry) => {
         if (!o) return false;
-        add(new THREE.PlaneGeometry(gw, gh), wallMat(o.t, o.tex, gw, gh), x, z, ry);
+        add(new THREE.PlaneGeometry(gw, gh), wallMat(o.t, o.tex, gwCm, ghCm), x, z, ry);
         return true;
       };
       R3.winOn = W >= 2.4 && wallH >= 2.2 && !!b;
       if (R3.winOn) {
-        addWindowWall(W, wallH, L, wallMat(b.t, b.tex, W, wallH));
+        addWindowWall(W, wallH, L, wallMat(b.t, b.tex, Wcm, wallHcm));
       } else {
-        wallAdd(b, W, wallH, 0, -L / 2, 0);
+        wallAdd(b, W, wallH, Wcm, wallHcm, 0, -L / 2, 0);
       }
-      wallAdd(f, W, wallH, 0, L / 2, Math.PI);
-      wallAdd(l, L, wallH, -W / 2, 0, Math.PI / 2);
-      wallAdd(r, L, wallH, W / 2, 0, -Math.PI / 2);
+      wallAdd(f, W, wallH, Wcm, wallHcm, 0, L / 2, Math.PI);
+      wallAdd(l, L, wallH, Lcm, wallHcm, -W / 2, 0, Math.PI / 2);
+      wallAdd(r, L, wallH, Lcm, wallHcm, W / 2, 0, -Math.PI / 2);
       ok = true;
     }
     if (!ok) {
@@ -1971,6 +2767,7 @@ function bind3DControls(cv) {
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     R3.dragging = true;
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; R3.pinch = Math.hypot(a.x - b.x, a.y - b.y); }
+    startLoop3D();
   });
   cv.addEventListener('pointermove', e => {
     const p = ptrs.get(e.pointerId); if (!p) return;
@@ -1985,25 +2782,42 @@ function bind3DControls(cv) {
       if (R3.pinch > 0 && d > 0) R3.dist = r3clamp(R3.dist * (R3.pinch / d), R3.dims.maxD * 0.3, R3.dims.maxD * 7);
       R3.pinch = d;
     }
+    startLoop3D();
   });
-  const up = e => { ptrs.delete(e.pointerId); if (!ptrs.size) R3.dragging = false; R3.pinch = 0; };
+  const up = e => { ptrs.delete(e.pointerId); if (!ptrs.size) R3.dragging = false; R3.pinch = 0; startLoop3D(); };
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', up);
   cv.addEventListener('wheel', e => {
     e.preventDefault();
     R3.dist = r3clamp(R3.dist * (1 + e.deltaY * 0.0012), R3.dims.maxD * 0.3, R3.dims.maxD * 7);
+    startLoop3D();
   }, { passive: false });
+}
+
+function camMoving3D() {
+  const c = R3.cur;
+  return Math.abs(R3.theta - c.theta) > 1e-4 ||
+    Math.abs(R3.phi - c.phi) > 1e-4 ||
+    Math.abs(R3.dist - c.dist) > 1e-3 ||
+    Math.abs(R3.target.x - c.x) > 1e-3 ||
+    Math.abs(R3.target.y - c.y) > 1e-3 ||
+    Math.abs(R3.target.z - c.z) > 1e-3;
 }
 
 function loop3D() {
   R3.raf = 0;
   const act = document.querySelector('.tab.active');
   if (!act || act.id !== 'tab-room' || roomStudio().view !== '3d' || !R3.ready) return;
-  if (R3.dirty) { buildRoom3D(); R3.dirty = false; }
+  if (R3.dirty) {
+    R3.dirty = false;
+    buildRoom3D();
+  }
   if (R3.spin && !R3.dragging) R3.theta += 0.0045;
   update3DCam();
   R3.renderer.render(R3.scene, R3.cam);
-  R3.raf = requestAnimationFrame(loop3D);
+  if (R3.dirty || R3.dragging || R3.spin || camMoving3D()) {
+    R3.raf = requestAnimationFrame(loop3D);
+  }
 }
 function startLoop3D() { if (!R3.raf) R3.raf = requestAnimationFrame(loop3D); }
 function stopLoop3D() { if (R3.raf) { cancelAnimationFrame(R3.raf); R3.raf = 0; } }
@@ -2036,6 +2850,30 @@ function render3D(st) {
     R3.cur.dist = R3.dist * 1.65;
   }
   startLoop3D();
+}
+
+function capture3DCanvas() {
+  if (!R3.failed && (R3.ready || ensure3D())) {
+    try {
+      const w = 1200, h = 840;
+      if (!R3.meshes.length || R3.dirty) {
+        buildRoom3D();
+        R3.dirty = false;
+      }
+      R3.renderer.setSize(w, h, false);
+      R3.cam.aspect = w / h;
+      R3.cam.updateProjectionMatrix();
+      Object.assign(R3.cur, { theta: R3.theta, phi: R3.phi, dist: R3.dist, x: R3.target.x, y: R3.target.y, z: R3.target.z });
+      update3DCam();
+      R3.renderer.render(R3.scene, R3.cam);
+      const out = document.createElement('canvas');
+      out.width = w; out.height = h;
+      out.getContext('2d').drawImage(R3.renderer.domElement, 0, 0, w, h);
+      if (roomStudio().view === '3d') size3D();
+      return out;
+    } catch (e) { return null; }
+  }
+  return null;
 }
 
 document.addEventListener('DOMContentLoaded', init);

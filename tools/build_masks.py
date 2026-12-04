@@ -56,7 +56,9 @@ def main():
                 continue
             for q in (quads if isinstance(quads[0], list) and isinstance(quads[0][0], list) else [quads]):
                 d.polygon([(u * W, v * H) for (u, v) in q], outline=qc, width=3)
-        ov.save('/home/user/maskchk-%s.png' % sp['id'])
+        ov_dir = os.path.join(ROOT, 'tools', 'out')
+        os.makedirs(ov_dir, exist_ok=True)
+        ov.save(os.path.join(ov_dir, 'maskchk-%s.png' % sp['id']))
     for r in report:
         print('%-18s %s  polys=%-2d  %5d bytes' % r)
 

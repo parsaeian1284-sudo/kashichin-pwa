@@ -1,11 +1,14 @@
 /* ============================================================
-   کاشی‌چین v2.9 — «اتاق فکر طراحی» (طراح هوشمند)
-   عکس فضا تحلیل رنگی می‌شود (k-means روی LAB)، ۳۰۷ کاشی کاتالوگ
+   کاشی‌چین v2.11 — «اتاق فکر طراحی» (طراح هوشمند)
+   عکس فضا تحلیل رنگی می‌شود (k-means روی LAB)، کاشی‌های کاتالوگ
    با پالِت + سبک انتخابی + قواعد فرمت/روشنی نمره می‌گیرند و سه
    پیشنهاد کامل (هم‌آوا / تضاد / امضا) با دلیل و آمار کارتن ساخته
    می‌شود. پیش‌نمایش زنده با موتور فضاهای زنده + کارت پیشنهاد PNG.
    همه‌چیز روی دستگاه خود کاربر — بدون سرور و بدون API.
    ============================================================ */
+'use strict';
+
+const dsEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const DS = {
   mounted: false, running: false,
@@ -196,7 +199,10 @@ function dsPaletteOf(img) {
       } catch (e) { resolve(null); }
     };
     if (img.complete && img.naturalWidth) go();
-    else { img.onload = go; img.onerror = () => resolve(null); }
+    else {
+      img.addEventListener('load', go, { once: true });
+      img.addEventListener('error', () => resolve(null), { once: true });
+    }
   });
 }
 
@@ -304,8 +310,10 @@ function dsBuildProps(sp, pal) {
     used.add(fx.t.id);
     let wx2 = wx || null;
     if (wx2) used.add(wx2.t.id);
-    const stF = (typeof statsFor === 'function') ? statsFor(fx.t, sp.dims.W, sp.dims.L, LS.off, dsWaste(), LS.grout) : null;
-    const stW = (wx2 && sp.wall && typeof statsFor === 'function') ? statsFor(wx2.t, sp.dims.W, sp.dims.wallH, LS.off, dsWaste(), LS.grout) : null;
+    const lsOff = (typeof LS !== 'undefined' && LS.off != null) ? LS.off : 50;
+    const lsGrout = (typeof LS !== 'undefined' && LS.grout != null) ? LS.grout : 2;
+    const stF = (typeof statsFor === 'function') ? statsFor(fx.t, sp.dims.W, sp.dims.L, lsOff, dsWaste(), lsGrout) : null;
+    const stW = (wx2 && sp.wall && typeof statsFor === 'function') ? statsFor(wx2.t, sp.dims.W, sp.dims.wallH, lsOff, dsWaste(), lsGrout) : null;
     const match = dsMatchFor(key, fx, wx2);
     return { key, name, floor: fx, wall: wx2, match, stF, stW };
   };
@@ -456,24 +464,24 @@ function dsRenderResult(sp) {
     return `
     <div class="ds-prop" data-p="${i}">
       <div class="ds-prop-head">
-        <b>${p.name}</b>
+        <b>${dsEsc(p.name)}</b>
         <span class="ds-match">${fa(p.match)}٪ هماهنگی</span>
       </div>
       <div class="ds-pair">
         <figure>
-          <img loading="lazy" src="${dsTileImgSrc(fT)}" alt="${fT.name || ''}">
-          <figcaption><b>کف · ${fT.name || 'بی‌نام'}</b>
-            <i>${fT.brand ? fT.brand + ' · ' : ''}${fa(fT.w)}×${fa(fT.h)} — ${chips[0].chips.join(' · ')}</i></figcaption>
+          <img loading="lazy" src="${dsEsc(dsTileImgSrc(fT))}" alt="${dsEsc(fT.name || '')}">
+          <figcaption><b>کف · ${dsEsc(fT.name || 'بی‌نام')}</b>
+            <i>${fT.brand ? dsEsc(fT.brand) + ' · ' : ''}${fa(fT.w)}×${fa(fT.h)} — ${dsEsc(chips[0].chips.join(' · '))}</i></figcaption>
         </figure>
         ${wT ? `<figure>
-          <img loading="lazy" src="${dsTileImgSrc(wT)}" alt="${wT.name || ''}">
-          <figcaption><b>دیوار · ${wT.name || 'بی‌نام'}</b>
-            <i>${wT.brand ? wT.brand + ' · ' : ''}${fa(wT.w)}×${fa(wT.h)} — ${chips[1] ? chips[1].chips.join(' · ') : ''}</i></figcaption>
+          <img loading="lazy" src="${dsEsc(dsTileImgSrc(wT))}" alt="${dsEsc(wT.name || '')}">
+          <figcaption><b>دیوار · ${dsEsc(wT.name || 'بی‌نام')}</b>
+            <i>${wT.brand ? dsEsc(wT.brand) + ' · ' : ''}${fa(wT.w)}×${fa(wT.h)} — ${dsEsc(chips[1] ? chips[1].chips.join(' · ') : '')}</i></figcaption>
         </figure>` : `<figure class="ds-only">
           <div class="ds-only-in"><b>فقط کف</b><i>این فضا دیوار قابل تعویض ندارد</i></div>
         </figure>`}
       </div>
-      ${stats.length ? `<div class="ds-stats">${stats.join(' &nbsp;·&nbsp; ')}</div>` : ''}
+      ${stats.length ? `<div class="ds-stats">${stats.map(dsEsc).join(' &nbsp;·&nbsp; ')}</div>` : ''}
       <div class="btn-row">
         <button type="button" class="btn primary ds-apply" data-p="${i}" style="flex:1">▶ نمایش زنده روی عکس فضا</button>
         <button type="button" class="btn ghost ds-save" data-p="${i}">💾 ذخیره</button>
@@ -530,12 +538,12 @@ async function dsCard(p) {
   // زمینه و نوار برند
   g.fillStyle = '#f8f4ec'; g.fillRect(0, 0, W, H);
   const grad = g.createLinearGradient(0, 0, W, 0);
-  grad.addColorStop(0, '#c98a4b'); grad.addColorStop(1, '#8a5a2b');
+  grad.addColorStop(0, '#e5c358'); grad.addColorStop(1, '#a67c22');
   g.fillStyle = grad; g.fillRect(0, 0, W, 16);
   // سربرگ
-  g.fillStyle = '#211d18';
+  g.fillStyle = '#181612';
   g.font = '800 52px Vazir, sans-serif'; g.textAlign = 'right';
-  g.fillText('کاشی‌چین', W - 60, 108);
+  g.fillText('هلدینگ سامان', W - 60, 108);
   g.font = '600 27px Vazir, sans-serif'; g.fillStyle = '#8a7a63';
   g.fillText('اتاق فکر طراحی — پیشنهاد ' + p.name, W - 60, 152);
   let dateStr = '';
@@ -591,12 +599,12 @@ async function dsCard(p) {
   g.fillText((stats.join('   ·   ') || 'انتخاب کاشی') + '  —  هماهنگی ' + fa(p.match) + '٪', W / 2, 1208);
   // پاورقی
   g.fillStyle = '#a2937d'; g.font = '500 23px Vazir, sans-serif';
-  g.fillText('طراحی‌شده با اتاق فکر هوشمند کاشی‌چین · kashichin-pwa.vercel.app', W / 2, 1300);
+  g.fillText('طراحی‌شده با استودیوی هوشمند هلدینگ سامان', W / 2, 1300);
   cv.toBlob(b => {
     if (!b) { toast('ساخت عکس ناموفق بود'); return; }
     const file = new File([b], 'کارت-پیشنهاد-' + sp.title + '.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'کاشی‌چین — ' + p.name }).catch(() => {});
+      navigator.share({ files: [file], title: 'هلدینگ سامان — ' + p.name }).catch(() => {});
       return;
     }
     const a = document.createElement('a');
@@ -896,13 +904,13 @@ function dsSavedRender() {
     let fname = '—';
     try { const t = q.floor ? tileById(q.floor) : null; if (t) fname = (t.brand ? t.brand + ' · ' : '') + (t.name || 'بی‌نام'); } catch (e) {}
     return `
-    <div class="ds-saved-row" data-s="${r.id}">
+    <div class="ds-saved-row" data-s="${dsEsc(r.id)}">
       <div class="ds-saved-meta">
-        <b>${q.name || 'طرح'} ${q.match ? '· ' + fa(q.match) + '٪' : ''}</b>
-        <i>${fname} — ${r.spaceTitle || ''}${r.ts ? ' · ' + dsSavedDate(r.ts) : ''}</i>
+        <b>${dsEsc(q.name || 'طرح')} ${q.match ? '· ' + fa(q.match) + '٪' : ''}</b>
+        <i>${dsEsc(fname)} — ${dsEsc(r.spaceTitle || '')}${r.ts ? ' · ' + dsEsc(dsSavedDate(r.ts)) : ''}</i>
       </div>
-      <button type="button" class="btn primary ds-open" data-s="${r.id}">بازکردن</button>
-      <button type="button" class="btn ghost ds-del" data-s="${r.id}" aria-label="حذف">🗑</button>
+      <button type="button" class="btn primary ds-open" data-s="${dsEsc(r.id)}">بازکردن</button>
+      <button type="button" class="btn ghost ds-del" data-s="${dsEsc(r.id)}" aria-label="حذف">🗑</button>
     </div>`;
   }).join('');
   host.querySelectorAll('.ds-open').forEach(b => b.onclick = () => dsOpenSaved(b.dataset.s));
@@ -914,8 +922,8 @@ function dsRenderRooms() {
   if (!rooms) return;
   rooms.innerHTML = LIVE_SPACES.map((sp, i) => `
       <button type="button" class="ds-room${i === DS.spIdx ? ' active' : ''}" data-r="${i}">
-        <img loading="lazy" src="${sp.img}" alt="${sp.title}">
-        <span class="ds-room-meta"><b>${sp.title}${sp.custom ? ' 🏠' : ''}</b><i>${fa(sp.dims.W)}×${fa(sp.dims.L)}${sp.wall ? ' · کف+دیوار' : ' · فقط کف'}</i></span>
+        <img loading="lazy" src="${dsEsc(sp.img)}" alt="${dsEsc(sp.title)}">
+        <span class="ds-room-meta"><b>${dsEsc(sp.title)}${sp.custom ? ' 🏠' : ''}</b><i>${fa(sp.dims.W)}×${fa(sp.dims.L)}${sp.wall ? ' · کف+دیوار' : ' · فقط کف'}</i></span>
       </button>`).join('');
   rooms.querySelectorAll('.ds-room').forEach(b => b.onclick = () => {
     DS.spIdx = +b.dataset.r;

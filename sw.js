@@ -1,21 +1,31 @@
-/* ===== کاشی‌چین v2.2 — کش آفلاین ===== */
-const CACHE = 'kashichin-v2.10';
+/* ===== هلدینگ سامان v2.12 — کش آفلاین ===== */
+const CACHE = 'saman-v2.12-r2';
 const ASSETS = [
   './',
   './index.html',
   './app.js',
   './liveSpace.js',
-    './designer.js',
+  './designer.js',
   './plan.js',
+  './assist.js',
   './three.min.js',
+  './vendor/GLTFLoader.js',
+  './vendor/RGBELoader.js',
   './styles.css',
   './manifest.json',
   './tiles/catalog.json',
   './fonts/Vazirmatn-Regular.ttf',
   './fonts/Vazirmatn-Medium.ttf',
   './fonts/Vazirmatn-Bold.ttf',
+  './assets/saman-logo.png',
   './icon-192.png',
   './icon-512.png',
+  './maskable-512.png',
+  './assets/models/architecture.glb',
+  './assets/models/furniture_living_room.glb',
+  './assets/pbr/marble_nor_gl.jpg',
+  './assets/pbr/plastered_wall_nor_gl.jpg',
+  './assets/pbr/studio_small_08_1k.hdr',
   './tiles/img/ali/g01.jpg',
   './tiles/img/ali/g03.jpg',
   './tiles/img/ali/g04.jpg',
@@ -53,8 +63,17 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  // کاتالوگ: اول شبکه (تا نسخهٔ جدید برسد)، بعد کش
-  if (new URL(e.request.url).pathname.endsWith('/tiles/catalog.json')) {
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  const p = url.pathname;
+  if (p.startsWith('/api/')) return;
+  // صفحهٔ اصلی، اسکریپت‌های اصلی و کاتالوگ: اول شبکه (برای جلوگیری از قفل شدن روی نسخهٔ قدیمی)، در حالت آفلاین کش
+  const netFirst = e.request.mode === 'navigate' ||
+    p.endsWith('/tiles/catalog.json') ||
+    p.endsWith('/index.html') || p.endsWith('/') ||
+    p.endsWith('/app.js') || p.endsWith('/liveSpace.js') ||
+    p.endsWith('/designer.js') || p.endsWith('/plan.js') || p.endsWith('/styles.css');
+  if (netFirst) {
     e.respondWith(
       fetch(e.request).then(res => {
         if (res && res.ok) {

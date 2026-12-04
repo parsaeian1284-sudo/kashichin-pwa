@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f2ed">
+<meta name="theme-color" content="#0d0d10">
 <script>
 (function(){try{var d=localStorage.getItem('kcDark');
-if(d===null)d=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'1':'0';
+if(d===null)d='1';
 if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 </script>
-<meta name="description" content="کاشی‌چین — استودیوی حرفه‌ای چیدمان و پیش‌نمایش کاشی با نمای سه‌بعدی زنده">
-<title>کاشی‌چین — استودیوی حرفه‌ای چیدمان کاشی</title>
+<meta name="description" content="هلدینگ سامان — استودیوی لوکس طراحی، چیدمان و پیش‌نمایش سه‌بعدی کاشی و سرامیک">
+<title>هلدینگ سامان — استودیوی طراحی کاشی و سرامیک</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -21,16 +21,11 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 <header class="appbar">
   <div class="brand">
     <span class="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="24" height="24">
-        <rect x="2.6" y="2.6" width="8.6" height="8.6" rx="2" fill="#211d18"/>
-        <rect x="12.8" y="2.6" width="8.6" height="8.6" rx="2" fill="#c05f2e"/>
-        <rect x="2.6" y="12.8" width="8.6" height="8.6" rx="2" fill="#c05f2e" opacity=".55"/>
-        <rect x="12.8" y="12.8" width="8.6" height="8.6" rx="2" fill="#211d18"/>
-      </svg>
+      <img src="assets/saman-logo.png" alt="" width="32" height="32">
     </span>
     <div class="brand-txt">
-      <h1>کاشی‌چین</h1>
-      <p>استودیوی حرفه‌ای چیدمان کاشی</p>
+      <h1>هلدینگ سامان</h1>
+      <p>استودیوی لوکس طراحی و چیدمان کاشی</p>
     </div>
   </div>
   <div class="appbar-actions" style="display:flex;gap:8px;align-items:center">
@@ -109,8 +104,11 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     <div class="panel compact">
       <div class="panel-title">تنظیمات فضا</div>
       <div class="field" id="wallHField" hidden>
-        <label>بلندی دیوار (سانتی‌متر)</label>
-        <input type="number" id="rmWallH" value="240" min="100" max="400" inputmode="numeric">
+        <div class="field-row">
+          <div class="field"><label>بلندی دیوار (سانتی‌متر)</label><input type="number" id="rmWallH" value="240" min="100" max="400" inputmode="numeric"></div>
+          <div class="field" id="wallSplitHBox" hidden><label>ارتفاع بخش پایین (سم)</label><input type="number" id="rmWallSplitH" value="120" min="30" max="350" inputmode="numeric"></div>
+        </div>
+        <label class="check" style="margin-top:6px"><input type="checkbox" id="rmWallSplit"> دیوار دو رنگ (پایین + بالا با خط قرنیز)</label>
       </div>
       <div class="field-row">
         <div class="field"><label>عرض (سانتی‌متر)</label><input type="number" id="rmW" value="350" min="50" max="3000" inputmode="numeric"></div>
@@ -123,8 +121,12 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
           <select id="rmOffset">
             <option value="0">راسته (ستونی)</option>
             <option value="33">یک‌سوم</option>
+            <option value="369">سه‌مرحله‌ای (۳۶۹)</option>
             <option value="50" selected>نیم (آجری)</option>
             <option value="25">یک‌چهارم</option>
+            <option value="rand">تصادفی (پارکت/چوب)</option>
+            <option value="herr">جناغی (هفت‌وهشت)</option>
+            <option value="book">بوک‌مچ (آینه‌ای)</option>
             <option value="rot">لوزی/چرخیده ۹۰°</option>
           </select>
         </div>
@@ -135,9 +137,29 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </div>
       <div class="field-row">
         <div class="field"><label>صیقل کف: <b id="rmPolishVal">۶۵</b>٪</label><input type="range" id="rmPolish" min="0" max="100" step="5" value="65"></div>
-        <div class="field"><label>پنجره و نور</label><span class="sec-sub" style="font-size:11px">دیوار پشت خودکار پنجره می‌گیرد (اتاق عریض)</span></div>
+        <div class="field"><label>پنجره و نور</label><span class="sec-sub" style="font-size:11px">در نمای سه‌بعدی، دیوار پشتِ اتاق عریضِ دیواردار خودکار پنجره می‌گیرد</span></div>
       </div>
-      <label class="check"><input type="checkbox" id="rmGrid" checked> خطوط راهنمای متر</label>
+      <div class="check-row">
+        <label class="check"><input type="checkbox" id="rmGrid" checked> خطوط راهنمای متر</label>
+        <label class="check"><input type="checkbox" id="rmCutMap"> نمایش برش‌ها و تکهٔ باریک</label>
+      </div>
+      <div class="field" id="opBox" style="margin-top:12px">
+        <label>کسر بازشو — در و پنجره از محاسبه و نقشه</label>
+        <div class="btn-row" style="margin:6px 0">
+          <button type="button" id="opAddDoor" class="btn ghost" style="flex:1;padding:9px">+ در</button>
+          <button type="button" id="opAddWin" class="btn ghost" style="flex:1;padding:9px">+ پنجره</button>
+          <button type="button" id="opCenter" class="btn ghost" style="flex:1;padding:9px" title="تراز قرینه از مرکز اتاق">⌖ قرینه</button>
+          <button type="button" id="opSmart" class="btn primary" style="flex:1;padding:9px">✨ شروع بهینه</button>
+        </div>
+        <div id="opChips" class="type-chips"></div>
+        <div id="opEdit" class="field-row" style="display:none;margin-top:8px">
+          <div class="field"><label>از چپ</label><input type="number" id="opX" min="0" inputmode="numeric"></div>
+          <div class="field"><label>از پایین</label><input type="number" id="opY" min="0" inputmode="numeric"></div>
+          <div class="field"><label>عرض</label><input type="number" id="opW" min="20" inputmode="numeric"></div>
+          <div class="field"><label>ضخامت</label><input type="number" id="opH" min="5" inputmode="numeric"></div>
+        </div>
+        <button type="button" id="opDel" class="btn ghost" style="display:none;margin-top:8px;padding:8px">🗑 حذف بازشوی انتخابی</button>
+      </div>
     </div>
 
     <div class="stats" id="rmStats"></div>
@@ -156,6 +178,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
         ارسال برای مشتری
       </button>
       <button id="rmCopy" class="btn ghost">کپی متن</button>
+      <button id="rmAssistBtn" class="btn ghost" type="button">✨ دستیار پیشنهاد</button>
     </div>
   </section>
 
@@ -193,8 +216,12 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
           <select id="pvOffset">
             <option value="0">راسته</option>
             <option value="33">یک‌سوم</option>
+            <option value="369">سه‌مرحله‌ای (۳۶۹)</option>
             <option value="50" selected>نیم‌برش (آجری)</option>
             <option value="25">یک‌چهارم</option>
+            <option value="rand">تصادفی</option>
+            <option value="herr">جناغی</option>
+            <option value="book">بوک‌مچ (آینه‌ای)</option>
           </select>
         </div>
       </div>
@@ -242,7 +269,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     <div id="spGrid" class="sp-grid"></div>
 
     <div class="tpl-head" style="margin-top:6px"><h3>فضاهای زنده — کاشی را عوض کن</h3><span>روی عکس واقعی، کاشی کف و دیوار را جایگزین کن</span></div>
-    <p class="hint">عکس فضای واقعی سر جایش می‌ماند و کاشی انتخابی با پرسپکتیو درست روی کف و دیوار گذاشته می‌شود. بنر «رندر نمونه» روی عکس‌های غیراز-اجمای خودمان درج می‌شود.</p>
+    <p class="hint">عکس فضای واقعی سر جایش می‌ماند و کاشی انتخابی با پرسپکتیو درست روی کف و دیوار گذاشته می‌شود.</p>
     <div id="lsRow" class="sp-grid"></div>
     <span class="sec-sub" id="lsCount" style="display:block;text-align:center;margin:-6px 0 14px"></span>
   </section>
@@ -251,9 +278,9 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
   <section id="tab-designer" class="tab">
     <div class="sec-head">
       <h2>اتاق فکر طراحی</h2>
-      <span class="sec-sub">طراح هوشمند کاشی‌چین — پالت فضا را می‌خواند، کاشی‌ها را می‌سنجد، پیشنهاد می‌نویسد</span>
+      <span class="sec-sub">طراح هوشمند هلدینگ سامان — پالت فضا را می‌خواند، کاشی‌ها را می‌سنجد، پیشنهاد می‌نویسد</span>
     </div>
-    <p class="hint">عکس فضا تحلیلی می‌شود: رنگ‌های غالب استخراج، ۳۰۷ کاشی کاتالوگ با سلیقه و قواعد طراحی نمره می‌گیرند و سه پیشنهاد کامل با دلیل و برآورد کارتن ساخته می‌شود. همه‌چیز روی دستگاه خودتان انجام می‌شود.</p>
+    <p class="hint">عکس فضا تحلیل می‌شود: رنگ‌های غالب استخراج، همهٔ کاشی‌های کاتالوگ با سلیقه و قواعد طراحی نمره می‌گیرند و سه پیشنهاد کامل با دلیل و برآورد کارتن ساخته می‌شود. همه‌چیز روی دستگاه خودتان انجام می‌شود.</p>
 
     <div class="tpl-head"><h3>۱ — فضا را انتخاب کن</h3><span>شش فضای واقعی ALI</span></div>
     <div id="dsRooms" class="ds-rooms"></div>
@@ -297,7 +324,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 </main>
 
 <!-- ============ مودال: فضای زنده ============ -->
-<div id="liveModal" class="modal">
+<div id="liveModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="lsTitle">
   <div class="modal-sheet ls-sheet">
     <div class="modal-head">
       <h3 id="lsTitle">فضای زنده</h3>
@@ -318,12 +345,19 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
           <select id="lsOff">
             <option value="0">راسته (ستونی)</option>
             <option value="33">یک‌سوم</option>
+            <option value="369">سه‌مرحله‌ای (۳۶۹)</option>
             <option value="50" selected>نیم (آجری)</option>
             <option value="25">یک‌چهارم</option>
+            <option value="rand">تصادفی</option>
+            <option value="herr">جناغی</option>
+            <option value="book">بوک‌مچ (آینه‌ای)</option>
           </select>
         </div>
       </div>
-      <label class="check" style="margin-top:10px"><input type="checkbox" id="lsReal" checked> رندر واقع‌گرایانه — نور و براقیتِ فضا روی کاشی</label>
+      <div class="check-row" style="margin-top:10px">
+        <label class="check"><input type="checkbox" id="lsReal" checked> رندر واقع‌گرایانه — نور و براقیتِ فضا روی کاشی</label>
+        <label class="check"><input type="checkbox" id="lsCompare"> مقایسهٔ قبل / بعد (اسلایدر روی عکس)</label>
+      </div>
       <div id="lsStats" class="ls-stats" style="display:none"></div>
       <div class="btn-row" style="margin-top:12px">
         <button id="lsPrev" class="btn ghost">قبلی</button>
@@ -336,8 +370,8 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 </div>
 
 <!-- ============ لایت‌باکس فضاها ============ -->
-<div id="spaceLb" class="sp-lb">
-  <button id="spClose" class="sp-lb-x" type="button" aria-label="بستن" onclick="closeSpace()">
+<div id="spaceLb" class="sp-lb" role="dialog" aria-modal="true" aria-labelledby="spTitle">
+  <button id="spClose" class="sp-lb-x" type="button" aria-label="بستن">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
   </button>
   <button id="spPrev" class="sp-lb-nav sp-lb-prev" type="button" aria-label="قبلی">
@@ -353,7 +387,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 </div>
 
 <!-- ============ مودال: کاشی جدید/ویرایش ============ -->
-<div id="tileModal" class="modal">
+<div id="tileModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="tmTitle">
   <div class="modal-sheet">
     <div class="modal-head">
       <h3 id="tmTitle">کاشی جدید</h3>
@@ -418,6 +452,10 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
         <div class="field"><label>بندکشی پیش‌فرض (میلی‌متر)</label><input type="number" id="tmGrout" value="2" min="0" max="8" step="0.5" inputmode="decimal"></div>
         <div class="field"><label>رنگ بند پیش‌فرض</label><input type="color" id="tmGroutColor" value="#d8d2c4"></div>
       </div>
+      <div class="field">
+        <label>قیمت هر متر مربع (تومان — اختیاری)</label>
+        <input type="number" id="tmPrice" placeholder="مثلاً ۴۵۰۰۰۰" min="0" step="1000" inputmode="numeric">
+      </div>
     </div>
     <div class="modal-foot">
       <button id="tmDelete" class="btn danger" hidden>حذف کاشی</button>
@@ -427,7 +465,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 </div>
 
 <!-- ============ مودال: تنظیمات ============ -->
-<div id="aboutModal" class="modal">
+<div id="aboutModal" class="modal" role="dialog" aria-modal="true" aria-label="تنظیمات و پشتیبان">
   <div class="modal-sheet">
     <div class="modal-head">
       <h3>تنظیمات و پشتیبان</h3>
@@ -436,8 +474,16 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>کاشی‌چین v2.10</b> — استودیوی حرفه‌ای چیدمان کاشی با کاتالوگ ۳۰۰ کاشی و «اتاق فکر طراحی». حالا با الهام از Tilelook Planner Pro و EasyTile دکمهٔ <b>«نقشه اجرایی»</b> برگهٔ A4 با پلان چیدمان، ابعاد و جدول متریال به‌صورت <b>PDF</b> می‌سازد؛ و با الهام از Visualizee/Room AI موتور <b>رندر واقع‌گرایانه</b> نور و براقیتِ فضای واقعی را روی کاشی می‌نشاند (توازن سفیدی، بازتاب پنجره، سایهٔ تماس). <b>عکس اتاق خودتان</b>، <b>«طرح‌های من»</b> و <b>استعلام واتساپ</b> هم سر جای خود است. تمام داده‌ها روی دستگاه شما می‌ماند.</p>
+      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.12</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با کاتالوگ کامل و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای.</p>
       <div class="field" style="margin-top:12px">
+        <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
+        <input type="text" id="abShopName" placeholder="مثلاً هلدینگ سامان — شعبه مرکزی" maxlength="50">
+      </div>
+      <div class="field">
+        <label>نام مشتری یا پروژه (اختیاری در نقشه PDF)</label>
+        <input type="text" id="abClientName" placeholder="مثلاً واحد ۳ — آقای رضایی" maxlength="50">
+      </div>
+      <div class="field">
         <label>شماره واتساپ انبار (برای دکمهٔ «استعلام واتساپ») — اختیاری</label>
         <input type="tel" id="abWa" dir="ltr" placeholder="+989121234567" autocomplete="off">
       </div>
@@ -459,7 +505,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 </div>
 
 <!-- ============ مودال: انتخاب کاشی برای کف/دیوار ============ -->
-<div id="pickModal" class="modal">
+<div id="pickModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
   <div class="modal-sheet">
     <div class="modal-head">
       <h3 id="pickTitle">انتخاب کاشی</h3>
@@ -477,6 +523,41 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
   </div>
 </div>
 
+<!-- دکمهٔ شناور دستیار یکپارچه -->
+<button type="button" id="btnAssist" class="assist-fab" aria-label="دستیار طراحی و چیدمان" title="دستیار طراحی (آفلاین و آنلاین)">
+  <span>✨</span>
+  <span>دستیار</span>
+</button>
+
+<!-- ============ مودال: دستیار یکپارچه ============ -->
+<div id="assistModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="assistTitle">
+  <div class="modal-sheet assist-sheet">
+    <div class="modal-head">
+      <div class="assist-head-title">
+        <h3 id="assistTitle">دستیار طراحی و چیدمان</h3>
+        <span id="assistModeBadge" class="assist-badge">آفلاین هوشمند</span>
+      </div>
+      <button class="icon-btn dark" id="assistClose" aria-label="بستن">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body assist-body">
+      <div class="assist-prompts" id="assistPrompts">
+        <button type="button" class="chip" data-q="فضای کم‌نور و روشن با بندکشی هم‌رنگ">فضای کم‌نور و روشن</button>
+        <button type="button" class="chip" data-q="کمترین پرت و بدون تکه باریک">کمترین پرت و بدون برش باریک</button>
+        <button type="button" class="chip" data-q="ست کف و دیوار دوتکه با قرنیز">ست دیوار دوتکه</button>
+        <button type="button" class="chip" data-q="چیدمان لوکس مرمر بوک‌مچ">مرمر بوک‌مچ</button>
+        <button type="button" class="chip" data-q="طرح چوب گرم با چیدمان حصیری">چوب حصیری</button>
+      </div>
+      <div id="assistFeed" class="assist-feed"></div>
+    </div>
+    <div class="modal-foot assist-foot">
+      <input type="text" id="assistInput" placeholder="مثلاً: حمام کم‌نور، متراژ کم، بدون تکه باریک..." autocomplete="off">
+      <button type="button" id="assistSend" class="btn primary">پیشنهاد</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
 
 <script src="three.min.js"></script>
@@ -486,5 +567,6 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 <script src="liveSpace.js"></script>
 <script src="plan.js"></script>
 <script src="designer.js"></script>
+<script src="assist.js"></script>
 </body>
 </html>
