@@ -400,11 +400,11 @@ function tileByIdSafe(id) {
 }
 
 /* --- رابط کاربری --- */
-function lsOpen(idx) {
+function lsOpen(idx, pf, pw) {
   LS.open = true; LS.idx = idx;
   const sp = LIVE_SPACES[idx];
-  LS.floorId = db.selRoom || (db.tiles[0] && db.tiles[0].id);
-  LS.wallId = null;
+  LS.floorId = pf || db.selRoom || (db.tiles[0] && db.tiles[0].id);
+  LS.wallId = pw || null;
   const m = document.getElementById('liveModal');
   if (!m) return;
   document.getElementById('lsTitle').textContent = sp.title;

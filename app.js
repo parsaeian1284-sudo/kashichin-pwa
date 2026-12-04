@@ -66,17 +66,29 @@ async function mergeCatalog() {
     const cat = await res.json();
     if (!cat || !Array.isArray(cat.tiles)) return 0;
     db.catalogRemoved = db.catalogRemoved || [];
-    const have = new Set((db.tiles || []).map(t => t.id));
-    let added = 0;
+    const have = new Map((db.tiles || []).map(t => [t.id, t]));
+    let added = 0, synced = 0;
     cat.tiles.forEach(ct => {
-      if (!ct || !ct.id || have.has(ct.id) || db.catalogRemoved.includes(ct.id)) return;
+      if (!ct || !ct.id || db.catalogRemoved.includes(ct.id)) return;
+      const ex = have.get(ct.id);
+      if (ex) {
+        // همگام‌سازی فیلدهای کاتالوگ (اصلاح ابعاد/کارتن در نسخه‌های قدیمی) — کاشی‌های کاتالوگ دستی ویرایش نمی‌شوند
+        let ch = false;
+        ['w', 'h', 'perBox', 'boxM2', 'grout', 'groutColor', 'name', 'brand'].forEach(k => {
+          if (ct[k] !== undefined && ex[k] !== ct[k]) { ex[k] = ct[k]; ch = true; }
+        });
+        if (ct.img && !ex.img) { ex.img = ct.img; ch = true; }
+        if (ch) synced++;
+        return;
+      }
       const t = Object.assign({ grout: 2, groutColor: '#d8d2c4' }, ct);
       if (!t.img) delete t.img;
       db.tiles.push(t);
       added++;
     });
     if (cat.version && db.catalogVersion !== cat.version) db.catalogVersion = cat.version;
-    if (added) saveDb();
+    if (added || synced) saveDb();
+    if (synced) toast(fa(synced) + ' کاشی کاتالوگ همگام‌سازی شد (ابعاد/کارتن اصلاح‌شده)');
     return added;
   } catch (e) { return 0; }
 }

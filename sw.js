@@ -1,10 +1,11 @@
 /* ===== کاشی‌چین v2.2 — کش آفلاین ===== */
-const CACHE = 'kashichin-v2.7';
+const CACHE = 'kashichin-v2.8';
 const ASSETS = [
   './',
   './index.html',
   './app.js',
   './liveSpace.js',
+    './designer.js',
   './three.min.js',
   './styles.css',
   './manifest.json',
