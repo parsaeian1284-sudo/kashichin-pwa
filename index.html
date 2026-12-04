@@ -147,6 +147,10 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M7 10l5 5 5-5M12 15V3"/></svg>
         عکس چیدمان
       </button>
+      <button id="rmPlan" class="btn ghost">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18M3 8v12h18V8M3 8l4-4h10l4 4M8 8v4M12 8v6M16 8v4"/></svg>
+        نقشه اجرایی
+      </button>
       <button id="rmWa" class="btn gold">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.7 14.2c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.8-.6-3.1-1.3-5.1-4.4-5.3-4.6-.2-.2-1.3-1.7-1.3-3.2s.8-2.3 1.1-2.6c.3-.3.6-.4.8-.4h.6c.2 0 .5-.1.7.5.2.6.8 2 .9 2.1.1.1.1.3 0 .5-.1.2-.2.3-.3.5-.2.2-.4.4-.5.5-.2.2-.3.4-.1.7.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1.2-.2.8-.9 1-1.2.2-.3.4-.2.7-.1.3.1 1.7.8 2 1 .3.2.5.2.6.4.1.1.1.7-.1 1.3z"/></svg>
         ارسال برای مشتری
@@ -319,6 +323,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
           </select>
         </div>
       </div>
+      <label class="check" style="margin-top:10px"><input type="checkbox" id="lsReal" checked> رندر واقع‌گرایانه — نور و براقیتِ فضا روی کاشی</label>
       <div id="lsStats" class="ls-stats" style="display:none"></div>
       <div class="btn-row" style="margin-top:12px">
         <button id="lsPrev" class="btn ghost">قبلی</button>
@@ -431,7 +436,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>کاشی‌چین v2.9</b> — استودیوی حرفه‌ای چیدمان کاشی با کاتالوگ ۳۰۰ کاشی (گهرفام، حافظ، ستاره میبد، امین، ALI) و «اتاق فکر طراحی»: هوش درون‌برنامه‌ای که پالت رنگی عکس فضا را می‌خواند و سه پیشنهاد کامل با آمار کارتن می‌سازد. حالا با الهام از Marazzi Stylizer می‌توانید <b>عکس اتاق خودتان</b> را بگذارید و کاشی را با پرسپکتیو روی کف واقعی خودتان ببینید؛ پیشنهادها را در <b>«طرح‌های من»</b> ذخیره کنید و با <b>استعلام واتساپ</b> مستقیم به انبار بفرستید. تمام داده‌ها روی خود دستگاه نگه داشته می‌شود.</p>
+      <p class="about-txt"><b>کاشی‌چین v2.10</b> — استودیوی حرفه‌ای چیدمان کاشی با کاتالوگ ۳۰۰ کاشی و «اتاق فکر طراحی». حالا با الهام از Tilelook Planner Pro و EasyTile دکمهٔ <b>«نقشه اجرایی»</b> برگهٔ A4 با پلان چیدمان، ابعاد و جدول متریال به‌صورت <b>PDF</b> می‌سازد؛ و با الهام از Visualizee/Room AI موتور <b>رندر واقع‌گرایانه</b> نور و براقیتِ فضای واقعی را روی کاشی می‌نشاند (توازن سفیدی، بازتاب پنجره، سایهٔ تماس). <b>عکس اتاق خودتان</b>، <b>«طرح‌های من»</b> و <b>استعلام واتساپ</b> هم سر جای خود است. تمام داده‌ها روی دستگاه شما می‌ماند.</p>
       <div class="field" style="margin-top:12px">
         <label>شماره واتساپ انبار (برای دکمهٔ «استعلام واتساپ») — اختیاری</label>
         <input type="tel" id="abWa" dir="ltr" placeholder="+989121234567" autocomplete="off">
@@ -479,6 +484,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 <script src="vendor/RGBELoader.js"></script>
 <script src="app.js"></script>
 <script src="liveSpace.js"></script>
+<script src="plan.js"></script>
 <script src="designer.js"></script>
 </body>
 </html>

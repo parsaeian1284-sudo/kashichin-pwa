@@ -111,7 +111,35 @@ function lsRenderSoon() {
   _lsRaf = requestAnimationFrame(() => { _lsRaf = 0; lsRender(); });
 }
 
-const LS = { open: false, idx: 0, floorId: null, wallId: null, grout: 2, off: 50, ready: false };
+const LS = { open: false, idx: 0, floorId: null, wallId: null, grout: 2, off: 50, ready: false, real: true };
+
+/* --- v2.10 رندر واقع‌گرایانه: نقشهٔ براقیت (پنجره/نور) از خود عکس --- */
+const _specCache = new Map();
+function lsSpecFromData(ps) {
+  const c = document.createElement('canvas');
+  c.width = ps.w; c.height = ps.h;
+  const g = c.getContext('2d');
+  const im = g.createImageData(ps.w, ps.h);
+  for (let i = 0; i < ps.d.length; i += 4) {
+    const l = (ps.d[i] * 0.2126 + ps.d[i + 1] * 0.7152 + ps.d[i + 2] * 0.0722) / 255;
+    const v = l > 0.70 ? 255 : 0;
+    im.data[i] = v; im.data[i + 1] = v; im.data[i + 2] = v; im.data[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  const c2 = document.createElement('canvas');
+  c2.width = ps.w; c2.height = ps.h;
+  const g2 = c2.getContext('2d');
+  try { g2.filter = 'blur(6px)'; } catch (e) {}
+  g2.drawImage(c, 0, 0);
+  try { return g2.getImageData(0, 0, ps.w, ps.h).data; } catch (e) { return null; }
+}
+function lsSpecGet(key, ps) {
+  if (!ps) return null;
+  if (_specCache.has(key)) return _specCache.get(key);
+  const d = lsSpecFromData(ps);
+  _specCache.set(key, d);
+  return d;
+}
 
 /* --- هموگرافی از ۴ نقطه (DLT + حذف گاوسی) --- */
 function lsSolveH(dst, src) {
@@ -187,7 +215,7 @@ function lsPoly(ctx, q) {
   q.forEach(([u, v], i) => { i ? ctx.lineTo(u, v) : ctx.moveTo(u, v); });
   ctx.closePath();
 }
-function lsWarp(ctx, photoRect, quad, pat, patCv, mask, lum, photoS) {
+function lsWarp(ctx, photoRect, quad, pat, patCv, mask, lum, photoS, specD) {
   // quad در مختصات ۰..۱ عکس → مختصات بوم
   const q = quad.map(([u, v]) => [photoRect.x + u * photoRect.w, photoRect.y + v * photoRect.h]);
   const xs = q.map(p => p[0]), ys = q.map(p => p[1]);
@@ -228,7 +256,7 @@ function lsWarp(ctx, photoRect, quad, pat, patCv, mask, lum, photoS) {
   // آلبومِ تیرهٔ کف/دیوار قدیم کاشی نو را تیره نمی‌کند؛ فقط سایه‌ها،
   // گرادیان نور و انعکاس‌ها (به‌صورت روشنایی) روی کاشی می‌نشینند.
   const a1 = lum < 0.34 ? 0.20 : 0.42;
-  let lumSum = 0, lumCnt = 0;
+  let lumSum = 0, lumCnt = 0, cR = 0, cG = 0, cB = 0;
   for (let yy = y0; yy < y1; yy += 6) {
     for (let xx = x0; xx < x1; xx += 6) {
       if (cover(xx + 3, yy + 3) <= 0) continue;
@@ -239,11 +267,19 @@ function lsWarp(ctx, photoRect, quad, pat, patCv, mask, lum, photoS) {
         const qy = Math.min(photoS.h - 1, (v * photoS.h) | 0);
         const qp = (qy * photoS.w + qx) * 4;
         lumSum += photoS.d[qp] * 0.2126 + photoS.d[qp + 1] * 0.7152 + photoS.d[qp + 2] * 0.0722;
+        cR += photoS.d[qp]; cG += photoS.d[qp + 1]; cB += photoS.d[qp + 2];
         lumCnt++;
       }
     }
   }
   const avgL = lumCnt ? lumSum / lumCnt / 255 : 0.55;
+  /* v2.10: توازن سفیدی نورِ اتاق — نسبت میانگین کانال‌ها به روشنایی‌شان (حددار) */
+  let wbR = 1, wbG = 1, wbB = 1;
+  if (LS.real && lumCnt) {
+    const mL = (cR + cG + cB) / 3 / lumCnt;
+    const k = c => { const v = (c / lumCnt) / (mL || 1); return v < 0.88 ? 0.88 : v > 1.12 ? 1.12 : v; };
+    wbR = k(cR); wbG = k(cG); wbB = k(cB);
+  }
   const pwid = photoS ? photoS.w : 0, phid = photoS ? photoS.h : 0, pdd = photoS ? photoS.d : null;
   for (let y = 0; y < Hh; y++) {
     const cy = y0 + y;
@@ -269,6 +305,24 @@ function lsWarp(ctx, photoRect, quad, pat, patCv, mask, lum, photoS) {
         let f = 1 + a1 * (dev > 0 ? dev * (photoS.posK || 0.5) : dev);
         if (f < 0.30) f = 0.30; else if (f > 1.30) f = 1.30;
         r *= f; g *= f; b *= f;
+        if (LS.real) {
+          // ۱) هم‌رنگ‌شدن کاشی با دمای نورِ اتاق
+          r *= wbR; g *= wbG; b *= wbB;
+          // ۲) بازتاب براقیتِ پنجره/منبع نور (screen blend)
+          if (specD) {
+            const sx2 = Math.min(pwid - 1, Math.max(0, (u * pwid) | 0));
+            const sy2 = Math.min(phid - 1, Math.max(0, (v * phid) | 0));
+            const sv = specD[(sy2 * pwid + sx2) * 4] / 255;
+            if (sv > 0.02) {
+              const add = sv * 0.45 * cv0;
+              r = 255 - (255 - r) * (1 - add);
+              g = 255 - (255 - g) * (1 - add);
+              b = 255 - (255 - b) * (1 - add);
+            }
+          }
+          // ۳) سایهٔ تماس در لبهٔ پَرِ ماسک (وصل دیوار/مبلمان به کف)
+          if (cv0 < 0.999) { const ao = 1 - (1 - cv0) * 0.22; r *= ao; g *= ao; b *= ao; }
+        }
       }
       od[o] = r; od[o + 1] = g; od[o + 2] = b;
       od[o + 3] = cv0 >= 0.999 ? 248 : Math.round(248 * cv0);
@@ -330,6 +384,7 @@ function lsRender() {
   // کف: blur ملایم (سایه تیز + براقیت پنجره) | دیوار: blur شدید (الگوی سنگ نشت نکند)
   const photoSf = lsPhotoSample(img, 4, 0.85);
   const photoSw = lsPhotoSample(img, 10, 0.40);
+  const specF = LS.real ? lsSpecGet(sp.img, photoSf) : null;
   const grout = LS.grout;
   // کف
   if (sp.floor) {
@@ -337,7 +392,7 @@ function lsRender() {
     if (t) {
       const pat = lsPattern(t, sp.dims.W, sp.dims.L, grout, LS.off, tileImageSafe(t), 1400);
       const lum = tileLum(t);
-      lsQuads(sp.floor).forEach(q => lsWarp(ctx, rect, q, pat.scale, pat.cv, mF, lum, photoSf));
+      lsQuads(sp.floor).forEach(q => lsWarp(ctx, rect, q, pat.scale, pat.cv, mF, lum, photoSf, specF));
     }
   }
   // دیوار
@@ -405,6 +460,8 @@ function lsOpen(idx, pf, pw) {
   const sp = LIVE_SPACES[idx];
   LS.floorId = pf || db.selRoom || (db.tiles[0] && db.tiles[0].id);
   LS.wallId = pw || null;
+  try { const rv = localStorage.getItem('kc30real_v1'); LS.real = rv === null ? true : rv === '1'; } catch (e) {}
+  const rl0 = document.getElementById('lsReal'); if (rl0) rl0.checked = LS.real;
   const m = document.getElementById('liveModal');
   if (!m) return;
   document.getElementById('lsTitle').textContent = sp.title;
@@ -455,6 +512,12 @@ function lsBind() {
   };
   const o = document.getElementById('lsOff');
   if (o) o.onchange = () => { LS.off = o.value; lsRender(); };
+  const rl = document.getElementById('lsReal');
+  if (rl) rl.onchange = () => {
+    LS.real = rl.checked;
+    try { localStorage.setItem('kc30real_v1', rl.checked ? '1' : '0'); } catch (e) {}
+    lsRender();
+  };
   const ex = document.getElementById('lsExport');
   if (ex) ex.onclick = () => {
     const cv = document.getElementById('lsCanvas');

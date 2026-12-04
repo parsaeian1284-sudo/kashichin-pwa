@@ -957,6 +957,10 @@ function init() {
   $('#rmGrout').oninput = e => { $('#rmGroutVal').textContent = fa(e.target.value); scheduleRender(); };
   $('#rmWaste').oninput = e => { $('#rmWasteVal').textContent = fa(e.target.value); scheduleRender(); };
   $('#rmExport').onclick = () => exportScene('room');
+  $('#rmPlan').onclick = () => {
+    try { planExport(); }
+    catch (e) { toast('ساخت نقشه ناموفق بود: ' + (e && e.message || e)); }
+  };
   $('#rmWa').onclick = () => {
     const txt = customerText();
     if (!txt) return;
