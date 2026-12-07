@@ -57,6 +57,42 @@ const LIVE_SPACES = [
   },
 ];
 
+/* ---------- v2.16: اتاق خودِ کاربر ----------
+ * عکس کاربر و چهارگوش کف/دیوارش در localStorage می‌ماند. عمداً جدا از
+ * LIVE_SPACES نگه داشته می‌شود تا فضاهای آماده و کاربر قاطی نشوند و
+ * با هر بار رندر، فهرست ثابت دست‌نخورده بماند. */
+const ROOM_KEY = 'kc-rooms-v1';
+let USER_ROOMS = [];
+function roomsLoad() {
+  try {
+    const raw = localStorage.getItem(ROOM_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    USER_ROOMS = Array.isArray(arr) ? arr.filter(r => r && r.img && r.floor) : [];
+  } catch (e) { USER_ROOMS = []; }
+  return USER_ROOMS;
+}
+function roomsSave() {
+  try { localStorage.setItem(ROOM_KEY, JSON.stringify(USER_ROOMS)); return true; }
+  catch (e) { return false; }   // سهمیهٔ localStorage پر شده
+}
+/* فهرست کامل: آماده‌ها اول، اتاق‌های خود کاربر ته صف */
+function lsAllSpaces() {
+  return LIVE_SPACES.concat(USER_ROOMS.map((r, i) => Object.assign({}, r, {
+    id: r.id || ('user-' + i), user: true,
+  })));
+}
+function lsSpaceAt(idx) {
+  const all = lsAllSpaces();
+  return all[idx] || null;
+}
+function lsRemoveRoom(idx) {
+  const sp = lsSpaceAt(idx);
+  if (!sp || !sp.user) return false;
+  USER_ROOMS = USER_ROOMS.filter(r => (r.id || '') !== sp.id);
+  roomsSave(); lsMount(); lsRenderSoon();
+  return true;
+}
+
 /* یک یا چند چهارگوش */
 function lsQuads(q) {
   if (!q) return [];
@@ -395,7 +431,7 @@ function lsWarp(ctx, photoRect, quad, pat, patCv, mask, lum, photoS, specD) {
 function lsStats() {
   const el = document.getElementById('lsStats');
   if (!el || !LS.open) return;
-  const sp = LIVE_SPACES[LS.idx];
+  const sp = lsSpaceAt(LS.idx);
   let waste = 10;
   try { const wv = document.getElementById('rmWaste'); if (wv) waste = +wv.value || 10; } catch (e) {}
   const parts = [];
@@ -418,7 +454,7 @@ function lsRender() {
   const cv = document.getElementById('lsCanvas');
   if (!cv || !LS.open) return;
   lsStats();
-  const sp = LIVE_SPACES[LS.idx];
+  const sp = lsSpaceAt(LS.idx);
   const img = tileImageSafe(sp);
   const wrap = cv.parentElement;
   const cssW = Math.max(240, wrap.clientWidth - 4);
@@ -562,7 +598,7 @@ function tileByIdSafe(id) {
 /* --- رابط کاربری --- */
 function lsOpen(idx, pf, pw) {
   LS.open = true; LS.idx = idx;
-  const sp = LIVE_SPACES[idx];
+  const sp = lsSpaceAt(idx);
   LS.floorId = pf || db.selRoom || (db.tiles[0] && db.tiles[0].id);
   LS.wallId = pw || null;
   try { const rv = localStorage.getItem('kc30real_v1'); LS.real = rv === null ? true : rv === '1'; } catch (e) {}
@@ -600,7 +636,7 @@ function lsFillSel() {
   fillOpts(f);
   if (LS.floorId) f.value = LS.floorId;
   if (w) {
-    const sp = LIVE_SPACES[LS.idx];
+    const sp = lsSpaceAt(LS.idx);
     if (sp.wall) {
       fillOpts(w);
       w.disabled = false;
@@ -675,7 +711,7 @@ function lsBind() {
     if (!cv) return;
     cv.toBlob(b => {
       if (!b) { toast('ساخت عکس ناموفق بود'); return; }
-      const file = new File([b], 'فضای-زنده-' + (LIVE_SPACES[LS.idx].title || '') + '.png', { type: 'image/png' });
+      const file = new File([b], 'فضای-زنده-' + ((lsSpaceAt(LS.idx) || {}).title || '') + '.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         navigator.share({ files: [file], title: 'هلدینگ سامان' }).catch(() => {});
         return;
@@ -690,7 +726,7 @@ function lsBind() {
   /* استعلام واتساپ (v2.9 — مثل Tilelook: تصویرسازی → استعلام) */
   const wa = document.getElementById('lsWa');
   if (wa) wa.onclick = () => {
-    const sp = LIVE_SPACES[LS.idx];
+    const sp = lsSpaceAt(LS.idx);
     let waste = 10;
     try { const wv = document.getElementById('rmWaste'); if (wv) waste = +wv.value || 10; } catch (e) {}
     const lines = ['🏡 استعلام کاشی — هلدینگ سامان', 'فضا: ' + sp.title];
@@ -725,12 +761,13 @@ function lsBind() {
 function lsMount() {
   const host = document.getElementById('lsRow');
   if (!host) return;
-  if (host.childElementCount === LIVE_SPACES.length && host.dataset.bound === '1') return;
+  if (host.dataset.bound === '1' && host.childElementCount === lsAllSpaces().length + 1) return;
   host.textContent = '';
-  LIVE_SPACES.forEach((sp, i) => {
+  const all = lsAllSpaces();
+  all.forEach((sp, i) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'ls-card';
+    btn.className = 'ls-card' + (sp.user ? ' is-user' : '');
     btn.dataset.ls = String(i);
     const img = document.createElement('img');
     img.loading = 'lazy';
@@ -738,7 +775,7 @@ function lsMount() {
     img.alt = sp.title || '';
     const badge = document.createElement('span');
     badge.className = 'ls-badge';
-    badge.textContent = 'زنده';
+    badge.textContent = sp.user ? 'اتاق شما' : 'زنده';
     const meta = document.createElement('span');
     meta.className = 'ls-meta';
     const b = document.createElement('b');
@@ -747,16 +784,273 @@ function lsMount() {
     it.textContent = sp.wall ? 'کف + دیوار قابل تعویض' : 'کف قابل تعویض';
     meta.append(b, it);
     btn.append(img, badge, meta);
+    if (sp.user) {
+      // حذف: کلیک روی ضربدر نباید اتاق را هم باز کند
+      const del = document.createElement('span');
+      del.className = 'ls-del';
+      del.setAttribute('role', 'button');
+      del.setAttribute('aria-label', 'حذف این اتاق');
+      del.textContent = '×';
+      del.onclick = (ev) => {
+        ev.stopPropagation();
+        if (typeof window.confirm === 'function' && !window.confirm('این اتاق حذف شود؟')) return;
+        lsRemoveRoom(i);
+      };
+      btn.appendChild(del);
+    }
     btn.onclick = () => lsOpen(i);
     host.appendChild(btn);
   });
+
+  /* کارت «اتاق خودت را بساز» — همیشه ته فهرست، تا کاربر راه ورود ببیند */
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'ls-card ls-add';
+  add.innerHTML = '<span class="ls-add-ico">+</span><span class="ls-meta"><b>اتاق خودت را بساز</b><i>عکس اتاقت را بده، کف را بکش</i></span>';
+  add.onclick = () => lsOpenUploader();
+  host.appendChild(add);
+
   const c = document.getElementById('lsCount');
-  if (c) c.textContent = fa(LIVE_SPACES.length) + ' فضای قابل ویرایش';
+  if (c) {
+    const u = USER_ROOMS.length;
+    c.textContent = fa(all.length) + ' فضای قابل ویرایش' + (u ? ' (' + fa(u) + ' اتاق خودتان)' : '');
+  }
   host.dataset.bound = '1';
+}
+
+/* ---------- v2.16: ساخت اتاق از عکس کاربر ----------
+ * کاربر روی عکس کلیک می‌کند و گوشه می‌گذارد. هر بار که چهار گوشه کامل شد،
+ * یک پیش‌نمایش زنده از کاشی روی همان ناحیه کشیده می‌شود تا قبل از ذخیره
+ * ببیند درست نشسته یا نه. ذخیره: عکس فشرده + چهارگوش در localStorage. */
+const RU = { img: null, quad: [], kind: 'floor', dims: null, ready: false };
+
+function ruStatus(msg) {
+  const el = document.getElementById('ruStatus');
+  if (el) el.textContent = msg || '';
+}
+
+/* چهارگوش فعلی را روی بوم بکش + پیش‌نمایش کاشی اگر کامل بود */
+function ruDraw() {
+  const cv = document.getElementById('ruCanvas');
+  const imgEl = document.getElementById('ruPhoto');
+  if (!cv || !imgEl || !RU.ready) return;
+  const stage = cv.parentElement;
+  const cssW = Math.max(200, stage.clientWidth || 400);
+  const iw = imgEl.naturalWidth || 1, ih = imgEl.naturalHeight || 1;
+  const cssH = Math.round(cssW * ih / iw);
+  cv.style.width = cssW + 'px'; cv.style.height = cssH + 'px';
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+  const g = cv.getContext('2d');
+  g.clearRect(0, 0, cv.width, cv.height);
+
+  const quadPx = RU.quad.map(([u, v]) => [u * cv.width, v * cv.height]);
+
+  /* پیش‌نمایش: اگر چهار گوشه داریم، همان وارپِ فضای زنده را اجرا کن */
+  if (quadPx.length === 4 && typeof lsWarp === 'function') {
+    const check = kcRoomUpload.validateQuad(RU.quad);
+    if (check.ok) {
+      const t = tileByIdSafe(LS.floorId);
+      if (t) {
+        const tim = tileImageSafe(t);
+        const d = RU.dims || kcRoomUpload.guessRoomDims(check.quad, +((document.getElementById('ruWidth') || {}).value) || 350) || { W: 350, L: 350 };
+        const W = RU.kind === 'wall' ? d.W : d.W;
+        const H = RU.kind === 'wall' ? d.wallH : d.L;
+        const pat = lsPattern(t, W, H, LS.grout || 2, LS.off || 50, tim, 900);
+        const rect = { x: 0, y: 0, w: cv.width, h: cv.height };
+        // کاشی را با آلفای کامل بکش؛ ماسک لازم نیست (کاربر خودش ناحیه را کشیده)
+        lsWarp(g, rect, check.quad, pat.scale, pat.cv, null, tileLum(t), lsPhotoSample(imgEl, 4, 0.85), null);
+      }
+    }
+  }
+
+  /* چهارگوش و گوشه‌ها */
+  if (quadPx.length) {
+    g.lineWidth = Math.max(2, 2 * dpr);
+    g.strokeStyle = 'rgba(201,162,39,.95)';
+    g.setLineDash(quadPx.length === 4 ? [] : [6 * dpr, 5 * dpr]);
+    g.beginPath();
+    quadPx.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+    if (quadPx.length === 4) g.closePath();
+    g.stroke();
+    g.setLineDash([]);
+    quadPx.forEach((p, i) => {
+      g.beginPath();
+      g.arc(p[0], p[1], 7 * dpr, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(20,20,20,.75)';
+      g.fill();
+      g.lineWidth = 2 * dpr; g.strokeStyle = '#e8c76a'; g.stroke();
+      g.fillStyle = '#fff';
+      g.font = Math.round(11 * dpr) + 'px sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(String(i + 1), p[0], p[1]);
+    });
+  }
+
+  /* وضعیت و دکمهٔ ذخیره */
+  const save = document.getElementById('ruSave');
+  const dims = document.getElementById('ruDimsRow');
+  if (RU.quad.length < 4) {
+    ruStatus(RU.quad.length ? fa(RU.quad.length) + ' از ۴ گوشه — ادامه بدهید' : 'روی تصویر ضربه بزنید تا گوشه بگذارید');
+    if (save) save.disabled = true;
+    if (dims) dims.hidden = true;
+    return;
+  }
+  const chk = kcRoomUpload.validateQuad(RU.quad);
+  if (!chk.ok) {
+    ruStatus(chk.reason);
+    if (save) save.disabled = true;
+    if (dims) dims.hidden = true;
+    return;
+  }
+  RU.dims = kcRoomUpload.guessRoomDims(chk.quad, +((document.getElementById('ruWidth') || {}).value) || 350) || { W: 350, L: 350, wallH: 260 };
+  ruStatus('');
+  if (save) save.disabled = false;
+  if (dims) {
+    dims.hidden = false;
+    dims.textContent = 'اندازهٔ حدسی: ' + fa(RU.dims.W) + '×' + fa(RU.dims.L) +
+      ' سانتی‌متر · پوشش ' + fa(Math.round(chk.areaPct)) + '٪ تصویر';
+  }
+}
+
+function ruBindCanvas() {
+  const cv = document.getElementById('ruCanvas');
+  if (!cv || cv.dataset.bound === '1') return;
+  cv.dataset.bound = '1';
+  const addPoint = (ev) => {
+    const r = cv.getBoundingClientRect();
+    const x = (ev.clientX - r.left) / r.width;
+    const y = (ev.clientY - r.top) / r.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    if (RU.quad.length >= 4) RU.quad = [];    // پنجمین کلیک = شروع دوباره
+    RU.quad.push([x, y]);
+    ruDraw();
+  };
+  cv.addEventListener('click', addPoint);
+  cv.addEventListener('touchstart', (ev) => {
+    const t = ev.touches && ev.touches[0];
+    if (!t) return;
+    ev.preventDefault();
+    addPoint({ clientX: t.clientX, clientY: t.clientY });
+  }, { passive: false });
+}
+
+function lsOpenUploader() {
+  const m = document.getElementById('roomUploadModal');
+  if (!m) return;
+  RU.quad = []; RU.img = null; RU.ready = false;
+  const stage = document.getElementById('ruStage');
+  const opts = document.getElementById('ruOpts');
+  if (stage) stage.hidden = true;
+  if (opts) opts.hidden = true;
+  ruStatus('');
+  const save = document.getElementById('ruSave'); if (save) save.disabled = true;
+  m.classList.add('show');
+}
+
+function lsCloseUploader() {
+  const m = document.getElementById('roomUploadModal');
+  if (m) m.classList.remove('show');
+}
+
+function ruLoadFile(file) {
+  if (!file) return;
+  if (!/^image\//.test(file.type || '')) { ruStatus('این فایل تصویر نیست'); return; }
+  const fr = new FileReader();
+  fr.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const fit = kcRoomUpload.fitRoomSize(img.naturalWidth, img.naturalHeight, 1600);
+      const cv = document.createElement('canvas');
+      cv.width = fit.w; cv.height = fit.h;
+      cv.getContext('2d').drawImage(img, 0, 0, fit.w, fit.h);
+      /* فشرده‌سازی: سقف حجم، تا localStorage پر نشود و رندر سبک بماند */
+      let dataUrl = '';
+      let q = 0.82;
+      for (let i = 0; i < 5; i++) {
+        dataUrl = cv.toDataURL('image/jpeg', q);
+        const kb = Math.round(dataUrl.length * 0.75 / 1024);
+        if (kb <= kcRoomUpload.MAX_ROOM_KB) break;
+        q -= 0.12;
+      }
+      const photo = document.getElementById('ruPhoto');
+      photo.src = dataUrl;
+      RU.img = dataUrl;
+      photo.onload = () => {
+        RU.ready = true;
+        const stage = document.getElementById('ruStage');
+        const opts = document.getElementById('ruOpts');
+        if (stage) stage.hidden = false;
+        if (opts) opts.hidden = false;
+        ruBindCanvas();
+        ruDraw();
+      };
+    };
+    img.onerror = () => ruStatus('عکس باز نشد — فایل دیگری امتحان کنید');
+    img.src = fr.result;
+  };
+  fr.onerror = () => ruStatus('خواندن فایل ممکن نشد');
+  fr.readAsDataURL(file);
+}
+
+function ruSaveRoom() {
+  const chk = kcRoomUpload.validateQuad(RU.quad);
+  if (!chk.ok) { ruStatus(chk.reason); return; }
+  if (!RU.img) { ruStatus('اول عکس انتخاب کنید'); return; }
+  if (USER_ROOMS.length >= kcRoomUpload.MAX_ROOMS) {
+    ruStatus('حداکثر ' + fa(kcRoomUpload.MAX_ROOMS) + ' اتاق ذخیره می‌شود — یکی را حذف کنید');
+    return;
+  }
+  const nameEl = document.getElementById('ruName');
+  const widthEl = document.getElementById('ruWidth');
+  const surfEl = document.getElementById('ruSurface');
+  const kind = (surfEl && surfEl.value) || 'floor';
+  const dims = kcRoomUpload.guessRoomDims(chk.quad, +((widthEl || {}).value) || 350) || { W: 350, L: 350, wallH: 260 };
+  const title = ((nameEl && nameEl.value) || '').trim() || 'اتاق من';
+  const room = {
+    id: 'u-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    img: RU.img,
+    title,
+    room: 'custom',
+    dims,
+    floor: kind === 'floor' ? chk.quad : null,
+    wall: kind === 'wall' ? chk.quad : null,
+    maskF: null, maskW: null,
+    user: true,
+    added: Date.now(),
+  };
+  USER_ROOMS.push(room);
+  if (!roomsSave()) {
+    USER_ROOMS.pop();
+    ruStatus('حافظهٔ مرورگر پر است — چند اتاق قدیمی را حذف کنید');
+    return;
+  }
+  lsCloseUploader();
+  lsMount();
+  // بلافاصله همان اتاق را باز کن تا نتیجه را ببیند
+  const idx = lsAllSpaces().findIndex(x => x.id === room.id);
+  if (idx >= 0) lsOpen(idx);
+}
+
+function ruBind() {
+  const close = document.getElementById('ruClose');
+  if (close) close.onclick = lsCloseUploader;
+  const file = document.getElementById('ruFile');
+  if (file) file.onchange = () => { ruLoadFile(file.files && file.files[0]); file.value = ''; };
+  const reset = document.getElementById('ruReset');
+  if (reset) reset.onclick = () => { RU.quad = []; ruDraw(); };
+  const save = document.getElementById('ruSave');
+  if (save) save.onclick = ruSaveRoom;
+  const width = document.getElementById('ruWidth');
+  if (width) width.oninput = () => { if (RU.quad.length === 4) ruDraw(); };
+  const surf = document.getElementById('ruSurface');
+  if (surf) surf.onchange = () => { RU.kind = surf.value; ruDraw(); };
+  const m = document.getElementById('roomUploadModal');
+  if (m) m.addEventListener('click', (ev) => { if (ev.target === m) lsCloseUploader(); });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   const t = setInterval(() => {
-    if (document.getElementById('spGrid')) { lsMount(); lsBind(); clearInterval(t); }
+    if (document.getElementById('spGrid')) { roomsLoad(); lsMount(); lsBind(); ruBind(); clearInterval(t); }
   }, 400);
 });
