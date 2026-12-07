@@ -688,6 +688,51 @@ html.dark .ls-card img { background: #2a241d; }
   display: flex; justify-content: center; }
 .ls-cvwrap canvas { display: block; width: 100%; }
 
+/* ============ فضاهای من (v2.26) ============ */
+.spz-drop {
+  border: 2px dashed rgba(163,76,32,.35); border-radius: 16px; padding: 16px;
+  text-align: center; color: var(--ink-soft, #6b625a); font-size: 13px;
+  background: rgba(163,76,32,.05); transition: .18s; cursor: pointer;
+}
+.spz-drop.is-over { border-color: #a34c20; background: rgba(163,76,32,.14); transform: scale(1.01); }
+html.dark .spz-drop { border-color: rgba(230,160,90,.35); background: rgba(230,160,90,.07); color: #cfc7bd; }
+html.dark .spz-drop.is-over { border-color: #e6a05a; background: rgba(230,160,90,.16); }
+
+.spz-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+@media (max-width: 720px) { .spz-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 420px) { .spz-grid { grid-template-columns: 1fr; } }
+
+.spz-card {
+  background: #fff; border-radius: 16px; padding: 10px; box-shadow: var(--sh-sm);
+  border: 2px solid transparent; transition: .18s; cursor: pointer; text-align: right;
+}
+.spz-card.is-over { border-color: #a34c20; background: rgba(163,76,32,.07); }
+html.dark .spz-card { background: #17161a; }
+html.dark .spz-card.is-over { border-color: #e6a05a; }
+
+.spz-head { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.spz-ico { font-size: 18px; }
+.spz-head b { flex: 1; font-weight: 600; }
+.spz-count { font-size: 11px; opacity: .65; white-space: nowrap; }
+.spz-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 8px 0 6px; }
+.spz-thumb {
+  position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden;
+  border: 0; padding: 0; background: #e9e4db; cursor: pointer; font-size: 12px; color: #8a8178;
+}
+.spz-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.spz-del {
+  position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; line-height: 16px;
+  text-align: center; border-radius: 50%; background: rgba(0,0,0,.62); color: #fff;
+  font-size: 13px; font-weight: 700;
+}
+.spz-empty {
+  grid-column: 1 / -1; aspect-ratio: 3 / 1; display: flex; align-items: center;
+  justify-content: center; border-radius: 8px; background: rgba(120,110,100,.08);
+  font-size: 12px; color: #9a9188;
+}
+.spz-hint { font-size: 11px; opacity: .6; }
+html.dark .spz-thumb { background: #221f24; }
+
 /* ============ رندر سه‌بعدی اتاق (v2.23) ============ */
 .r3d-bar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:10px 0 4px; }
 .r3d-bar .sec-sub { margin:0; }
