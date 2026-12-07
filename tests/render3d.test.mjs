@@ -228,3 +228,32 @@ test('pool: no water is added when the pool is off', () => {
   assert.ok(!sc.faces.some(f => f.id === 'water'));
   assert.ok(sc.faces.some(f => f.id === 'floor'), 'normal floor must stay');
 });
+
+/* رگرسیون v2.29: NaN در محاسبهٔ نور، پیکسل را سیاه (صفر) می‌کرد.
+ * ریشه: aoAt وقتی dims.L نبود NaN می‌داد و clamp(NaN) هم NaN را
+ * برمی‌گرداند؛ نتیجه این بود که نماهای بلند نیمه‌سیاه می‌شدند. */
+test('shading: clamp never returns NaN', () => {
+  assert.equal(R.clamp(NaN, 0.5, 1.06), 0.5);
+  assert.equal(R.clamp(0.7, 0.5, 1.06), 0.7);
+  assert.equal(R.clamp(2, 0.5, 1.06), 1.06);
+});
+
+test('shading: aoAt copes with missing room length', () => {
+  const v = R.aoAt(0, 1, 0, { W: 2, H: 2 });
+  assert.ok(Number.isFinite(v), 'aoAt returned ' + v);
+  assert.ok(v > 0.4 && v < 1.2, 'aoAt out of range: ' + v);
+});
+
+test('shading: a big wall with no texture is not rendered black', () => {
+  /* باگ واقعی: وجه بدون بافت در ابعاد بزرگ (نمای ساختمان) سیاه می‌شد
+   * چون k مقیاس نور NaN بود. هر پیکسل باید روشن باشد. */
+  const cam = { pos: [0, 1.62, -15], yaw: 0, pitch: 0.196, fov: 0.8 };
+  const face = {
+    id: 'w', n: [0, 0, -1],
+    quad: [[-4.5, 0, 0], [4.5, 0, 0], [4.5, 10, 0], [-4.5, 10, 0]],
+    color: [230, 226, 218],
+  };
+  const img = R.renderRGBA({ dims: { W: 9, H: 10 }, cam, faces: [face], W: 120, H: 90 });
+  const mid = img.data[(45 * 120 + 60) * 4];
+  assert.ok(mid > 120, 'the middle of the wall is ' + mid + ', expected a lit surface');
+});
