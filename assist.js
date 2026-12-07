@@ -349,7 +349,10 @@ async function assistAsk(query) {
         }),
       });
       if (timer) clearTimeout(timer);
-      if (r.ok) {
+      if (r.status === 429) {
+        // محدودیت نرخ سمت سرور — بی‌صدا به موتور آفلاین برمی‌گردیم
+        toast('تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کنید');
+      } else if (r.ok) {
         const j = await r.json();
         if (j && j.ok && j.text) {
           rec.mode = 'online';

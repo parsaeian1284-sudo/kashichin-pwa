@@ -2,9 +2,9 @@
    کاشی‌چین v2.0 — استودیو
    تم روشن چینی با لهجهٔ مسی — مدرن، تمیز، حرفه‌ای
    ================================================================ */
-@font-face { font-family: 'Vazir'; src: url('fonts/Vazirmatn-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Vazir'; src: url('fonts/Vazirmatn-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'Vazir'; src: url('fonts/Vazirmatn-Bold.ttf') format('truetype'); font-weight: 700 900; font-display: swap; }
+@font-face { font-family: 'Vazir'; src: url('fonts/Vazirmatn-Regular.woff2') format('woff2'), url('fonts/Vazirmatn-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Vazir'; src: url('fonts/Vazirmatn-Medium.woff2') format('woff2'), url('fonts/Vazirmatn-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Vazir'; src: url('fonts/Vazirmatn-Bold.woff2') format('woff2'), url('fonts/Vazirmatn-Bold.ttf') format('truetype'); font-weight: 700 900; font-display: swap; }
 
 :root {
   --font: 'Vazir', Tahoma, sans-serif;
@@ -854,3 +854,92 @@ html.dark .stat.warn { background: #2d1d1b; border-color: rgba(248,113,113,.3); 
 html.dark .assist-msg.bot { background: #262019; border-color: rgba(242,236,226,.12); }
 html.dark .assist-badge { background: #2c251d; border-color: rgba(242,236,226,.14); }
 html.dark .assist-tag { background: #342c23; }
+
+/* ============ v2.13: بارگذاری سه‌بعدی، حافظه، جست‌وجو، علاقه‌مندی ============ */
+
+/* کاور لودینگ موتور سه‌بعدی */
+.load3 {
+  position: absolute; inset: 0; z-index: 6;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; text-align: center; padding: 20px;
+  background: linear-gradient(160deg, rgba(20,18,15,.86), rgba(32,27,20,.92));
+  color: #f3ead8; border-radius: var(--r-lg);
+}
+.load3 p { font-size: 13.5px; font-weight: 700; margin: 0; }
+.load3 small { font-size: 11px; opacity: .7; }
+.load3-spin {
+  width: 38px; height: 38px; border-radius: 50%;
+  border: 3px solid rgba(212,175,55,.25); border-top-color: #d4af37;
+  animation: kc-spin .9s linear infinite;
+}
+@keyframes kc-spin { to { transform: rotate(360deg); } }
+#cv3dWrap { position: relative; }
+
+/* نوار وضعیت حافظه */
+.store-meter { margin-top: 10px; }
+.store-meter-bar {
+  height: 8px; border-radius: 999px; overflow: hidden;
+  background: var(--line); border: 1px solid var(--line2);
+}
+.store-meter-bar .fill { display: block; height: 100%; border-radius: 999px; background: var(--acc); transition: width .4s ease; }
+.store-meter-bar .fill.warn { background: #d97706; }
+.store-meter-bar .fill.crit { background: var(--danger); }
+.store-meter-txt {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  margin-top: 5px; font-size: 10.5px; color: var(--ink3);
+}
+.store-meter-txt b { font-size: 11px; color: var(--ink2); font-weight: 700; }
+.store-meter-txt b:has(+ span) { }
+html.dark .store-meter-bar { background: #2a241c; border-color: rgba(242,236,226,.12); }
+
+/* جست‌وجوی کاشی‌ها */
+.tile-tools { margin-bottom: 10px; }
+.tile-search {
+  width: 100%; padding: 11px 14px; font-size: 13px;
+  border-radius: var(--r-md); border: 1px solid var(--line2);
+  background: var(--card); color: var(--ink); outline: none;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.tile-search:focus { border-color: var(--acc); box-shadow: 0 0 0 3px rgba(166,124,34,.15); }
+.tile-search::placeholder { color: var(--ink3); }
+html.dark .tile-search { background: #17151a; border-color: rgba(242,236,226,.14); }
+
+/* علاقه‌مندی (نشان‌شده‌ها) */
+.fav-btn {
+  position: absolute; top: 8px; left: 8px; z-index: 2;
+  width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 15px; line-height: 1;
+  background: rgba(20,18,15,.55); color: #fff;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  transition: transform .15s ease, background .15s ease, color .15s ease;
+}
+.fav-btn:hover { transform: scale(1.1); }
+.fav-btn.on { background: var(--acc); color: #fff; }
+.chip-fav { letter-spacing: 0; }
+.tile-card { position: relative; }
+.tile-card:active { transform: scale(.975); }
+
+/* جای‌نگین تصویر خراب/تولیدی */
+.tile-card.img-missing .thumb-gen,
+.tile-card .thumb-gen {
+  width: 100%; aspect-ratio: 1.25;
+  background:
+    repeating-linear-gradient(45deg, rgba(166,124,34,.10) 0 12px, rgba(166,124,34,.18) 12px 24px),
+    linear-gradient(150deg, #efe9dc, #ddd2bb);
+}
+html.dark .tile-card .thumb-gen {
+  background:
+    repeating-linear-gradient(45deg, rgba(212,175,55,.10) 0 12px, rgba(212,175,55,.18) 12px 24px),
+    linear-gradient(150deg, #26211a, #191512);
+}
+
+/* میکرو-اینتراکشن‌ها */
+.tile-card, .tpl-card, .sp-card, .ds-saved-row {
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.btn { transition: transform .14s ease, box-shadow .14s ease, background .14s ease, opacity .14s ease; }
+.btn:active { transform: scale(.97); }
+.btn.primary:hover { box-shadow: var(--sh-acc); }
+.chip { transition: background .15s ease, color .15s ease, border-color .15s ease, transform .12s ease; }
+.chip:active { transform: scale(.95); }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 6px; }

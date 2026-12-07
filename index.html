@@ -86,6 +86,11 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       <div class="wall-face-row" id="wallFaceRow" hidden></div>
       <div id="cv3dWrap" hidden>
         <canvas id="cv3d"></canvas>
+        <div class="load3" id="load3d" hidden>
+          <div class="load3-spin" aria-hidden="true"></div>
+          <p>در حال آماده‌سازی نمای سه‌بعدی…</p>
+          <small>موتور سه‌بعدی فقط برای این نما بارگیری می‌شود</small>
+        </div>
         <div class="hud3" id="hud3">
           <button type="button" class="chip3" id="env3dBtn" title="پوستهٔ آپارتمان واقعی در نمای سه‌بعدی">🏢 محیط</button>
           <button type="button" class="chip3 active" data-light="day" title="نور روز">☀ روز</button>
@@ -250,6 +255,9 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       <h2>کاشی‌های من</h2>
       <span class="sec-sub" id="tileCount"></span>
     </div>
+    <div class="tile-tools">
+      <input type="search" id="tileSearch" class="tile-search" placeholder="جست‌وجوی نام یا برند کاشی…" autocomplete="off" aria-label="جست‌وجوی کاشی">
+    </div>
     <div id="brandRow" class="brand-row" hidden></div>
     <div id="tileGrid" class="tile-grid"></div>
     <button id="btnAddTile" class="fab">
@@ -317,7 +325,22 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </div>
     </div>
 
-    <div class="tpl-head" style="margin-top:18px"><h3>طرح‌های من</h3><span id="dsSavedCount"></span></div>
+    <div class="tpl-head" style="margin-top:18px">
+      <h3>طرح‌های من</h3>
+      <span id="dsSavedCount"></span>
+    </div>
+    <div class="store-meter" id="dsStoreMeter" title="میزان استفاده از حافظهٔ مرورگر"></div>
+    <div class="btn-row" style="margin-top:8px">
+      <button id="dsBackupDl" class="btn ghost" style="flex:1" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M17 8l-5 5-5-5M12 13V1"/></svg>
+        دانلود پشتیبان طرح‌ها
+      </button>
+      <button id="dsBackupUp" class="btn ghost" style="flex:1" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M7 8l5-5 5 5M12 3v12"/></svg>
+        بازیابی طرح‌ها
+        <input type="file" id="dsBackupFile" accept="application/json,.json" hidden>
+      </button>
+    </div>
     <div id="dsSaved" class="ds-saved"></div>
   </section>
 
@@ -474,7 +497,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.12</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با کاتالوگ کامل و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای.</p>
+      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.13</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با کاتالوگ کامل و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای.</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="مثلاً هلدینگ سامان — شعبه مرکزی" maxlength="50">
@@ -498,8 +521,9 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
           <input type="file" id="abFile" accept="application/json,.json" hidden>
         </button>
       </div>
+      <div class="store-meter" id="abStoreMeter" title="میزان استفاده از حافظهٔ مرورگر"></div>
       <button id="abReset" class="btn danger block">پاک کردن همهٔ داده‌ها</button>
-      <p class="hint">با «پشتیبان‌گیری» یک فایل JSON می‌گیرید؛ با «بازیابی» هر وقت خواستید کاشی‌ها و چیدمان‌ها برمی‌گردند.</p>
+      <p class="hint">با «پشتیبان‌گیری» یک فایل JSON می‌گیرید؛ با «بازیابی» هر وقت خواستید کاشی‌ها، طرح‌ها و چیدمان‌ها برمی‌گردند.</p>
     </div>
   </div>
 </div>
@@ -560,13 +584,13 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="three.min.js"></script>
-<script src="vendor/GLTFLoader.js"></script>
-<script src="vendor/RGBELoader.js"></script>
-<script src="app.js"></script>
-<script src="liveSpace.js"></script>
-<script src="plan.js"></script>
-<script src="designer.js"></script>
-<script src="assist.js"></script>
+<!-- v2.13: three.js/GLTFLoader/RGBELoader دیگر در بار اول نیستند؛
+     فقط هنگام باز شدن نمای سه‌بعدی به‌صورت پویا لود می‌شوند (loadThreeDeps در app.js). -->
+<script defer src="lib/backup.js"></script>
+<script defer src="app.js"></script>
+<script defer src="liveSpace.js"></script>
+<script defer src="plan.js"></script>
+<script defer src="designer.js"></script>
+<script defer src="assist.js"></script>
 </body>
 </html>

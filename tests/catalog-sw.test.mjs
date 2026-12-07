@@ -36,8 +36,12 @@ test('sw.js ASSETS all exist on disk', () => {
     const p = path.join(ROOT, rel.replace(/^\.\//, ''));
     assert.ok(fs.existsSync(p), `sw.js precache asset missing on disk: ${rel}`);
   }
-  assert.ok(entries.includes('./vendor/GLTFLoader.js'), 'sw.js must precache GLTFLoader.js');
-  assert.ok(entries.includes('./vendor/RGBELoader.js'), 'sw.js must precache RGBELoader.js');
+  // سیاست v2.13: فایل‌های سنگین موتور سه‌بعدی عمداً precache نمی‌شوند؛
+  // در tests/perf-guard.test.mjs هم کنترل شده‌اند — این‌جا فقط نگهبان دوم.
+  assert.ok(!entries.includes('./three.min.js'), 'sw.js must NOT precache three.min.js');
+  assert.ok(!entries.includes('./vendor/GLTFLoader.js'), 'sw.js must NOT precache GLTFLoader.js');
+  assert.ok(!entries.includes('./vendor/RGBELoader.js'), 'sw.js must NOT precache RGBELoader.js');
+  assert.ok(entries.includes('./lib/backup.js'), 'sw.js must precache lib/backup.js');
   assert.ok(entries.includes('./maskable-512.png'), 'sw.js must precache maskable-512.png');
 });
 
