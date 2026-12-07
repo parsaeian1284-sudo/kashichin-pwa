@@ -1337,15 +1337,60 @@ function renderTiles() {
     } else row.hidden = true;
   }
   const filter = db.ui.brandFilter || 'همه';
-  const list = (db.tiles || []).filter(t => {
-    if (filter === '__fav' && !favSet.has(t.id)) return false;
-    if (filter !== '__fav' && filter !== 'همه' && (t.brand || 'سایر') !== filter) return false;
-    if (query) {
-      const hay = ((t.name || '') + ' ' + (t.brand || '')).toLowerCase();
-      if (hay.indexOf(query) < 0) return false;
+  /* v2.18: فیلتر و مرتب‌سازی در lib/tilefilter.js (خالص و تست‌شده).
+   * قبلاً فقط نام و برند جست‌وجو می‌شد و اندازه/ترتیب قابل انتخاب نبود. */
+  const TF = (typeof kcTileFilter !== 'undefined') ? kcTileFilter : null;
+  const list = TF
+    ? TF.filterTiles(db.tiles || [], {
+        query, brand: filter, size: db.ui.tileSize || 'همه',
+        fav: favSet, sort: db.ui.tileSort || 'default',
+      })
+    : (db.tiles || []).filter(t => {
+        if (filter === '__fav' && !favSet.has(t.id)) return false;
+        if (filter !== '__fav' && filter !== 'همه' && (t.brand || 'سایر') !== filter) return false;
+        if (query) {
+          const hay = ((t.name || '') + ' ' + (t.brand || '')).toLowerCase();
+          if (hay.indexOf(query) < 0) return false;
+        }
+        return true;
+      });
+  // شمارش: «۱۲ از ۳۰۷ کاشی» به کاربر حس کنترل می‌دهد
+  const shownEl = $('#tileShown');
+  if (shownEl && TF) shownEl.textContent = TF.describe((db.tiles || []).length, list.length);
+  // پر کردن دراپ‌داون اندازه از خود داده (یک‌بار و فقط وقتی تغییر کرده)
+  const sizeSel = $('#tileSize');
+  if (sizeSel && TF) {
+    const sizes = TF.listSizes(db.tiles || []);
+    const sig = sizes.join(',');
+    if (sizeSel.dataset.sig !== sig) {
+      const cur = db.ui.tileSize || 'همه';
+      sizeSel.textContent = '';
+      const optAll = document.createElement('option');
+      optAll.value = 'همه'; optAll.textContent = 'همهٔ اندازه‌ها';
+      sizeSel.appendChild(optAll);
+      sizes.forEach(sz => {
+        const o = document.createElement('option');
+        o.value = sz;
+        const [w, h] = sz.split('x');
+        o.textContent = fa(w) + '×' + fa(h) + ' سانتی‌متر';
+        sizeSel.appendChild(o);
+      });
+      if ([...sizeSel.options].some(o => o.value === cur)) sizeSel.value = cur;
+      else db.ui.tileSize = 'همه';
+      sizeSel.dataset.sig = sig;
     }
-    return true;
-  });
+  }
+  // پر کردن دراپ‌داون ترتیب
+  const sortSel = $('#tileSort');
+  if (sortSel && TF && sortSel.options.length <= 1) {
+    sortSel.textContent = '';
+    TF.SORTS.forEach(o => {
+      const el = document.createElement('option');
+      el.value = o.id; el.textContent = o.label;
+      sortSel.appendChild(el);
+    });
+  }
+  if (sortSel) sortSel.value = db.ui.tileSort || 'default';
   list.forEach(t => {
     const card = document.createElement('div');
     card.className = 'tile-card';
@@ -1567,10 +1612,24 @@ function init() {
 
   // جست‌وجوی کاشی‌ها (v2.13)
   const tSearch = $('#tileSearch');
-  if (tSearch) tSearch.addEventListener('input', () => {
-    db.ui.tileQuery = tSearch.value;
-    renderTiles();
-  });
+  if (tSearch) {
+    // مقدار ذخیره‌شده را برگردان تا با رفرش از دست نرود
+    if (db.ui.tileQuery) tSearch.value = db.ui.tileQuery;
+    let tq = 0;
+    tSearch.addEventListener('input', () => {
+      db.ui.tileQuery = tSearch.value;
+      // ۱۲۰ms تعویق: با ۳۰۷ کاشی، رندر بی‌وقفه هنگام تایپ کند می‌شود
+      clearTimeout(tq);
+      tq = setTimeout(renderTiles, 120);
+    });
+  }
+  const sizeSelB = $('#tileSize');
+  if (sizeSelB) sizeSelB.onchange = () => { db.ui.tileSize = sizeSelB.value; saveDb(); renderTiles(); };
+  const sortSelB = $('#tileSort');
+  if (sortSelB) {
+    if (db.ui.tileSort) sortSelB.value = db.ui.tileSort;
+    sortSelB.onchange = () => { db.ui.tileSort = sortSelB.value; saveDb(); renderTiles(); };
+  }
 
   // افزودن کاشی
   $('#btnAddTile').onclick = () => openTileModal(null);

@@ -723,6 +723,8 @@ function lsBind() {
     cvEl.addEventListener('pointerup', endSplit);
     cvEl.addEventListener('pointercancel', endSplit);
   }
+  const sh = document.getElementById('lsShare');
+  if (sh) sh.onclick = lsShare;
   const ex = document.getElementById('lsExport');
   if (ex) ex.onclick = () => {
     const cv = document.getElementById('lsCanvas');
@@ -1083,6 +1085,68 @@ function lsOpenUploader() {
   m.classList.add('show');
 }
 
+/* ---------- v2.18: لینک قابل‌اشتراک‌گذاری طرح ----------
+ * فروشنده طرح را برای مشتری می‌فرستد؛ مشتری همان اتاق/کاشی/چیدمان را
+ * باز می‌کند. کل طرح در hash می‌رود، پس به سرور نمی‌رسد.
+ * ⚠️ عکس اتاقِ آپلودی در لینک جا نمی‌شود — صریح به کاربر می‌گوییم. */
+function lsShare() {
+  const S = (typeof kcShareLink !== 'undefined') ? kcShareLink : null;
+  const sp = lsSpaceAt(LS.idx);
+  if (!S || !sp) { toast('اشتراک‌گذاری در این مرورگر پشتیبانی نمی‌شود'); return; }
+  if (sp.user) {
+    toast('اتاق آپلودی در لینک جا نمی‌شود (عکسش بزرگ است) — اتاق‌های آماده را می‌شود فرستاد');
+    return;
+  }
+  const url = S.buildUrl(location.href, {
+    roomId: sp.id, floorId: LS.floorId, wallId: LS.wallId,
+    grout: LS.grout, offset: LS.off, real: LS.real, split: LS.split, tab: 'spaces',
+  });
+  if (!url) { toast('ساخت لینک ممکن نشد'); return; }
+  if (!S.isSafeLength(url)) { toast('طرح برای لینک بیش از حد بزرگ شد'); return; }
+  const done = (ok) => {
+    if (ok) toast('لینک کپی شد — برای مشتری بفرستید');
+    else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(
+        () => toast('لینک کپی شد — برای مشتری بفرستید'),
+        () => window.prompt('لینک را کپی کنید:', url)
+      );
+    } else {
+      window.prompt('لینک را کپی کنید:', url);
+    }
+  };
+  if (navigator.share) {
+    navigator.share({ title: sp.title || 'طرح کاشی', url }).then(() => {}, () => {});
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => done(true), () => done(false));
+  } else {
+    window.prompt('لینک را کپی کنید:', url);
+  }
+}
+
+/* خواندن طرح از لینک و باز کردن همان صحنه.
+ * فقط وقتی کار می‌کند که فهرست کاشی‌ها بارگذاری شده باشد. */
+function lsRestoreFromUrl() {
+  const S = (typeof kcShareLink !== 'undefined') ? kcShareLink : null;
+  if (!S) return false;
+  const st = S.parseHash(location.hash);
+  if (!st) return false;
+  if (!st.roomId && !st.floorId) return false;
+  const all = lsAllSpaces();
+  let idx = all.findIndex(x => x.id === st.roomId);
+  if (idx < 0) idx = 0;
+  // فقط اگر کاشی‌ها هنوز در db هستند
+  const has = id => !!(id && (typeof tileByIdSafe === 'function') && tileByIdSafe(id));
+  LS.grout = isFinite(st.grout) ? st.grout : LS.grout;
+  LS.off = st.offset != null ? st.offset : LS.off;
+  LS.real = typeof st.real === 'boolean' ? st.real : LS.real;
+  if (isFinite(st.split)) LS.split = st.split;
+  lsOpen(idx, has(st.floorId) ? st.floorId : undefined, has(st.wallId) ? st.wallId : undefined);
+  if (isFinite(st.grout)) { const el = document.getElementById('lsGrout'); if (el) el.value = String(st.grout); }
+  if (st.offset != null) { const el = document.getElementById('lsOff'); if (el) el.value = String(st.offset); }
+  const rl = document.getElementById('lsReal'); if (rl) rl.checked = LS.real;
+  return true;
+}
+
 function lsCloseUploader() {
   const m = document.getElementById('roomUploadModal');
   if (m) m.classList.remove('show');
@@ -1231,6 +1295,11 @@ function ruBind() {
 
 document.addEventListener('DOMContentLoaded', () => {
   const t = setInterval(() => {
-    if (document.getElementById('spGrid')) { roomsLoad(); lsMount(); lsBind(); ruBind(); clearInterval(t); }
+    if (document.getElementById('spGrid')) {
+      roomsLoad(); lsMount(); lsBind(); ruBind(); clearInterval(t);
+      /* v2.18: اگر کاربر از یک لینک اشتراکی آمده، همان طرح را باز کن.
+       * کمی صبر می‌کنیم تا app.js فهرست کاشی‌ها را بارگذاری کند. */
+      setTimeout(() => { try { lsRestoreFromUrl(); } catch (e) {} }, 900);
+    }
   }, 400);
 });
