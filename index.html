@@ -324,7 +324,15 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     <p class="hint">فضاهای واقعی اجراشده با کاشی‌های ALI. روی هر عکس بزنید تا تمام‌صفحه ببینید؛ نمونهٔ کاشی هر فضا در «کاشی‌ها» با برند ALI موجود است.</p>
     <div id="spGrid" class="sp-grid"></div>
 
-    <div class="tpl-head" style="margin-top:6px"><h3>رندر اتاق سه‌بعدی</h3><span>کف و هر دیوار، کاشی خودش</span></div>
+    <div class="tpl-head" style="margin-top:6px"><h3>فضاهای من</h3><span>عکس هر محیط، جدا</span></div>
+    <p class="hint">این شش محیط را ساختیم: <b>استخر</b>، <b>سرویس بهداشتی و حمام</b>، <b>پذیرایی</b>، <b>آشپزخانه</b>، <b>حیاط</b> و <b>پارکینگ</b>. عکس را بکشید و روی محیط خودش رها کنید، یا دکمهٔ افزودن را بزنید. عکس‌ها فقط روی همین دستگاه می‌مانند.</p>
+    <div id="spacesDrop" class="spz-drop">
+      <span>عکس را اینجا رها کنید — خودش می‌پرسد برای کدام محیط است</span>
+    </div>
+    <div id="spacesGrid" class="spz-grid"></div>
+    <p class="hint" id="spacesHint"></p>
+
+    <div class="tpl-head" style="margin-top:18px"><h3>رندر اتاق سه‌بعدی</h3><span>کف و هر دیوار، کاشی خودش</span></div>
     <p class="hint">یک اتاق کوچک با ابعاد خودتان؛ برای کف، دیوار چپ و دیوار راست جدا کاشی بگذارید، دوربین را بچرخانید و عکس بگیرید. همه‌چیز روی دستگاه خودتان — بدون اینترنت و بدون کلید.</p>
     <div class="r3d-bar">
       <button id="r3dOpen" class="btn primary">ساختن رندر سه‌بعدی</button>
@@ -455,6 +463,37 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     </div>
   </div>
 </div>
+
+<!-- ============ مودال: کدگذاری عکس برای یک محیط (v2.26) ============ -->
+<div id="spzModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="spzTitle">
+  <div class="modal-sheet ls-sheet">
+    <div class="modal-head">
+      <h3 id="spzTitle">کدگذاری عکس</h3>
+      <button class="icon-btn dark" id="spzClose" aria-label="بستن">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body ls-body">
+      <div class="field">
+        <label>این عکس برای کدام محیط است؟</label>
+        <select id="spzSpace"></select>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>روی چه بخشی کاشی بگذاریم؟</label><select id="spzPart"></select></div>
+        <div class="field"><label>نام (اختیاری)</label><input type="text" id="spzName" placeholder="مثلاً استخر ویلا"></div>
+      </div>
+      <p class="hint" id="spzStatus">روی عکس، چهار گوشهٔ ناحیه را بزنید (کف یا دیوار). بعد از چهار نقطه، ناحیه ثبت می‌شود. می‌توانید چند ناحیه بکشید.</p>
+      <div class="ls-cvwrap" style="margin-top:8px"><canvas id="spzCanvas"></canvas></div>
+      <div class="btn-row" style="margin-top:10px">
+        <button id="spzUndo" class="btn ghost">برداشتن آخرین ناحیه</button>
+        <button id="spzClearAll" class="btn ghost">پاک‌کردن همهٔ نواحی</button>
+        <button id="spzSave" class="btn primary" disabled>ذخیره در این محیط</button>
+      </div>
+      <p class="hint" id="spzCode"></p>
+    </div>
+  </div>
+</div>
+<input type="file" id="spzFile" accept="image/*" hidden>
 
 <!-- ============ مودال: رندر سه‌بعدی اتاق (v2.23) ============ -->
 <div id="r3dModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="r3dTitle">
@@ -705,7 +744,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.25</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. رندر سه‌بعدی اتاق و استخر، با کاشی جدا برای کف، هر دیوار، بدنه و کف استخر.</p>
+      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.26</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. شش محیط (استخر، حمام، پذیرایی، آشپزخانه، حیاط، پارکینگ) با عکس اختصاصی و رندر سه‌بعدی استخر.</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="مثلاً هلدینگ سامان — شعبه مرکزی" maxlength="50">
@@ -810,6 +849,8 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 <script defer src="plan.js"></script>
 <script defer src="designer.js"></script>
 <script defer src="lib/render3d.js"></script>
+<script defer src="lib/spaces.js"></script>
+<script defer src="spaces.js"></script>
 <script defer src="room3d.js"></script>
 <script defer src="assist.js"></script>
 </body>

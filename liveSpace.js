@@ -101,7 +101,20 @@ function roomsSave() {
 function lsAllSpaces() {
   /* عمداً شیء کاربر را کپی نمی‌کنیم: lsRoomMask نتیجه را روی خودِ شیء
    * cache می‌کند و با کپی، ماسک در هر رندر از نو ساخته می‌شود. */
-  return LIVE_SPACES.concat(USER_ROOMS.filter(r => r && r.img && (r.floor || r.wall)));
+  const base = LIVE_SPACES.concat(USER_ROOMS.filter(r => r && r.img && (r.floor || r.wall)));
+  /* v2.26: عکس‌هایی که کاربر در «فضاهای من» برای شش محیط کدگذاری کرده
+   * هم اینجا می‌آیند. اگر همان شناسه قبلاً هست (از مسیر قدیمی)، دوباره
+   * اضافه نمی‌شود تا فهرست تکراری نشود. */
+  try {
+    if (window.kcSpacesUi && typeof window.kcSpacesUi.liveSpaces === 'function') {
+      const extra = window.kcSpacesUi.liveSpaces();
+      const seen = new Set(base.map(r => r && r.id));
+      extra.forEach(r => {
+        if (r && r.img && !seen.has(r.id)) { base.push(r); seen.add(r.id); }
+      });
+    }
+  } catch (e) { /* فهرست فضاهای من در دسترس نبود — مثل قبل کار می‌کنیم */ }
+  return base;
 }
 function lsSpaceAt(idx) {
   const all = lsAllSpaces();
