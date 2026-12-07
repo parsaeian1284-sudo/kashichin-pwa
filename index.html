@@ -259,6 +259,35 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       <input type="search" id="tileSearch" class="tile-search" placeholder="جست‌وجوی نام یا برند کاشی…" autocomplete="off" aria-label="جست‌وجوی کاشی">
     </div>
     <div id="brandRow" class="brand-row" hidden></div>
+
+    <!-- v2.14: آلبوم شرکت‌ها -->
+    <div class="brands-head">
+      <h3>آلبوم شرکت‌ها</h3>
+      <span id="brandsTotal" class="sec-sub"></span>
+    </div>
+    <div id="brandCards" class="brand-cards"></div>
+
+    <div id="albumPanel" class="album-panel" hidden>
+      <div class="album-panel-head">
+        <button type="button" id="albumBack" class="btn-ghost">→ بازگشت به شرکت‌ها</button>
+        <b id="albumPanelTitle"></b>
+        <span id="albumPanelMeta" class="sec-sub"></span>
+      </div>
+      <div id="albumTiles" class="album-tiles"></div>
+      <div class="album-actions">
+        <label class="btn-ghost" for="albumFiles">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          افزودن عکس به آلبوم
+        </label>
+        <input type="file" id="albumFiles" accept="image/*" multiple hidden>
+        <button type="button" id="albumExport" class="btn-ghost">دانلود album.json</button>
+      </div>
+      <p class="hint" id="albumHint">هر عکس هنگام افزودن خودکار به سقف حجم می‌رسد؛ فایل اصلی دست‌نخورده می‌ماند.</p>
+    </div>
+
+    <div class="tiles-head">
+      <h3>همهٔ کاشی‌ها</h3>
+    </div>
     <div id="tileGrid" class="tile-grid"></div>
     <button id="btnAddTile" class="fab">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -587,6 +616,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 <!-- v2.13: three.js/GLTFLoader/RGBELoader دیگر در بار اول نیستند؛
      فقط هنگام باز شدن نمای سه‌بعدی به‌صورت پویا لود می‌شوند (loadThreeDeps در app.js). -->
 <script defer src="lib/backup.js"></script>
+  <script defer src="lib/albums.js"></script>
 <script defer src="app.js"></script>
 <script defer src="liveSpace.js"></script>
 <script defer src="plan.js"></script>

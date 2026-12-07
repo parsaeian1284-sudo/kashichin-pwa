@@ -1,10 +1,12 @@
-/* ===== هلدینگ سامان v2.13 — کش آفلاین =====
+/* ===== هلدینگ سامان v2.14 — کش آفلاین =====
+ * سیاست v2.14: آلبوم هر شرکت جداگانه کش می‌شود (brands.json + album.json)؛
+ * عکس‌های محصول فقط در زمان دیدنِ آلبوم کش می‌شوند، نه همه در نصب.
  * سیاست v2.13: فقط «پوستهٔ اصلی» از قبل کش می‌شود. موتور سه‌بعدی
  * (three.min.js + لودرها)، مدل‌های GLB و بافت‌های PBR/HDR عمداً precache
  * نمی‌شوند تا نصب سرویس‌ورکر چند صد کیلوبایت ترافیک مصرف نکند؛ بعد از
  * اولین استفاده، همان fetch handler معمولی آن‌ها را کش می‌کند (آفلاینِ
  * بعد از اولین استفاده). */
-const CACHE = 'saman-v2.13-r1';
+const CACHE = 'saman-v2.14-r1';
 const ASSETS = [
   './',
   './index.html',
@@ -14,9 +16,9 @@ const ASSETS = [
   './plan.js',
   './assist.js',
   './lib/backup.js',
+  './lib/albums.js',
   './styles.css',
   './manifest.json',
-  './tiles/catalog.json',
   './fonts/Vazirmatn-Regular.woff2',
   './fonts/Vazirmatn-Medium.woff2',
   './fonts/Vazirmatn-Bold.woff2',
@@ -24,27 +26,33 @@ const ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './maskable-512.png',
-  './tiles/img/ali/g01.jpg',
-  './tiles/img/ali/g03.jpg',
-  './tiles/img/ali/g04.jpg',
-  './tiles/img/ali/g05.jpg',
-  './tiles/img/ali/g23.jpg',
-  './tiles/img/ali/g13.jpg',
-  './tiles/img/ali/g19.jpg',
-  './tiles/img/ali/g21.jpg',
-  './tiles/img/ali/g22.jpg',
-  './tiles/img/ali/g24.jpg',
-  './tiles/img/ali/g26.jpg',
-  './tiles/img/ali/g09.jpg',
-  './tiles/img/ali/g10.jpg',
-  './tiles/img/ali/ls-living-beige-f.png',
-  './tiles/img/ali/ls-living-beige-w.png',
-  './tiles/img/ali/ls-living-white-f.png',
-  './tiles/img/ali/ls-bath-white-f.png',
-  './tiles/img/ali/ls-bath-white-w.png',
-  './tiles/img/ali/ls-living-black-f.png',
-  './tiles/img/ali/ls-living-top-f.png',
-  './tiles/img/ali/ls-bath-dark-w.png',
+  './tiles/brands.json',
+  './tiles/img/goharfam/albums/default/album.json',
+  './tiles/img/hafez/albums/default/album.json',
+  './tiles/img/setareh/albums/default/album.json',
+  './tiles/img/ali/albums/default/album.json',
+  './tiles/img/amin/albums/default/album.json',
+  './tiles/img/ali/spaces/g01.jpg',
+  './tiles/img/ali/spaces/g03.jpg',
+  './tiles/img/ali/spaces/g04.jpg',
+  './tiles/img/ali/spaces/g05.jpg',
+  './tiles/img/ali/spaces/g23.jpg',
+  './tiles/img/ali/spaces/g13.jpg',
+  './tiles/img/ali/spaces/g19.jpg',
+  './tiles/img/ali/spaces/g21.jpg',
+  './tiles/img/ali/spaces/g22.jpg',
+  './tiles/img/ali/spaces/g24.jpg',
+  './tiles/img/ali/spaces/g26.jpg',
+  './tiles/img/ali/spaces/g09.jpg',
+  './tiles/img/ali/spaces/g10.jpg',
+  './tiles/img/ali/spaces/ls-living-beige-f.png',
+  './tiles/img/ali/spaces/ls-living-beige-w.png',
+  './tiles/img/ali/spaces/ls-living-white-f.png',
+  './tiles/img/ali/spaces/ls-bath-white-f.png',
+  './tiles/img/ali/spaces/ls-bath-white-w.png',
+  './tiles/img/ali/spaces/ls-living-black-f.png',
+  './tiles/img/ali/spaces/ls-living-top-f.png',
+  './tiles/img/ali/spaces/ls-bath-dark-w.png',
 ];
 
 self.addEventListener('install', e => {
@@ -67,7 +75,8 @@ self.addEventListener('fetch', e => {
   if (p.startsWith('/api/')) return;
   // صفحهٔ اصلی، اسکریپت‌های اصلی و کاتالوگ: اول شبکه (برای جلوگیری از قفل شدن روی نسخهٔ قدیمی)، در حالت آفلاین کش
   const netFirst = e.request.mode === 'navigate' ||
-    p.endsWith('/tiles/catalog.json') ||
+    p.endsWith('/tiles/brands.json') ||
+    p.endsWith('/album.json') ||
     p.endsWith('/index.html') || p.endsWith('/') ||
     p.endsWith('/app.js') || p.endsWith('/liveSpace.js') ||
     p.endsWith('/designer.js') || p.endsWith('/plan.js') ||

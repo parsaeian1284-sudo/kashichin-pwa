@@ -943,3 +943,44 @@ html.dark .tile-card .thumb-gen {
 .chip { transition: background .15s ease, color .15s ease, border-color .15s ease, transform .12s ease; }
 .chip:active { transform: scale(.95); }
 :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 6px; }
+
+/* ===== v2.14 — آلبوم شرکت‌ها ===== */
+.brands-head, .tiles-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:22px 0 10px; }
+.brands-head h3, .tiles-head h3 { font-size:15px; font-weight:700; color:var(--ink,#2a2622); }
+.brand-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(155px,1fr)); gap:10px; margin-bottom:8px; }
+.brand-card { position:relative; padding:13px 13px 11px; border-radius:16px; cursor:pointer;
+  background:linear-gradient(160deg,rgba(201,162,39,.10),rgba(255,255,255,.55) 55%,rgba(255,255,255,.9));
+  border:1px solid rgba(201,162,39,.30); box-shadow:0 2px 10px rgba(40,32,18,.06);
+  transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
+.brand-card:active { transform:scale(.985); }
+@media (hover:hover) { .brand-card:hover { transform:translateY(-2px); box-shadow:0 8px 22px rgba(40,32,18,.13); border-color:rgba(201,162,39,.55); } }
+.brand-card-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.brand-card-top b { font-size:14.5px; }
+.brand-badge { font-size:10.5px; padding:2px 7px; border-radius:99px; background:rgba(201,162,39,.16); color:#7a5c12; white-space:nowrap; }
+.brand-note { display:block; margin-top:5px; font-size:11px; line-height:1.55; color:#7d7669; }
+.brand-stats { display:flex; gap:9px; flex-wrap:wrap; margin-top:9px; font-size:11px; color:#5c564c; }
+.brand-new { color:#1f7a3d; font-weight:700; }
+.album-panel { margin:6px 0 18px; padding:13px; border-radius:18px; background:rgba(255,255,255,.72); border:1px solid rgba(201,162,39,.28); }
+.album-panel-head { display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:11px; }
+.album-panel-head b { font-size:14.5px; }
+.album-tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:8px; }
+.album-tile { position:relative; border-radius:12px; overflow:hidden; background:#f2ede3; border:1px solid rgba(0,0,0,.07); }
+.album-tile img, .album-tile .thumb-gen { display:block; width:100%; aspect-ratio:1/1; object-fit:cover; }
+.album-tile.is-new { border-color:rgba(31,122,61,.5); box-shadow:0 0 0 2px rgba(31,122,61,.13); }
+.album-tile-name { display:block; padding:4px 6px 5px; font-size:10.5px; text-align:center; color:#4d483f;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.album-tile-kb { position:absolute; top:5px; left:5px; font-size:9.5px; padding:1px 5px; border-radius:99px;
+  background:rgba(31,122,61,.88); color:#fff; }
+.album-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.btn-ghost { display:inline-flex; align-items:center; gap:6px; padding:8px 13px; border-radius:11px; cursor:pointer;
+  font-size:12.5px; color:#4a4438; background:rgba(255,255,255,.85); border:1px solid rgba(0,0,0,.12);
+  transition:background .15s ease, border-color .15s ease; }
+.btn-ghost:hover { background:#fff; border-color:rgba(201,162,39,.55); }
+.btn-ghost:focus-visible { outline:2px solid #c9a227; outline-offset:2px; }
+body.dark .brand-card { background:linear-gradient(160deg,rgba(201,162,39,.16),rgba(38,35,31,.85) 60%,rgba(30,28,25,.95)); border-color:rgba(201,162,39,.34); }
+body.dark .brands-head h3, body.dark .tiles-head h3 { color:#efe8da; }
+body.dark .brand-note, body.dark .brand-stats { color:#b6ae9f; }
+body.dark .album-panel { background:rgba(34,32,28,.8); border-color:rgba(201,162,39,.3); }
+body.dark .btn-ghost { background:rgba(52,48,42,.9); color:#e9e1d2; border-color:rgba(255,255,255,.16); }
+body.dark .album-tile { background:#2c2926; border-color:rgba(255,255,255,.09); }
+body.dark .album-tile-name { color:#cfc6b6; }

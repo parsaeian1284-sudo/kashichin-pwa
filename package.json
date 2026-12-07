@@ -1,10 +1,10 @@
 {
   "name": "kashichin-pwa",
-  "version": "2.13.0",
+  "version": "2.14.0",
   "description": "هلدینگ سامان — استودیوی لوکس طراحی و شبیه‌سازی کاشی (PWA آفلاین)",
   "private": true,
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check app.js && node --check liveSpace.js && node --check plan.js && node --check designer.js && node --check assist.js && node --check api/assist.js && node --check lib/backup.js && node --check lib/ratelimit.js && node --check sw.js"
+    "check": "node --check app.js && node --check liveSpace.js && node --check plan.js && node --check designer.js && node --check assist.js && node --check api/assist.js && node --check lib/backup.js && node --check lib/albums.js && node --check lib/ratelimit.js && node --check sw.js"
   }
 }

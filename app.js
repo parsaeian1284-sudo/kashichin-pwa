@@ -134,39 +134,130 @@ function warnIfStorageTight() {
   else toast('حافظهٔ مرورگر رو به پر شدن است — پشتیبان بگیرید');
 }
 
-/* ---------- کاتالوگ تأمین‌کننده‌ها (گهرفام، حافظ، ستاره، امین، …) ---------- */
-async function mergeCatalog() {
+/* ---------- آلبوم شرکت‌ها (v2.14) ----------
+ * هر شرکت = یک پوشه: tiles/img/<slug>/
+ *   brands.json            فهرست شرکت‌ها و آلبوم‌ها (سبک، بدون تک‌تک کاشی‌ها)
+ *   albums/<album>/album.json   کاشی‌های همان آلبوم
+ *   albums/<album>/*.jpg        عکس‌های محصول
+ *   spaces/*.jpg                عکس فضاهای اجراشده (اختیاری، فعلاً ALI)
+ * کش: خلاصه و هر آلبوم در localStorage نگه داشته می‌شود تا بار دوم آفلاین هم کار کند.
+ */
+const ALBUM_CACHE = 'kc_albums_v1';
+function readAlbumCache() {
   try {
-    const res = await fetch('tiles/catalog.json', { cache: 'no-store' });
-    if (!res.ok) return 0;
-    const cat = await res.json();
-    if (!cat || !Array.isArray(cat.tiles)) return 0;
-    db.catalogRemoved = db.catalogRemoved || [];
-    const have = new Map((db.tiles || []).map(t => [t.id, t]));
-    let added = 0, synced = 0;
-    cat.tiles.forEach(ct => {
-      if (!ct || !ct.id || db.catalogRemoved.includes(ct.id)) return;
-      const ex = have.get(ct.id);
-      if (ex) {
-        // همگام‌سازی فیلدهای کاتالوگ (اصلاح ابعاد/کارتن در نسخه‌های قدیمی) — کاشی‌های کاتالوگ دستی ویرایش نمی‌شوند
-        let ch = false;
-        ['w', 'h', 'perBox', 'boxM2', 'grout', 'groutColor', 'name', 'brand'].forEach(k => {
-          if (ct[k] !== undefined && ex[k] !== ct[k]) { ex[k] = ct[k]; ch = true; }
-        });
-        if (ct.img && !ex.img) { ex.img = ct.img; ch = true; }
-        if (ch) synced++;
-        return;
+    const d = JSON.parse(localStorage.getItem(ALBUM_CACHE) || 'null');
+    return (d && d.albums) ? d : { brands: null, albums: {} };
+  } catch (e) { return { brands: null, albums: {} }; }
+}
+function writeAlbumCache(c) {
+  try { localStorage.setItem(ALBUM_CACHE, JSON.stringify(c)); } catch (e) {}
+}
+function albumUrl(slug, album) { return 'tiles/img/' + slug + '/albums/' + album + '/album.json'; }
+
+/* فهرست شرکت‌ها: اول شبکه، در خطا کش، در نهایت حداقلِ داخلی */
+async function loadBrands() {
+  const cache = readAlbumCache();
+  try {
+    const res = await fetch('tiles/brands.json', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && Array.isArray(data.brands) && data.brands.length) {
+        cache.brands = data; writeAlbumCache(cache);
+        return data;
       }
-      const t = Object.assign({ grout: 2, groutColor: '#d8d2c4' }, ct);
-      if (!t.img) delete t.img;
-      db.tiles.push(t);
-      added++;
-    });
-    if (cat.version && db.catalogVersion !== cat.version) db.catalogVersion = cat.version;
-    if (added || synced) saveDb();
-    if (synced) toast(fa(synced) + ' کاشی کاتالوگ همگام‌سازی شد (ابعاد/کارتن اصلاح‌شده)');
-    return added;
-  } catch (e) { return 0; }
+    }
+  } catch (e) {}
+  if (cache.brands) return cache.brands;
+  return {
+    version: 3, order: [], brands: (db.ui && db.ui.knownBrands || []).map(s => ({ slug: s, name: s, albums: [] })),
+  };
+}
+
+/* بارگذاری یک آلبوم با کش؛ فقط اگر عوض شده باشد دوباره از شبکه می‌گیرد */
+async function loadAlbum(slug, album) {
+  const cache = readAlbumCache();
+  const key = slug + '/' + album;
+  const hit = cache.albums[key];
+  try {
+    const res = await fetch(albumUrl(slug, album), { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && Array.isArray(data.tiles)) {
+        cache.albums[key] = data; writeAlbumCache(cache);
+        return data;
+      }
+    }
+  } catch (e) {}
+  return hit || null;
+}
+
+/* بازسازی db.tiles از همهٔ آلبوم‌ها؛ کاشی‌های دست‌ساز کاربر (بدون brandSlug) دست‌نخورده می‌مانند */
+async function loadCatalog() {
+  const cats = await loadBrands();
+  const list = (cats.brands || []).slice();
+  // ترتیب نمایش: order در brands.json، بقیه ته صف
+  const ord = (cats.order || []).map(s => list.findIndex(b => b.slug === s)).filter(i => i >= 0);
+  const ordered = ord.length ? ord.map(i => list[i]).concat(list.filter((_, i) => !ord.includes(i))) : list;
+
+  const removed = db.catalogRemoved || [];
+  const customs = (db.tiles || []).filter(t => !t.brandSlug);
+  const fresh = [];
+  const names = {}, slugs = {};
+  for (const b of ordered) {
+    names[b.slug] = b.name; slugs[b.slug] = b.slug;
+    for (const a of (b.albums || [])) {
+      const data = await loadAlbum(b.slug, a.id || a.album || 'default');
+      if (!data) continue;
+      for (const ct of (data.tiles || [])) {
+        if (!ct || !ct.id || removed.includes(ct.id)) continue;
+        const t = Object.assign({ grout: 2, groutColor: '#d8d2c4' }, ct);
+        t.brand = b.name;
+        t.brandSlug = b.slug;
+        t.album = a.id || 'default';
+        t.albumTitle = a.title || '';
+        if (t.img) t.img = 'tiles/img/' + b.slug + '/albums/' + t.album + '/' + t.img;
+        else delete t.img;
+        fresh.push(t);
+      }
+    }
+  }
+  // فضاهای آمادهٔ هر شرکت (فعلاً فقط برای تب فضاها استفاده می‌شود)
+  db.albumSpaces = db.albumSpaces || {};
+  ordered.forEach(b => { if (b.spaces) db.albumSpaces[b.slug] = b.spaces; });
+  db.brandsIndex = ordered.map(b => ({ slug: b.slug, name: b.name, note: b.note || '', albums: b.albums || [], spaces: b.spaces || null }));
+  db.ui.knownBrands = ordered.map(b => b.slug);
+
+  const added = fresh.length;
+  db.tiles = fresh.concat(customs);
+  bindAlbumTiles();
+  saveDb();
+  return added;
+}
+
+/* اتصال کاشی‌های هر شرکت به نام آلبوم برای نمایش */
+function bindAlbumTiles() {
+  if (!db.brandsIndex) return;
+  const by = new Map(db.brandsIndex.map(b => [b.slug, b]));
+  (db.tiles || []).forEach(t => {
+    if (!t.brandSlug) return;
+    const b = by.get(t.brandSlug);
+    if (b) { t.brand = b.name; }
+  });
+}
+
+/* سازگاری با نسخه‌های قبل: کاشی‌های کاتالوگ قدیمی (بدون brandSlug) یک‌بار پاک می‌شوند
+ * تا کاشی‌های حذف‌شده از آلبوم دوباره زنده نشوند. کاشی دست‌ساز کاربر می‌ماند. */
+function migrateTilesV214() {
+  if (db.migratedV214) return;
+  const before = (db.tiles || []).length;
+  db.tiles = (db.tiles || []).filter(t => {
+    if (t.brandSlug) return true;                 // کاشی آلبومی
+    if (t.img && /^data:/.test(String(t.img))) return true;  // عکس آپلودی کاربر
+    if (t.pattern) return true;                    // کاشی ساخته‌شده در برنامه
+    return false;                                  // باقی‌ماندهٔ کاتالوگ قدیمی
+  });
+  db.migratedV214 = 1;
+  if (db.tiles.length !== before) saveDb();
 }
 
 /* ---------- تولید طرح (بدون عکس) ---------- */
@@ -983,6 +1074,216 @@ function customerText() {
   return lines.join('\n');
 }
 
+
+/* ---------- ویرایشگر آلبوم شرکت (v2.14) ---------- */
+/* سقف‌های حجم برای عکس آلبوم — هر عکس هنگام افزودن به این سقف می‌رسد */
+const ALBUM_IMG_MAX_EDGE = 1400;      // بزرگ‌ترین ضلع
+const ALBUM_IMG_TARGET_KB = 260;      // سقف حجم هر عکس
+const ALBUM_IMG_HARD_KB  = 400;       // اگر نتوانست، از این بیشتر ذخیره نکن
+
+/* کم‌کردن حجم عکس تا زیر سقف — با کاهش تدریجی کیفیت و ابعاد.
+ * هم در مرورگر (canvas) و هم منطقش قابل تست است. */
+function fitImageUnderLimit(canvas, maxKB, opts) {
+  opts = opts || {};
+  const hard = opts.hardKB || ALBUM_IMG_HARD_KB;
+  const edge = opts.maxEdge || ALBUM_IMG_MAX_EDGE;
+  let dataUrl = '', quality = 0.86, best = '';
+  let cv = canvas;
+  // یک‌بار کوچک‌کردن ابعاد اگر از سقف بزرگ‌تر است
+  if (Math.max(cv.width, cv.height) > edge) {
+    const k = edge / Math.max(cv.width, cv.height);
+    const s = document.createElement('canvas');
+    s.width = Math.round(cv.width * k); s.height = Math.round(cv.height * k);
+    s.getContext('2d').drawImage(cv, 0, 0, s.width, s.height);
+    cv = s;
+  }
+  for (let round = 0; round < 12; round++) {
+    dataUrl = cv.toDataURL('image/jpeg', quality);
+    const kb = Math.round((dataUrl.length - 23) * 3 / 4 / 1024);
+    if (kb <= maxKB) return { dataUrl, kb, width: cv.width, height: cv.height, quality };
+    best = dataUrl;
+    if (quality > 0.6) { quality -= 0.08; continue; }
+    const k = 0.82;
+    const s = document.createElement('canvas');
+    s.width = Math.max(200, Math.round(cv.width * k));
+    s.height = Math.max(200, Math.round(cv.height * k));
+    s.getContext('2d').drawImage(cv, 0, 0, s.width, s.height);
+    cv = s;
+  }
+  return { dataUrl: best || dataUrl, kb: Math.round((best.length - 23) * 3 / 4 / 1024), width: cv.width, height: cv.height, quality };
+}
+
+/* آپلود عکس آلبوم: فشرده‌سازی + ذخیره در List شرکت */
+const AL = (typeof kcAlbums !== 'undefined') ? kcAlbums : null;
+
+/* آمار عکس‌های یک آلبوم برای سنجش سقف */
+function albumImagesFor(slug, albumId) {
+  const imported = ((db.albumImports || {})[slug + '/' + albumId]) || [];
+  const fromCatalog = (db.tiles || []).filter(t => t.brandSlug === slug && (!t.album || t.album === albumId));
+  const lim = ((db.brandsIndex || []).find(b => b.slug === slug) || {});
+  const albumMeta = (lim.albums || []).find(a => a.id === albumId) || {};
+  const known = [];
+  // کاشی‌های کاتالوگ حجم مشخصی ندارند؛ با میانگین تقریبی حساب می‌شوند تا سقف واقعی بماند
+  fromCatalog.forEach(t => known.push({ kb: Number(t.kb) || 0 }));
+  imported.forEach(u => known.push({ kb: Number(u.kb) || 0 }));
+  return { images: known, limit: albumMeta.limit || null };
+}
+
+async function albumImportFiles(slug, albumId, files) {
+  const brand = (db.brandsIndex || []).find(b => b.slug === slug);
+  if (!brand) { toast('شرکت پیدا نشد'); return 0; }
+  const target = (db.albumImports = db.albumImports || {});
+  const key = slug + '/' + albumId;
+  target[key] = target[key] || [];
+  let ok = 0, skipped = 0, full = null;
+  for (const f of files) {
+    if (!/^image\//.test(f.type)) { skipped++; continue; }
+    const res = await new Promise(resolve => {
+      const img = new Image();
+      const url = URL.createObjectURL(f);
+      img.onload = () => {
+        const cv = document.createElement('canvas');
+        cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+        cv.getContext('2d').drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        resolve(fitImageUnderLimit(cv, ALBUM_IMG_TARGET_KB));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+      img.src = url;
+    });
+    if (!res || !res.dataUrl) { skipped++; continue; }
+    // سقف تعداد/حجم آلبوم (v2.14)
+    if (AL) {
+      const cur = albumImagesFor(slug, albumId);
+      const gate = AL.canAddImage(cur.images, res.kb, cur.limit);
+      if (!gate.ok) {
+        full = gate.reason;
+        skipped++;
+        continue;
+      }
+    }
+    const id = 'up-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e4).toString(36);
+    target[key].push({
+      id, name: (f.name || id).replace(/\.[^.]+$/, ''), w: 60, h: 60,
+      perBox: 4, boxM2: 1.44, imgData: res.dataUrl, kb: res.kb, added: Date.now(),
+    });
+    ok++;
+  }
+  if (ok) { saveDb(); toast(fa(ok) + ' عکس به آلبوم اضافه شد' + (skipped ? ' (' + fa(skipped) + ' رد شد)' : '') + ' — برای دائم‌شدن album.json را دانلود و در مخزن بگذارید'); }
+  else if (full === 'count') toast('سقف تعداد عکس این آلبوم پر است — چند عکس قدیمی را حذف کنید');
+  else if (full === 'size') toast('سقف حجم این آلبوم پر است — عکس‌های بزرگ را حذف کنید');
+  else toast('عکسی اضافه نشد');
+  return ok;
+}
+
+/* جمع‌کردن آلبوم با عکس‌های آپلودی برای خروجی album.json */
+function buildAlbumJson(slug, albumId) {
+  const brand = (db.brandsIndex || []).find(b => b.slug === slug) || { name: slug };
+  const base = (db.tiles || []).filter(t => t.brandSlug === slug && (!t.album || t.album === albumId));
+  const ups = ((db.albumImports || {})[slug + '/' + albumId]) || [];
+  const tiles = base.map(t => {
+    const row = { id: t.id, name: t.name, w: t.w, h: t.h, perBox: t.perBox, boxM2: t.boxM2 };
+    if (t.grout != null) row.grout = t.grout;
+    if (t.groutColor) row.groutColor = t.groutColor;
+    if (t.pattern) { row.pattern = t.pattern; row.base = t.base; row.seed = t.seed; }
+    if (t.img && !/^data:/.test(t.img)) row.img = t.img.split('/').pop();
+    return row;
+  });
+  ups.forEach(u => {
+    tiles.push({ id: u.id, name: u.name, w: u.w, h: u.h, perBox: u.perBox, boxM2: u.boxM2, img: 'pending-' + u.id + '.jpg' });
+  });
+  return {
+    version: 1, brand: slug, title: brand.name + ' — آلبوم ' + albumId,
+    updated: new Date().toISOString().slice(0, 10), tiles,
+  };
+}
+function downloadJson(name, obj) {
+  const blob = new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+
+/* ---------- کارت شرکت‌ها و پنل آلبوم (v2.14) ---------- */
+let _albumOpen = null;   // {slug, album}
+function renderBrandCards() {
+  const box = $('#brandCards');
+  if (!box) return;
+  const brands = db.brandsIndex || [];
+  box.innerHTML = '';
+  const tot = $('#brandsTotal');
+  if (tot) {
+    const c = brands.reduce((n, b) => n + (b.albums || []).reduce((m, a) => m + (+a.count || 0), 0), 0);
+    tot.textContent = brands.length ? fa(brands.length) + ' شرکت · ' + fa(c) + ' عکس در آلبوم‌ها' : '';
+  }
+  if (!brands.length) {
+    box.innerHTML = '<p class="hint">هنوز آلبومی بارگذاری نشده — با آنلاین‌شدن، آلبوم شرکت‌ها می‌آید.</p>';
+    return;
+  }
+  brands.forEach(b => {
+    const albums = b.albums || [];
+    const imgs = albums.reduce((n, a) => n + (+a.count || 0), 0);
+    const kb = albums.reduce((n, a) => n + (+a.sizeKB || 0), 0);
+    // «تازه» = مجموع آپلودهای درون‌برنامه‌ای این شرکت روی همهٔ آلبوم‌هایش
+    const up = albums.reduce((n, a) => n + (((db.albumImports || {})[b.slug + '/' + a.id]) || []).length, 0);
+    const card = document.createElement('div');
+    card.className = 'brand-card';
+    card.innerHTML =
+      `<div class="brand-card-top"><b>${esc(b.name)}</b><span class="brand-badge">${fa(albums.length)} آلبوم</span></div>` +
+      (b.note ? `<span class="brand-note">${esc(b.note)}</span>` : '') +
+      `<div class="brand-stats"><span>${fa(imgs)} عکس</span><span>${fmt(kb / 1024, 1)} مگابایت</span>${up ? `<span class="brand-new">${fa(up)} تازه</span>` : ''}</div>`;
+    card.onclick = () => openAlbumPanel(b.slug, albums[0] ? albums[0].id : 'default');
+    box.appendChild(card);
+  });
+}
+function openAlbumPanel(slug, albumId) {
+  const brand = (db.brandsIndex || []).find(b => b.slug === slug);
+  if (!brand) return;
+  _albumOpen = { slug, album: albumId || 'default' };
+  const panel = $('#albumPanel');
+  if (!panel) return;
+  panel.hidden = false;
+  $('#albumPanelTitle').textContent = brand.name;
+  const a = (brand.albums || []).find(x => x.id === _albumOpen.album);
+  const tiles = (db.tiles || []).filter(t => t.brandSlug === slug && (!t.album || t.album === _albumOpen.album));
+  const ups = ((db.albumImports || {})[slug + '/' + _albumOpen.album]) || [];
+  const kb = a ? a.sizeKB : Math.round(tiles.reduce((n, t) => n + (+t.kb || 0), 0));
+  const cur = albumImagesFor(slug, _albumOpen.album);
+  let metaTxt = fa(tiles.length) + ' کاشی · ' + fmt(kb / 1024, 1) + ' مگابایت';
+  if (AL) {
+    const st = AL.albumStatus(cur.images, cur.limit);
+    metaTxt += ' · سقف ' + fa(st.limit.count) + ' عکس/' + fmt(st.limit.sizeKB / 1024, 0) + 'MB (' + fa(st.pctCount) + '٪)';
+    if (st.over) metaTxt += ' — پر';
+  }
+  $('#albumPanelMeta').textContent = metaTxt;
+  const grid = $('#albumTiles');
+  grid.innerHTML = '';
+  tiles.forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'album-tile';
+    const src = tileImgSrc(t);
+    d.innerHTML = (src ? `<img src="${esc(src)}" alt="" loading="lazy" decoding="async">` : '<span class="thumb-gen"></span>') +
+      `<span class="album-tile-name">${esc(t.name || '')}</span>`;
+    d.onclick = () => openTileModal(t.id);
+    grid.appendChild(d);
+  });
+  ups.forEach(u => {
+    const d = document.createElement('div');
+    d.className = 'album-tile is-new';
+    d.innerHTML = `<img src="${esc(u.imgData)}" alt="" loading="lazy" decoding="async"><span class="album-tile-name">${esc(u.name)}</span><span class="album-tile-kb">${fa(u.kb)}KB</span>`;
+    grid.appendChild(d);
+  });
+  if (!tiles.length && !ups.length) grid.innerHTML = '<p class="hint">این آلبوم هنوز عکس ندارد — با دکمهٔ پایین اضافه کنید.</p>';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function closeAlbumPanel() {
+  _albumOpen = null;
+  const panel = $('#albumPanel'); if (panel) panel.hidden = true;
+}
+
 /* ---------- گالری کاشی‌ها ---------- */
 const BRAND_ORDER = ['گهرفام', 'حافظ', 'ستاره میبد', 'امین'];
 function tileBrands() {
@@ -1149,17 +1450,17 @@ function currentGenPreview() {
 
 /* ---------- گالری فضاهای ALI ---------- */
 const SPACES = [
-  { img: 'tiles/img/ali/g10.jpg', title: 'سنگ مرمر کلاکاتا',  sub: 'حمام روشن با دیوار شیاردار و نور مخفی' },
-  { img: 'tiles/img/ali/g19.jpg', title: 'سنگ تیرهٔ دیزاین',   sub: 'فضای دراماتیک با آینهٔ گرد و کف طوسی' },
-  { img: 'tiles/img/ali/g26.jpg', title: 'کف سنگ مشکی',       sub: 'رگه‌های سفید براق — مناسب کف پذیرایی لوکس' },
-  { img: 'tiles/img/ali/g03.jpg', title: 'طوسی بتنی مات',     sub: 'سبک مینیمال و خنثی' },
-  { img: 'tiles/img/ali/g05.jpg', title: 'مرمر سفید براق',    sub: 'نشیمن با میز گرد و صندلی چرم' },
-  { img: 'tiles/img/ali/g21.jpg', title: 'بژ روشن و دلباز',    sub: 'نور طبیعی و کف براق' },
-  { img: 'tiles/img/ali/g01.jpg', title: 'خاکستری مدرن',      sub: 'کف بزرگ‌فرمت با مبلمان خنثی' },
-  { img: 'tiles/img/ali/g13.jpg', title: 'گرم و طبیعی',       sub: 'ترکیب چوب و سنگ کرم' },
-  { img: 'tiles/img/ali/g22.jpg', title: 'سفید و آبی فیروزه‌ای', sub: 'پذیرایی روشن با لهجهٔ رنگی' },
-  { img: 'tiles/img/ali/g04.jpg', title: 'کرم و rattan',      sub: 'فضای آرام با بافت طبیعی' },
-  { img: 'tiles/img/ali/g24.jpg', title: 'سبز و سنگ',         sub: 'حمام باغی با دیوار سنگی روشن' },
+  { img: 'tiles/img/ali/spaces/g10.jpg', title: 'سنگ مرمر کلاکاتا',  sub: 'حمام روشن با دیوار شیاردار و نور مخفی' },
+  { img: 'tiles/img/ali/spaces/g19.jpg', title: 'سنگ تیرهٔ دیزاین',   sub: 'فضای دراماتیک با آینهٔ گرد و کف طوسی' },
+  { img: 'tiles/img/ali/spaces/g26.jpg', title: 'کف سنگ مشکی',       sub: 'رگه‌های سفید براق — مناسب کف پذیرایی لوکس' },
+  { img: 'tiles/img/ali/spaces/g03.jpg', title: 'طوسی بتنی مات',     sub: 'سبک مینیمال و خنثی' },
+  { img: 'tiles/img/ali/spaces/g05.jpg', title: 'مرمر سفید براق',    sub: 'نشیمن با میز گرد و صندلی چرم' },
+  { img: 'tiles/img/ali/spaces/g21.jpg', title: 'بژ روشن و دلباز',    sub: 'نور طبیعی و کف براق' },
+  { img: 'tiles/img/ali/spaces/g01.jpg', title: 'خاکستری مدرن',      sub: 'کف بزرگ‌فرمت با مبلمان خنثی' },
+  { img: 'tiles/img/ali/spaces/g13.jpg', title: 'گرم و طبیعی',       sub: 'ترکیب چوب و سنگ کرم' },
+  { img: 'tiles/img/ali/spaces/g22.jpg', title: 'سفید و آبی فیروزه‌ای', sub: 'پذیرایی روشن با لهجهٔ رنگی' },
+  { img: 'tiles/img/ali/spaces/g04.jpg', title: 'کرم و rattan',      sub: 'فضای آرام با بافت طبیعی' },
+  { img: 'tiles/img/ali/spaces/g24.jpg', title: 'سبز و سنگ',         sub: 'حمام باغی با دیوار سنگی روشن' },
 ];
 let _spOpen = -1;
 function openSpaceAt(i) {
@@ -1209,15 +1510,39 @@ function init() {
   if (!db) { db = { tiles: [], ui: { groutColor: '#d8d2c4' } }; seedTiles(); saveDb(); }
   db.ui = db.ui || { groutColor: '#d8d2c4' };
 
+  migrateTilesV214();
   renderTiles();
   initRoomStudio();
   if (typeof initAssist === 'function') initAssist();
-  mergeCatalog().then(n => {
-    if (n > 0) { renderTiles(); scheduleRender(); toast(fa(n) + ' کاشی تازه از کاتالوگ اضافه شد ✨'); }
-  });
+  // v2.14: آلبوم شرکت‌ها — هر شرکت پوشهٔ خودش را دارد و مستقل به‌روز می‌شود
+  loadCatalog().then(n => {
+    renderTiles();
+    scheduleRender();
+    if (typeof renderBrandCards === 'function') renderBrandCards();
+    if (n > 0) toast(fa(n) + ' کاشی از آلبوم شرکت‌ها بارگذاری شد ✨');
+  }).catch(() => {});
 
   // تب‌ها
   $$('.tb').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+  // آلبوم شرکت‌ها (v2.14)
+  const albumBack = $('#albumBack');
+  if (albumBack) albumBack.onclick = () => closeAlbumPanel();
+  const albumFiles = $('#albumFiles');
+  if (albumFiles) albumFiles.onchange = async e => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!_albumOpen || !files.length) return;
+    await albumImportFiles(_albumOpen.slug, _albumOpen.album, files);
+    renderBrandCards();
+    openAlbumPanel(_albumOpen.slug, _albumOpen.album);
+  };
+  const albumExport = $('#albumExport');
+  if (albumExport) albumExport.onclick = () => {
+    if (!_albumOpen) return;
+    downloadJson('album.json', buildAlbumJson(_albumOpen.slug, _albumOpen.album));
+    toast('album.json دانلود شد — آن را در پوشهٔ همان آلبوم در مخزن جای‌گزین کنید');
+  };
 
   // جست‌وجوی کاشی‌ها (v2.13)
   const tSearch = $('#tileSearch');
