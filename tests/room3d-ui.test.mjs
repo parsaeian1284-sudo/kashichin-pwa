@@ -61,3 +61,22 @@ test('render api: never returns an external image URL to the client', () => {
   assert.ok(/data:\$\{mime\};base64,/.test(api), 'result must be inlined as dataURL');
   assert.ok(!/image:\s*url\b/.test(api), 'must not hand the raw upstream URL to the browser');
 });
+
+test('pool: the panel has a tile picker for every pool part', () => {
+  const ids = ['r3dPoolWall', 'r3dPoolFloor', 'r3dCoping', 'r3dDeck'];
+  for (const id of ids) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' missing from panel');
+    assert.ok(js.includes("'" + id + "'"), id + ' not wired in room3d.js');
+  }
+  assert.ok(html.includes('id="r3dPool"'), 'pool toggle missing');
+});
+
+test('pool: water colour and transparency are adjustable', () => {
+  assert.ok(html.includes('id="r3dWaterColor"'), 'water colour missing');
+  assert.ok(html.includes('id="r3dWaterA"'), 'water transparency missing');
+});
+
+test('pool: the room grows automatically so the pool always fits', () => {
+  assert.ok(js.includes('pw + 1.4'), 'room width must adapt to pool width');
+  assert.ok(js.includes('pl + 1.8'), 'room length must adapt to pool length');
+});

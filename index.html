@@ -508,6 +508,41 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
         </div>
       </div>
 
+      <div class="tpl-head" style="margin-top:16px"><h3>استخر (اختیاری)</h3><span>کاشی هر بخش، جدا</span></div>
+      <div class="check-row">
+        <label class="check"><input type="checkbox" id="r3dPool"> این فضا استخر دارد</label>
+      </div>
+      <div id="r3dPoolBox" hidden>
+        <div class="field-row">
+          <div class="field"><label>کاشی بدنهٔ استخر <b style="font-weight:500;opacity:.7">(زیر آب)</b></label><select id="r3dPoolWall"></select></div>
+          <div class="field"><label>کاشی کف استخر</label><select id="r3dPoolFloor"></select></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>لبهٔ استخر (کاپینگ)</label><select id="r3dCoping"></select></div>
+          <div class="field"><label>کف محوطهٔ استخر</label><select id="r3dDeck"></select></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>عرض استخر: <b id="r3dPoolWV">۳۶۰</b> سانتی‌متر</label><input type="range" id="r3dPoolW" min="150" max="1000" step="10" value="360"></div>
+          <div class="field"><label>طول استخر: <b id="r3dPoolLV">۵۲۰</b> سانتی‌متر</label><input type="range" id="r3dPoolL" min="150" max="1500" step="10" value="520"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>عمق: <b id="r3dPoolDV">۱۶۰</b> سانتی‌متر</label><input type="range" id="r3dPoolD" min="60" max="300" step="10" value="160"></div>
+          <div class="field"><label>سطح آب: <b id="r3dPoolWV2">−۲۵</b> سانتی‌متر</label><input type="range" id="r3dWaterY" min="-80" max="-2" step="2" value="-25"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>رنگ آب</label>
+            <select id="r3dWaterColor">
+              <option value="96,178,190" selected>فیروزه‌ای</option>
+              <option value="64,150,170">آبی عمیق</option>
+              <option value="120,196,180">سبز-آبی استخری</option>
+              <option value="40,110,150">آبی نفتی</option>
+              <option value="170,200,180">شفاف روشن</option>
+            </select>
+          </div>
+          <div class="field"><label>شفافیت آب: <b id="r3dWaterAV">۶۲</b>٪</label><input type="range" id="r3dWaterA" min="20" max="95" step="5" value="62"></div>
+        </div>
+      </div>
+
       <div class="btn-row" style="margin-top:12px">
         <button id="r3dReset" class="btn ghost">بازگشت دوربین</button>
         <button id="r3dExport" class="btn primary">دانلود این رندر</button>
@@ -670,7 +705,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.24</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. رندر سه‌بعدی اتاق با کاشی جدا برای کف و هر دیوار.</p>
+      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.25</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. رندر سه‌بعدی اتاق و استخر، با کاشی جدا برای کف، هر دیوار، بدنه و کف استخر.</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="مثلاً هلدینگ سامان — شعبه مرکزی" maxlength="50">
