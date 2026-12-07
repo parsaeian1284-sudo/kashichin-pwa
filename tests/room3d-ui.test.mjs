@@ -57,6 +57,7 @@ test('room3d: engine and UI are precached for offline use', () => {
 test('render api: never returns an external image URL to the client', () => {
   // اگر مدل URL داد، سرور خودش دانلود و به dataURL تبدیل می‌کند
   assert.ok(api.includes('arrayBuffer()'), 'server must fetch the remote image itself');
-  assert.ok(api.includes('data:image/png;base64,'), 'result must be inlined as dataURL');
+  // نتیجه همیشه به‌صورت dataURL درون‌خطی برمی‌گردد؛ mime از پاسخ سرویس خوانده می‌شود
+  assert.ok(/data:\$\{mime\};base64,/.test(api), 'result must be inlined as dataURL');
   assert.ok(!/image:\s*url\b/.test(api), 'must not hand the raw upstream URL to the browser');
 });
