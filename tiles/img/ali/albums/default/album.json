@@ -1,7 +1,21 @@
 {
  "version": 1,
  "brand": "ali",
- "title": "ALI — آلبوم اصلی",
+ "title": "نمونهٔ ALI — آلبوم اصلی",
  "updated": "2026-12-07",
- "tiles": []
+ "tiles": [
+  {
+   "id": "ali-sample",
+   "name": "نمونهٔ ALI — جای عکس شما",
+   "w": 120,
+   "h": 120,
+   "perBox": 2,
+   "boxM2": 2.88,
+   "grout": 2,
+   "groutColor": "#d8d2c4",
+   "pattern": "marble",
+   "base": "#e6e1d6",
+   "seed": 12005
+  }
+ ]
 }

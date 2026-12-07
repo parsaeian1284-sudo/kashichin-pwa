@@ -54,7 +54,15 @@ test('tiles/brands.json + album.json are valid and every image exists', () => {
         `brands.json count wrong for ${b.slug}/${a.id}: says ${a.count}, disk has ${files} files + ${patternOnly} pattern tiles`);
     }
   }
-  assert.ok(totalTiles >= 100, `expected >= 100 tiles across albums, found ${totalTiles}`);
+  /* v2.22: کاربر کاتالوگ را خالی کرد تا عکس خودش را بگذارد؛ قاعده عوض شد:
+   * هر ۵ شرکت باید دست‌کم یک نمونه داشته باشند (ساختار نمرده) ولی دیگر
+   * صدها کاشی‌ای که عکسشان اشتباه بود وجود ندارد. */
+  assert.equal(brands.brands.length, 5, `expected 5 brands, found ${brands.brands.length}`);
+  for (const b of brands.brands) {
+    const n = b.albums.reduce((m, a) => m + (+a.count || 0), 0);
+    assert.ok(n >= 1, `brand ${b.slug} has no tiles — the upload entry point needs one row to exist`);
+  }
+  assert.ok(totalTiles >= 5, `expected >= 5 tiles (one per brand), found ${totalTiles}`);
   assert.ok(!fs.existsSync(path.join(ROOT, 'tiles/catalog.json')), 'legacy tiles/catalog.json must be removed');
 });
 

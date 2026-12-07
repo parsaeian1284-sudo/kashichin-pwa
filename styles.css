@@ -977,6 +977,9 @@ html.dark .tile-card .thumb-gen {
   transition:background .15s ease, border-color .15s ease; }
 .btn-ghost:hover { background:#fff; border-color:rgba(201,162,39,.55); }
 .btn-ghost:focus-visible { outline:2px solid #c9a227; outline-offset:2px; }
+.btn-ghost.is-cta { background:linear-gradient(135deg,#c9a227,#a8841b); color:#fff; border-color:transparent; font-weight:700; }
+.btn-ghost.is-cta:hover { background:linear-gradient(135deg,#d4ad2c,#b8911f); border-color:transparent; }
+body.dark .btn-ghost.is-cta { background:linear-gradient(135deg,#c9a227,#8d7016); color:#fff; }
 body.dark .brand-card { background:linear-gradient(160deg,rgba(201,162,39,.16),rgba(38,35,31,.85) 60%,rgba(30,28,25,.95)); border-color:rgba(201,162,39,.34); }
 body.dark .brands-head h3, body.dark .tiles-head h3 { color:#efe8da; }
 body.dark .brand-note, body.dark .brand-stats { color:#b6ae9f; }
