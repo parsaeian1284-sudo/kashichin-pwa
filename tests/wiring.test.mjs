@@ -154,3 +154,33 @@ test('quote.js is loaded before plan.js uses it', () => {
   assert.ok(indexHtml.indexOf('lib/quote.js') < indexHtml.indexOf('plan.js'),
     'quote.js must load before plan.js');
 });
+
+/* ---------------- v2.20: خروجی اکسل ---------------- */
+
+test('the PDF no longer promises a file that does not exist', () => {
+  /* در v2.19 نوشته بودم «جزئیات کامل در فایل اکسل» ولی هیچ اکسلی
+   * ساخته نمی‌شد. این تست جلوی تکرارش را می‌گیرد. */
+  const plan = read('plan.js');
+  const claimsExcel = /فایل اکسل/.test(plan);
+  const buildsExcel = /function planExportQuoteCsv/.test(plan) && /kcCsv/.test(plan);
+  assert.ok(!claimsExcel || buildsExcel,
+    'PDF mentions an Excel file but no exporter exists');
+});
+
+test('the Excel button exists, is bound, and uses the CSV engine', () => {
+  const app = read('app.js');
+  const plan = read('plan.js');
+  assert.ok(indexHtml.includes('id="rmQuoteCsv"'), 'Excel button missing from markup');
+  assert.match(app, /rmQuoteCsv/, 'Excel button never bound');
+  assert.match(plan, /planExportQuoteCsv/, 'exporter function missing');
+  assert.ok(indexHtml.indexOf('lib/csv.js') < indexHtml.indexOf('plan.js'),
+    'csv.js must load before plan.js');
+});
+
+test('the Excel export validates too — same guard as the PDF', () => {
+  const plan = read('plan.js');
+  const fn = plan.slice(plan.indexOf('function planExportQuoteCsv'));
+  const body = fn.slice(0, fn.indexOf('\nfunction '));
+  assert.match(body, /validate\(rows, tot\)/, 'CSV export skips validation');
+  assert.match(body, /text\/csv;charset=utf-8/, 'wrong or missing MIME type');
+});
