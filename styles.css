@@ -984,3 +984,78 @@ body.dark .album-panel { background:rgba(34,32,28,.8); border-color:rgba(201,162
 body.dark .btn-ghost { background:rgba(52,48,42,.9); color:#e9e1d2; border-color:rgba(255,255,255,.16); }
 body.dark .album-tile { background:#2c2926; border-color:rgba(255,255,255,.09); }
 body.dark .album-tile-name { color:#cfc6b6; }
+
+/* ============ v2.16: ساخت اتاق از عکس کاربر ============ */
+.ru-sheet { max-width: 760px; }
+.ru-pick { cursor: pointer; text-align: center; }
+.ru-stage {
+  position: relative; margin-top: 12px;
+  border-radius: 14px; overflow: hidden;
+  background: #1a1a1a; line-height: 0;
+}
+.ru-stage img { width: 100%; height: auto; display: block; opacity: .96; }
+.ru-stage canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  cursor: crosshair; touch-action: none;
+}
+.ru-tip {
+  position: absolute; top: 8px; inset-inline-start: 8px;
+  background: rgba(0,0,0,.62); color: #fff;
+  font-size: 11.5px; font-weight: 700;
+  padding: 4px 9px; border-radius: 999px;
+  pointer-events: none;
+}
+#ruDimsRow { margin-top: 8px; }
+#ruStatus { min-height: 18px; color: var(--acc-text, #a34c20); font-weight: 700; }
+
+/* کارت «اتاق خودت را بساز» */
+.ls-card.ls-add {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; min-height: 132px;
+  border: 2px dashed rgba(166,124,34,.42);
+  background: rgba(166,124,34,.05);
+  color: var(--fg, #2b2b2b);
+}
+.ls-card.ls-add:hover { border-color: var(--gold, #a67c22); background: rgba(166,124,34,.11); }
+.ls-add-ico {
+  font-size: 26px; font-weight: 300; line-height: 1;
+  color: var(--gold, #a67c22);
+}
+.ls-card.ls-add .ls-meta { text-align: center; }
+.ls-card.ls-add .ls-meta i { opacity: .72; }
+
+/* اتاق کاربر: نشان و ضربدر حذف */
+.ls-card.is-user { position: relative; }
+.ls-card.is-user .ls-badge {
+  background: linear-gradient(135deg, #a67c22, #c9a227);
+  color: #1b1408;
+}
+.ls-del {
+  position: absolute; top: 6px; inset-inline-end: 6px;
+  width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: rgba(0,0,0,.58); color: #fff;
+  font-size: 15px; line-height: 1; cursor: pointer;
+  opacity: 0; transition: opacity .15s ease;
+}
+.ls-card.is-user:hover .ls-del,
+.ls-card.is-user:focus-within .ls-del { opacity: 1; }
+.ls-del:hover { background: #b91c1c; }
+
+/* دستگیرهٔ اسلایدر قبل/بعد — قبلاً فقط مکان‌نما عوض می‌شد و کاربر نمی‌دانست */
+.ls-cvwrap.comparing { position: relative; }
+.ls-cvwrap.comparing::after {
+  content: '◀ قبل   بعد ▶';
+  position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+  background: rgba(0,0,0,.62); color: #fff;
+  font-size: 11px; font-weight: 700; letter-spacing: .2px;
+  padding: 4px 10px; border-radius: 999px;
+  pointer-events: none; white-space: nowrap;
+}
+
+html.dark .ru-stage { background: #0d0d0d; }
+html.dark .ls-card.ls-add {
+  border-color: rgba(201,162,39,.42);
+  background: rgba(201,162,39,.07);
+  color: #e8e2d6;
+}
