@@ -6,23 +6,51 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-test('tiles/catalog.json has valid schema, unique IDs, and existing images', () => {
-  const raw = fs.readFileSync(path.join(ROOT, 'tiles/catalog.json'), 'utf8');
-  const cat = JSON.parse(raw);
-  assert.ok(Array.isArray(cat.tiles) && cat.tiles.length >= 300, 'catalog should have >= 300 tiles');
-  const ids = new Set();
-  for (const t of cat.tiles) {
-    assert.ok(t.id && typeof t.id === 'string', 'tile id must be non-empty string');
-    assert.ok(!ids.has(t.id), `duplicate tile id: ${t.id}`);
-    ids.add(t.id);
-    assert.ok(typeof t.w === 'number' && t.w > 0, `invalid width on ${t.id}`);
-    assert.ok(typeof t.h === 'number' && t.h > 0, `invalid height on ${t.id}`);
-    assert.ok(typeof t.perBox === 'number' && t.perBox >= 1, `invalid perBox on ${t.id}`);
-    assert.ok(typeof t.boxM2 === 'number' && t.boxM2 > 0, `invalid boxM2 on ${t.id}`);
-    if (t.img) {
-      assert.ok(fs.existsSync(path.join(ROOT, t.img)), `missing tile image: ${t.img}`);
+test('tiles/brands.json + album.json are valid and every image exists', () => {
+  const brands = JSON.parse(fs.readFileSync(path.join(ROOT, 'tiles/brands.json'), 'utf8'));
+  assert.ok(Array.isArray(brands.brands) && brands.brands.length >= 5, 'brands.json should list >= 5 companies');
+  assert.ok(Array.isArray(brands.order) && brands.order.length, 'brands.json must define order');
+
+  // هر slug در order باید در brands باشد، و برعکس (بدون شرکت یتیم)
+  const slugs = brands.brands.map(b => b.slug);
+  for (const s of brands.order) assert.ok(slugs.includes(s), `order references unknown brand: ${s}`);
+  for (const s of slugs) assert.ok(brands.order.includes(s), `brand not present in order: ${s}`);
+
+  let totalTiles = 0;
+  const seen = new Set();
+  for (const b of brands.brands) {
+    assert.match(b.slug, /^[a-z0-9][a-z0-9-]*$/, `bad slug: ${b.slug}`);
+    assert.ok(b.name && typeof b.name === 'string', `brand ${b.slug} needs a display name`);
+    assert.ok(Array.isArray(b.albums) && b.albums.length, `brand ${b.slug} needs an album`);
+    for (const a of b.albums) {
+      const adir = path.join(ROOT, 'tiles/img', b.slug, 'albums', a.id);
+      assert.ok(fs.existsSync(adir), `album dir missing: ${b.slug}/${a.id}`);
+      const aj = path.join(adir, 'album.json');
+      assert.ok(fs.existsSync(aj), `album.json missing: ${b.slug}/${a.id}`);
+      const cat = JSON.parse(fs.readFileSync(aj, 'utf8'));
+      assert.equal(cat.brand, b.slug, `album.json brand mismatch in ${b.slug}/${a.id}`);
+      assert.ok(Array.isArray(cat.tiles), `album.json tiles must be an array: ${b.slug}/${a.id}`);
+      for (const t of cat.tiles) {
+        assert.ok(t.id && typeof t.id === 'string', 'tile id required');
+        assert.ok(!seen.has(t.id), `duplicate tile id across albums: ${t.id}`);
+        seen.add(t.id);
+        totalTiles++;
+        assert.ok(typeof t.w === 'number' && t.w > 0, `invalid width: ${t.id}`);
+        assert.ok(typeof t.h === 'number' && t.h > 0, `invalid height: ${t.id}`);
+        assert.ok(typeof t.perBox === 'number' && t.perBox >= 1, `invalid perBox: ${t.id}`);
+        assert.ok(typeof t.boxM2 === 'number' && t.boxM2 > 0, `invalid boxM2: ${t.id}`);
+        if (t.img) assert.ok(fs.existsSync(path.join(adir, t.img)), `missing tile image: ${b.slug}/${a.id}/${t.img}`);
+      }
+    }
+    // شمارش اعلام‌شده در brands.json باید با دیسک بخواند (کنترل منفی: عدد جعلی رد می‌شود)
+    for (const a of b.albums) {
+      const adir = path.join(ROOT, 'tiles/img', b.slug, 'albums', a.id);
+      const onDisk = fs.readdirSync(adir).filter(f => /\.(jpg|jpeg|png|webp|avif)$/i.test(f)).length;
+      assert.equal(a.count, onDisk, `brands.json count wrong for ${b.slug}/${a.id}: says ${a.count}, disk has ${onDisk}`);
     }
   }
+  assert.ok(totalTiles >= 300, `expected >= 300 tiles across albums, found ${totalTiles}`);
+  assert.ok(!fs.existsSync(path.join(ROOT, 'tiles/catalog.json')), 'legacy tiles/catalog.json must be removed');
 });
 
 test('sw.js ASSETS all exist on disk', () => {
