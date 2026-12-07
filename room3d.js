@@ -166,6 +166,23 @@
       wallR: mk(($('r3dRight') || {}).value),
       back: mk(($('r3dBack') || {}).value),
     };
+    /* اگر پریست انتخاب شده، انتخاب‌های دستی از قبل ست شده‌اند؛
+     * اینجا فقط مطمئن می‌شویم همهٔ سطوح پریست پر باشند. */
+    const presetSel = $('r3dPreset');
+    if (presetSel && presetSel.value && window.kcRender3d.applyTilePreset) {
+      const rec = presetRecords().find(x => x.id === presetSel.value);
+      if (rec && rec.tileId) {
+        const t = tileOf(rec.tileId);
+        if (t) {
+          const gg = groutMm / 1000;
+          const made = { tex: texFor(t, groutMm, rec.tileId + '|' + groutMm), gloss: gloss, grout: gg };
+          const all = {};
+          PRESET_MAP.forEach(([part]) => { all[part] = made; });
+          Object.assign(pick, window.kcRender3d.applyTilePreset(pick, all));
+        }
+      }
+    }
+
     // براقیت فقط روی سطوح بافت‌دار معنی دارد
     Object.keys(pick).forEach(k => { if (!pick[k]) delete pick[k]; });
 
@@ -219,6 +236,110 @@
   }
 
   /* ---- انتخابگرها ---- */
+  /* ---------- پریست از «فضاهای من» ----------
+   * برای هر محیطی که عکس کدگذاری‌شده دارد، یک گزینه می‌سازیم. با انتخاب
+   * آن، کاشیِ کف/دیوار/بدنهٔ استخر/کف استخر/لبه/محوطه از همان محیط
+   * می‌آید و چهار انتخاب دستی هم‌زمان به‌روز می‌شوند، تا کاربر ببیند
+   * واقعاً چه چیزی اعمال شده.
+   */
+  const PRESET_MAP = [
+    ['floor', 'r3dFloor'],
+    ['wall', 'r3dLeft'],
+    ['poolWall', 'r3dPoolWall'],
+    ['poolFloor', 'r3dPoolFloor'],
+    ['coping', 'r3dCoping'],
+    ['deck', 'r3dDeck'],
+  ];
+
+  function presetRecords() {
+    try {
+      if (!window.kcSpacesUi) return [];
+      return window.kcSpacesUi.records() || [];
+    } catch (e) { return []; }
+  }
+
+  function fillPresets() {
+    const sel = $('r3dPreset');
+    const hint = $('r3dPresetHint');
+    if (!sel) return;
+    const recs = presetRecords();
+    sel.textContent = '';
+    const none = document.createElement('option');
+    none.value = '';
+    none.textContent = recs.length ? '— دستی (انتخاب پایین) —' : '— هنوز عکسی در «فضاهای من» نیست —';
+    sel.appendChild(none);
+
+    recs.forEach(r => {
+      const o = document.createElement('option');
+      o.value = r.id;
+      const spName = r.spaceId ? (window.kcSpaces.spaceById(r.spaceId) || {}).fa || r.spaceId : '';
+      o.textContent = spName + ' — ' + (r.title || '') + (r.part ? ' (' + window.kcSpaces.partLabel(r.part) + ')' : '');
+      sel.appendChild(o);
+    });
+
+    sel.onchange = () => {
+      const id = sel.value;
+      const rec = recs.find(x => x.id === id);
+      if (!rec) {
+        if (hint) hint.textContent = 'انتخاب دستی است — هر سطح را خودتان تعیین کنید';
+        return;
+      }
+      applyPreset(rec, hint);
+    };
+    if (hint) {
+      hint.textContent = recs.length
+        ? fa(recs.length) + ' پریست آماده از فضاهای شما'
+        : 'اول در «فضاهای من» عکس و محیط را کدگذاری کنید';
+    }
+  }
+
+  function applyPreset(rec, hint) {
+    const S = window.kcSpaces;
+    if (!S) return;
+    /* کدام انتخاب دستی با کدام بخش پر شود؟ */
+    const partToSelect = {
+      floor: 'r3dFloor',
+      wall: 'r3dLeft',
+      poolWall: 'r3dPoolWall',
+      poolFloor: 'r3dPoolFloor',
+      coping: 'r3dCoping',
+      deck: 'r3dDeck',
+      backsplash: 'r3dLeft',
+      niche: 'r3dLeft',
+      ramp: 'r3dDeck',
+    };
+    /* انتخاب یک کاشی برای آن بخش. اگر رکورد «کاشی» دارد، همان؛ وگرنه
+     * کاشی انتخاب‌شدهٔ فعلی می‌ماند. */
+    const pickTile = rec.tileId || null;
+    if (pickTile) {
+      const t = tileOf(pickTile);
+      if (t) {
+        const target = partToSelect[rec.part] || 'r3dFloor';
+        const el = $(target);
+        if (el) { el.value = pickTile; }
+        // دیوارها را هم هم‌زمان ست می‌کنیم تا صحنه یک‌دست باشد
+        if (rec.part === 'wall' || rec.part === 'niche' || rec.part === 'backsplash') {
+          ['r3dLeft', 'r3dRight', 'r3dBack'].forEach(sid => { const s2 = $(sid); if (s2) s2.value = pickTile; });
+        }
+      }
+    }
+    /* استخر: اگر محیط رکورد «استخر» است، استخر را روشن کن */
+    if (rec.spaceId === 'pool') {
+      const chk = $('r3dPool');
+      if (chk && !chk.checked) {
+        chk.checked = true;
+        const box = $('r3dPoolBox');
+        if (box) box.hidden = false;
+      }
+    }
+    R3D.rays = {};
+    render();
+    if (hint) {
+      const spName = (S.spaceById(rec.spaceId) || {}).fa || '';
+      hint.textContent = 'پریست «' + spName + '» اعمال شد — ' + (rec.title || '') + '. می‌توانید هر سطح را دستی عوض کنید.';
+    }
+  }
+
   function fillSelects() {
     const ids = ['r3dFloor', 'r3dLeft', 'r3dRight', 'r3dBack'];
     const tiles = (window.db && Array.isArray(db.tiles)) ? db.tiles : [];
@@ -290,6 +411,7 @@
     R3D.open = true;
     R3D.rays = {};
     fillSelects();
+    fillPresets();
     syncLabels();
     m.classList.add('show');
     render();
@@ -540,7 +662,12 @@
     }
   }
 
-  window.kcRoom3d = { open: open, close: close, render: render, bind: bind };
+  window.kcRoom3d = {
+    open: open, close: close, render: render, bind: bind,
+    /* وقتی کاربر در «فضاهای من» عکس یا کاشیِ تازه اضافه کرد، این را
+     * صدا می‌زنیم تا فهرست پریست‌ها بی‌درنگ تازه شود — بدون بستن پنل. */
+    refreshPresets: function () { try { fillPresets(); } catch (e) {} },
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
   else bind();

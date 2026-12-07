@@ -195,3 +195,39 @@ test('spaces: the photo lives in IndexedDB, the geometry in localStorage', () =>
   // localStorage فقط برای متادیتا
   assert.ok(ui.includes('S.serialize'), 'metadata must be serialised (photos stripped)');
 });
+
+test('spaces: a room can be bound to a specific tile for the 3D preset', () => {
+  const rec = S.makeRecord({ spaceId: 'pool', quads: [Q], tileId: 't-123' });
+  assert.equal(rec.tileId, 't-123');
+  // ذخیره‌سازی و بازخوانی این پیوند را نگه می‌دارد
+  const back = S.deserialize(S.serialize([rec]));
+  assert.equal(back[0].tileId, 't-123');
+  // و ورودی نامعتبر پیوند نمی‌سازد
+  assert.equal(S.makeRecord({ spaceId: 'pool', quads: [Q], tileId: 42 }).tileId, undefined);
+});
+
+test('render3d: applyTilePreset covers floor, all walls and every pool surface', () => {
+  const R = require('../lib/render3d.js');
+  const t = { tex: null, gloss: 0.5, grout: 0.003 };
+  const out = R.applyTilePreset({}, {
+    floor: t, wall: t, poolWall: t, poolFloor: t, coping: t, deck: t,
+  });
+  assert.equal(out.floor, t);
+  assert.equal(out.wallL, t, 'left wall');
+  assert.equal(out.wallR, t, 'right wall');
+  assert.equal(out.back, t, 'far wall');
+  assert.equal(out.poolWall, t);
+  assert.equal(out.poolFloor, t);
+  assert.equal(out.coping, t);
+  assert.equal(out.deck, t);
+});
+
+test('render3d: a partial preset leaves the other surfaces alone', () => {
+  const R = require('../lib/render3d.js');
+  const floor = { tex: null, gloss: 0.2 };
+  const keep = { tex: null, gloss: 0.9 };
+  const out = R.applyTilePreset({ floor: floor, wallL: keep }, { poolFloor: floor });
+  assert.equal(out.floor, floor, 'floor must be untouched');
+  assert.equal(out.wallL, keep, 'wall must be untouched');
+  assert.equal(out.poolFloor, floor, 'only the requested surface changes');
+});
