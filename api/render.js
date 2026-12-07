@@ -1,25 +1,31 @@
-/* Vercel Serverless Function — رندر فوتورئال با هوش مصنوعی تصویری
+/* Vercel Serverless Function — رندر فوتورئال با هوش مصنوعی تصویری (v2.24)
  *
  * چرا سرور: کلید API هرگز نباید در app.js یا index.html باشد؛ هر کسی
  * می‌تواند آن را از مرورگر بخواند و به هزینهٔ شما استفاده کند.
  *
  * جریان کار:
  *   ۱) مرورگر یک رندر سه‌بعدی کوچک + توضیح «کف این، دیوار چپ این…» می‌فرستد
- *   ۲) سرور همان را به مدل تصویری می‌دهد (image edit) تا فوتورئال شود
+ *   ۲) سرور با اولین تأمین‌کنندهٔ تنظیم‌شده تصویر می‌سازد
  *   ۳) عکس به‌صورت dataURL برمی‌گردد؛ جایی ذخیره نمی‌شود
  *
- * حفاظت (همان الگوی api/assist.js):
- *   - بدون کلید → ۲۰۰ با configured:false، سایت بی‌صدا به حالت آفلاین می‌رود
- *   - سقف بسیار سخت روی اندازهٔ بدنه (عکس + متن)
- *   - محدودساز نرخ per-IP کوتاه‌مدت و روزانه — چون هر تصویر برای شما هزینه دارد
- *   - ورودی مرورگر هرگز به‌صورت خام به مدل نمی‌رود؛ فقط برچسب‌های مجاز
+ * ترتیب انتخاب تأمین‌کننده (lib/providers.js):
+ *   AI_PROVIDER اگر تنظیم شده باشد، وگرنه اولین کلید موجود از
+ *   Gemini (سهمیهٔ رایگان) → OpenAI → DashScope/Qwen.
+ *
+ * حفاظت:
+ *   - بدون کلید → ۲۰۰ با configured:false، سایت بی‌صدا آفلاین می‌ماند
+ *   - سقف بسیار سخت روی اندازهٔ بدنه
+ *   - محدودساز نرخ per-IP کوتاه‌مدت و روزانه — هر تصویر هزینه دارد
+ *   - ورودی مرورگر هرگز خام به مدل نمی‌رود؛ فقط برچسب‌های پاک‌سازی‌شده
+ *   - خطای تأمین‌کننده لاگ می‌شود، نه به مرورگر لو می‌رود
  */
 const { check: rlCheck, prune: rlPrune } = require('../lib/ratelimit.js');
+const P = require('../lib/providers.js');
 
 /* تصویر گران است: سقف‌ها عمداً سخت‌گیرانه‌اند */
-const RL_SHORT = { limit: 3, windowMs: 60 * 1000 };         // ۳ تصویر در دقیقه
+const RL_SHORT = { limit: 3, windowMs: 60 * 1000 };          // ۳ تصویر در دقیقه
 const RL_DAY = { limit: 40, windowMs: 24 * 60 * 60 * 1000 }; // ۴۰ تصویر در روز
-const MAX_BODY_BYTES = 3.2 * 1024 * 1024;                    // ~۳ مگابایت
+const MAX_BODY_BYTES = 3.2 * 1024 * 1024;                     // ~۳ مگابایت
 const MAX_LABEL = 90;
 
 const rlShortState = new Map();
@@ -33,16 +39,25 @@ function clientIp(req) {
   return first || (req && req.socket && req.socket.remoteAddress) || 'unknown';
 }
 
-function rateLimitHit(req, res) {
+/* سقف‌های مؤثر: اگر مدل رایگان است، سقف روزانه بالاتر می‌رود */
+function limitsFor(provider) {
+  if (provider === 'gemini') {
+    return { short: { limit: 4, windowMs: 60 * 1000 }, day: { limit: 80, windowMs: 24 * 60 * 60 * 1000 } };
+  }
+  return { short: RL_SHORT, day: RL_DAY };
+}
+
+function rateLimitHit(req, res, provider) {
+  const L = limitsFor(provider);
   const now = Date.now();
   if (now - rlLastPrune > 10 * 60 * 1000) {
     rlLastPrune = now;
-    rlPrune(rlShortState, now, RL_SHORT.windowMs);
-    rlPrune(rlDayState, now, RL_DAY.windowMs);
+    rlPrune(rlShortState, now, L.short.windowMs);
+    rlPrune(rlDayState, now, L.day.windowMs);
   }
   const ip = clientIp(req);
-  const a = rlCheck(rlShortState, ip, now, RL_SHORT);
-  const b = rlCheck(rlDayState, ip, now, RL_DAY);
+  const a = rlCheck(rlShortState, ip, now, L.short);
+  const b = rlCheck(rlDayState, ip, now, L.day);
   if (!a.allowed || !b.allowed) {
     const retryAfterSec = Math.max(a.retryAfterSec, b.retryAfterSec);
     res.setHeader('Retry-After', String(retryAfterSec));
@@ -59,21 +74,24 @@ function cleanLabel(s) {
 
 /* آیا dataURL واقعاً یک JPEG/PNG است؟ (جلوی هر محتوای دیگری را می‌گیرد) */
 function isImageDataUrl(s) {
-  return typeof s === 'string'
-    && /^data:image\/(jpeg|jpg|png);base64,[A-Za-z0-9+/=\s]+$/.test(s.slice(0, 64) + s.slice(64, 200))
-    && s.length > 200
-    && s.length < 2.6 * 1024 * 1024;
+  if (typeof s !== 'string' || s.length < 200 || s.length > 2.6 * 1024 * 1024) return false;
+  const head = s.slice(0, 120);
+  return /^data:image\/(jpeg|jpg|png);base64,[A-Za-z0-9+/=]/.test(head);
+}
+
+function splitDataUrl(s) {
+  const m = /^data:(image\/[a-z+]+);base64,(.+)$/i.exec(s || '');
+  if (!m) return null;
+  return { mime: m[1] === 'image/jpg' ? 'image/jpeg' : m[1], b64: m[2] };
 }
 
 function buildPrompt(body) {
   const p = body.panels || {};
   const room = body.room || {};
-  const labels = {
-    floor: cleanLabel(p.floor),
-    left: cleanLabel(p.left),
-    right: cleanLabel(p.right),
-    back: cleanLabel(p.back),
-  };
+  const floor = cleanLabel(p.floor);
+  const left = cleanLabel(p.left);
+  const right = cleanLabel(p.right);
+  const back = cleanLabel(p.back);
   const grout = Number(body.groutMm) || 0;
   const gloss = Number(body.gloss) || 0;
   const w = Math.round((Number(room.W) || 3) * 100);
@@ -89,10 +107,10 @@ function buildPrompt(body) {
     'Photorealistic interior photograph of a small tiled room, ' + w + '×' + l + ' cm floor, ' + h + ' cm walls.',
     'Keep the exact geometry, perspective and surface boundaries of the reference render: same room, same camera angle.',
     'Replace every flat surface with realistic ceramic tiles following the reference layout and colours:',
-    '  • FLOOR: ' + labels.floor + ' — ' + finish + ', grout lines ' + grout + ' mm, visible bevel on tile edges.',
-    '  • LEFT WALL: ' + labels.left + '.',
-    '  • RIGHT WALL: ' + labels.right + '.',
-    '  • FAR WALL: ' + labels.back + '.',
+    '  • FLOOR: ' + floor + ' — ' + finish + ', grout lines ' + grout + ' mm, visible bevel on tile edges.',
+    '  • LEFT WALL: ' + left + '.',
+    '  • RIGHT WALL: ' + right + '.',
+    '  • FAR WALL: ' + back + '.',
     'Requirements: physically correct perspective and shadows, crisp grout joints of even width, subtle specular highlights,',
     'realistic natural light from a window on the left, soft contact shadows at the wall-floor junction,',
     'architectural photography, 35mm lens, sharp focus, no people, no text, no watermarks, no furniture.',
@@ -110,13 +128,33 @@ async function fetchWithTimeout(url, opts, ms) {
   }
 }
 
+/* multipart فقط برای مسیر OpenAI لازم است */
+function openAIMultipart(spec, imgB64) {
+  const form = new FormData();
+  form.append('model', spec.multipart.model);
+  form.append('prompt', spec.multipart.prompt);
+  form.append('size', spec.multipart.size);
+  form.append('quality', spec.multipart.quality);
+  form.append('input_fidelity', spec.multipart.input_fidelity);
+  const bin = Buffer.from(imgB64, 'base64');
+  form.append('image', new Blob([bin], { type: spec.multipart.imageMime }), 'room.jpg');
+  return form;
+}
+
 module.exports = async function handler(req, res) {
-  const apiKey = process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '';
-  const imageModel = process.env.AI_IMAGE_MODEL || 'gpt-image-1';
-  const baseUrl = String(process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
+  const env = process.env;
+  const provider = P.pickProvider(env);
+  const model = provider ? P.defaultModel(provider, env) : '';
 
   if (req.method === 'GET') {
-    res.status(200).json({ ok: true, configured: Boolean(apiKey), model: apiKey ? imageModel : null });
+    res.status(200).json({
+      ok: true,
+      configured: Boolean(provider),
+      provider: provider || null,
+      providerLabel: provider ? P.label(provider) : null,
+      model: provider ? model : null,
+      free: provider === 'gemini',
+    });
     return;
   }
   if (req.method !== 'POST') {
@@ -124,7 +162,6 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  // طول بدنه را Vercel می‌دهد؛ اما به آن تکیه نمی‌کنیم و خودمان هم می‌سنجیم
   const cl = +((req.headers || {})['content-length'] || 0);
   if (cl > MAX_BODY_BYTES) {
     res.status(413).json({ ok: false, error: 'Payload too large' });
@@ -132,9 +169,9 @@ module.exports = async function handler(req, res) {
   }
 
   // حتی بدون کلید هم محدود می‌کنیم تا این endpoint probe رایگان نشود
-  if (rateLimitHit(req, res)) return;
+  if (rateLimitHit(req, res, provider)) return;
 
-  if (!apiKey) {
+  if (!provider) {
     res.status(200).json({ ok: false, mode: 'offline' });
     return;
   }
@@ -151,71 +188,86 @@ module.exports = async function handler(req, res) {
     res.status(400).json({ ok: false, error: 'Invalid image' });
     return;
   }
+  const img = splitDataUrl(body.image);
+  if (!img) {
+    res.status(400).json({ ok: false, error: 'Invalid image' });
+    return;
+  }
+
+  const spec = P.build(provider, {
+    key: P.keyOf(provider, env),
+    model,
+    prompt: buildPrompt(body),
+    mime: img.mime,
+    b64: img.b64,
+    baseUrl: provider === 'gemini' ? env.GEMINI_BASE_URL
+      : provider === 'dashscope' ? env.DASHSCOPE_BASE_URL
+        : env.AI_BASE_URL,
+  });
+  if (!spec) {
+    res.status(200).json({ ok: false, mode: 'offline' });
+    return;
+  }
 
   try {
-    const form = new FormData();
-    form.append('model', imageModel);
-    form.append('prompt', buildPrompt(body));
-    form.append('size', '1024x1024');
-    form.append('quality', 'medium');
-    form.append('input_fidelity', 'high');        // هندسهٔ رندر حفظ شود
-    // تبدیل dataURL به Blob برای آپلود multipart
-    const m = /^data:(image\/[a-z]+);base64,(.+)$/.exec(body.image);
-    if (!m) {
-      res.status(400).json({ ok: false, error: 'Invalid image' });
-      return;
+    let r;
+    if (spec.multipart) {
+      r = await fetchWithTimeout(spec.url, {
+        method: 'POST',
+        headers: spec.headers,
+        body: openAIMultipart(spec, img.b64),
+      }, P.timeoutFor(provider));
+    } else {
+      r = await fetchWithTimeout(spec.url, {
+        method: 'POST',
+        headers: spec.headers,
+        body: JSON.stringify(spec.body),
+      }, P.timeoutFor(provider));
     }
-    const bin = Buffer.from(m[2], 'base64');
-    form.append('image', new Blob([bin], { type: m[1] }), 'room.jpg');
-
-    const r = await fetchWithTimeout(`${baseUrl}/images/edits`, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${apiKey}` },
-      body: form,
-    }, 60000);
 
     if (!r.ok) {
-      // پیام سرور را لو نمی‌دهیم؛ فقط لاگ سمت ما
       const txt = await r.text().catch(() => '');
-      console.error('render upstream failed', r.status, txt.slice(0, 300));
-      res.status(200).json({ ok: false, mode: 'upstream', status: r.status });
+      console.error('render upstream failed', provider, r.status, txt.slice(0, 300));
+      res.status(200).json({ ok: false, mode: 'upstream', provider, status: r.status });
       return;
     }
 
     const data = await r.json();
-    const item = data && data.data && data.data[0];
-    const b64 = item && (item.b64_json || null);
-    const url = item && (item.url || null);
-    if (!b64 && !url) {
-      res.status(200).json({ ok: false, mode: 'empty' });
+    const out = P.parse(provider, data);
+    if (!out) {
+      res.status(200).json({ ok: false, mode: 'empty', provider });
       return;
     }
-    if (b64) {
-      res.status(200).json({ ok: true, mode: 'online', image: `data:image/png;base64,${b64}` });
+    if (out.b64) {
+      const mime = out.mime || 'image/png';
+      res.status(200).json({ ok: true, mode: 'online', provider, image: `data:${mime};base64,${out.b64}` });
       return;
     }
+
     // اگر مدل URL برگرداند، خودمان دانلود و به dataURL تبدیل می‌کنیم
     // تا لینک موقتِ خارجی در صفحهٔ مشتری ظاهر نشود.
-    const img = await fetchWithTimeout(url, { method: 'GET' }, 30000);
-    if (!img.ok) {
-      res.status(200).json({ ok: false, mode: 'empty' });
+    const imgRes = await fetchWithTimeout(out.url, { method: 'GET' }, 30000);
+    if (!imgRes.ok) {
+      res.status(200).json({ ok: false, mode: 'empty', provider });
       return;
     }
-    const buf = Buffer.from(await img.arrayBuffer());
+    const buf = Buffer.from(await imgRes.arrayBuffer());
     if (buf.length > 6 * 1024 * 1024) {
-      res.status(200).json({ ok: false, mode: 'too-large' });
+      res.status(200).json({ ok: false, mode: 'too-large', provider });
       return;
     }
-    res.status(200).json({ ok: true, mode: 'online', image: `data:image/png;base64,${buf.toString('base64')}` });
+    const ct = String((imgRes.headers && imgRes.headers.get && imgRes.headers.get('content-type')) || 'image/png');
+    const mime = /^image\//.test(ct) ? ct.split(';')[0] : 'image/png';
+    res.status(200).json({ ok: true, mode: 'online', provider, image: `data:${mime};base64,${buf.toString('base64')}` });
   } catch (e) {
-    console.error('render handler error', e && e.message);
-    res.status(200).json({ ok: false, mode: 'offline' });
+    console.error('render handler error', provider, e && e.message);
+    res.status(200).json({ ok: false, mode: 'offline', provider });
   }
 };
 
 /* برای تست‌ها */
 module.exports._internals = {
-  clientIp, cleanLabel, isImageDataUrl, buildPrompt,
-  RL_SHORT, RL_DAY, MAX_BODY_BYTES, MAX_LABEL,
+  clientIp, cleanLabel, isImageDataUrl, splitDataUrl, buildPrompt,
+  limitsFor, RL_SHORT, RL_DAY, MAX_BODY_BYTES, MAX_LABEL,
   rlShortState, rlDayState,
 };

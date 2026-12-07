@@ -283,11 +283,19 @@
       .then(j => {
         const ok = !!(j && j.configured);
         R3D.ai = ok;
-        if (btn) btn.hidden = !ok;
+        R3D.aiInfo = ok ? j : null;
+        if (btn) {
+          btn.hidden = !ok;
+          if (ok) {
+            const who = j.providerLabel || 'هوش مصنوعی';
+            btn.textContent = 'تبدیل به عکس واقعی (' + who + (j.free ? ' — رایگان' : '') + ')';
+          }
+        }
         if (hint) {
           hint.textContent = ok
-            ? 'عکس واقعی با هوش مصنوعی: همان چیدمان به مدل تصویر داده می‌شود. حدود ۱۵ تا ۳۰ ثانیه.'
-            : 'برای «تبدیل به عکس واقعی» باید کلید AI_API_KEY در Vercel تنظیم شود. رندر سه‌بعدی بدون آن هم کامل کار می‌کند.';
+            ? 'همان چیدمان به مدل تصویر داده می‌شود و عکس فوتورئال برمی‌گردد. حدود ۱۵ تا ۳۰ ثانیه.'
+            : 'برای «تبدیل به عکس واقعی» یکی از این کلیدها را در Vercel بگذارید: '
+              + 'GEMINI_API_KEY (رایگان) یا OPENAI_API_KEY. رندر سه‌بعدی بدون آن هم کامل کار می‌کند.';
         }
       })
       .catch(() => {
@@ -302,6 +310,7 @@
     const btn = $('r3dAi');
     if (!cv || !R3D.ai || typeof fetch !== 'function') return;
     R3D.busy = true;
+    const btnLabel = btn ? btn.textContent : '';
     if (btn) { btn.disabled = true; btn.textContent = 'در حال ساخت عکس واقعی… (۱۵ تا ۳۰ ثانیه)'; }
     const st = $('r3dStatus');
     if (st) st.textContent = 'عکس واقعی در صف ساخت است — این پنجره را نبندید';
@@ -340,7 +349,10 @@
           showResult(j.image);
           if (window.toast) toast('عکس واقعی آماده شد');
         } else if (j && j.mode === 'rate-limited') {
-          if (st) st.textContent = 'به سقف درخواست رسیدید — چند دقیقه بعد دوباره امتحان کنید';
+          const secs = Math.max(1, Math.round((+j.retryAfterSec || 60) / 60));
+          if (st) st.textContent = 'به سقف درخواست رسیدید — حدود ' + fa(secs) + ' دقیقهٔ دیگر دوباره امتحان کنید';
+        } else if (j && j.mode === 'upstream') {
+          if (st) st.textContent = 'سرویس تصویر پاسخ نداد (کد ' + fa(j.status || 0) + ') — احتمالاً سهمیهٔ رایگان تمام شده یا کلید معتبر نیست';
         } else {
           if (st) st.textContent = 'ساخت عکس ممکن نشد — موتور سه‌بعدی رندر را نشان می‌دهد';
         }
@@ -351,7 +363,7 @@
       .finally(() => {
         if (timer) clearTimeout(timer);
         R3D.busy = false;
-        if (btn) { btn.disabled = false; btn.textContent = 'تبدیل به عکس واقعی (AI)'; }
+        if (btn) { btn.disabled = false; btn.textContent = btnLabel || 'تبدیل به عکس واقعی (AI)'; }
       });
   }
 
