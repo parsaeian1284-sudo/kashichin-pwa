@@ -186,6 +186,30 @@
     // براقیت فقط روی سطوح بافت‌دار معنی دارد
     Object.keys(pick).forEach(k => { if (!pick[k]) delete pick[k]; });
 
+    const K = window.kcRender3d;
+    const kindSel = ($('r3dKind') || {}).value || 'room';
+    const propsOn = (($('r3dProps') || {}).value || 'on') === 'on';
+
+    /* نوع فضا: نما geometry خودش را دارد؛ بقیه اتاق‌اند با اجسام. */
+    if (kindSel === 'facade') {
+      pick.kind = 'facade';
+      pick.facade = {
+        door: !!($('r3dDoor') && $('r3dDoor').checked),
+        doorW: (+($('r3dDoorW') || {}).value || 180) / 100,
+        doorH: (+($('r3dDoorH') || {}).value || 300) / 100,
+        doorX: 0,
+        windows: ($('r3dWin') && $('r3dWin').checked)
+          ? [{ x: -D.W * 0.34, y: D.H * 0.62, w: 1.7, h: 1.5 },
+             { x: D.W * 0.34, y: D.H * 0.62, w: 1.7, h: 1.5 }]
+          : [],
+        frame: ($('r3dFrame') || {}).value || 'one',
+        rowMode: ($('r3dRowMode') || {}).value || 'single',
+      };
+    } else if (propsOn && kindSel !== 'room') {
+      /* اجسام: پس از ساخت استخر، چون به کادر استخر نیاز دارند. */
+      pick._wantObjects = kindSel;
+    }
+
     /* استخر: هر بخش کاشی خودش. اگر فعال نباشد هیچ‌چیز اضافه نمی‌شود. */
     if ($('r3dPool') && $('r3dPool').checked) {
       const wc = String(($('r3dWaterColor') || {}).value || '96,178,190').split(',').map(Number);
@@ -203,6 +227,7 @@
       const pf = mk(($('r3dPoolFloor') || {}).value);
       const cp = mk(($('r3dCoping') || {}).value);
       const dk = mk(($('r3dDeck') || {}).value);
+      if (propsOn) pick._wantPoolProps = true;
       if (pw) pick.poolWall = pw;
       if (pf) pick.poolFloor = pf;
       if (cp) pick.coping = cp;
@@ -217,6 +242,27 @@
     cam.pos[2] = Math.max(0.15, D.L * 0.06 + backOff);
 
     const sc = window.kcRender3d.buildScene(pick, D, cam, { W, H });
+
+    /* اجسام استخر: نردبان استیل + یک مبل و میز کنار استخر */
+    if (pick._wantPoolProps && sc.poolRect) {
+      const objs = K.sceneObjects('pool', D, sc.poolRect, {});
+      if (objs.length) {
+        sc.objects = (sc.objects || []).concat(objs);
+        sc.shadow = K.buildShadow(objs, D);
+        sc.shadowSoft = 2;
+      }
+    }
+
+    /* اجسام: حالا که ابعاد و کادر استخر معلوم است */
+    if (pick._wantObjects) {
+      const objs = K.sceneObjects(pick._wantObjects, D, sc.poolRect, {});
+      if (objs.length) {
+        sc.objects = (sc.objects || []).concat(objs);
+        /* سایه از خود اجسام — بدون این، مبلمان روی کف شناور دیده می‌شوند */
+        sc.shadow = K.buildShadow(objs, D);
+        sc.shadowSoft = 2;
+      }
+    }
     const t0 = performance.now();
     let img = window.kcRender3d.renderRGBA(sc);
     if (gloss > 0.25) img = window.kcRender3d.glossReflect(img, { strength: gloss * 0.28, horizon: 0.5 });
@@ -393,7 +439,8 @@
     if (y && yv) yv.textContent = fa(y.value);
     const p = $('r3dPitch'), pv = $('r3dPitchV');
     if (p && pv) pv.textContent = (p.value < 0 ? '−' : '') + fa(Math.abs(p.value));
-    const pairs2 = [['r3dPoolW', 'r3dPoolWV'], ['r3dPoolL', 'r3dPoolLV'], ['r3dPoolD', 'r3dPoolDV']];
+    const pairs2 = [['r3dPoolW', 'r3dPoolWV'], ['r3dPoolL', 'r3dPoolLV'], ['r3dPoolD', 'r3dPoolDV'],
+                    ['r3dDoorW', 'r3dDoorWV'], ['r3dDoorH', 'r3dDoorHV']];
     pairs2.forEach(([i, o]) => {
       const a = $(i), b = $(o);
       if (a && b) b.textContent = fa(a.value);
@@ -581,11 +628,33 @@
     const m = $('r3dModal');
     if (m) m.addEventListener('click', e => { if (e.target.id === 'r3dModal') close(); });
 
+    /* نکته: r3dKind عمداً در این حلقه نیست — هندلر خودش را دارد و
+     * حلقه قبلاً آن را بازنویسی می‌کرد، نتیجه این بود که جعبهٔ کنترل
+     * نما هرگز باز نمی‌شد. */
     ['r3dFloor', 'r3dLeft', 'r3dRight', 'r3dBack', 'r3dGloss', 'r3dQ',
-     'r3dPoolWall', 'r3dPoolFloor', 'r3dCoping', 'r3dDeck', 'r3dWaterColor'].forEach(id => {
+     'r3dPoolWall', 'r3dPoolFloor', 'r3dCoping', 'r3dDeck', 'r3dWaterColor',
+     'r3dProps', 'r3dFrame', 'r3dRowMode'].forEach(id => {
       const el = $(id);
       if (el) el.onchange = () => { R3D.rays = {}; render(); };
     });
+    const kindEl = $('r3dKind');
+    if (kindEl) kindEl.onchange = () => {
+      const box = $('r3dFacadeBox');
+      if (box) box.hidden = kindEl.value !== 'facade';
+      // نمای ساختمان ارتفاع بلندتر می‌خواهد
+      if (kindEl.value === 'facade') {
+        const h = $('r3dH'); if (h && +h.value < 600) { h.value = 600; }
+        const w = $('r3dW'); if (w && +w.value < 800) { w.value = 900; }
+      }
+      R3D.rays = {};
+      syncLabels();
+      render();
+    };
+    ['r3dDoor', 'r3dWin'].forEach(id => {
+      const el = $(id);
+      if (el) el.onchange = () => { R3D.rays = {}; render(); };
+    });
+
     const poolChk = $('r3dPool');
     if (poolChk) poolChk.onchange = () => {
       const box = $('r3dPoolBox');
@@ -595,7 +664,8 @@
     };
 
     ['r3dW', 'r3dL', 'r3dH', 'r3dGrout', 'r3dYaw', 'r3dPitch',
-     'r3dPoolW', 'r3dPoolL', 'r3dPoolD', 'r3dWaterY', 'r3dWaterA'].forEach(id => {
+     'r3dPoolW', 'r3dPoolL', 'r3dPoolD', 'r3dWaterY', 'r3dWaterA',
+     'r3dDoorW', 'r3dDoorH'].forEach(id => {
       const el = $(id);
       if (el) el.oninput = () => { syncLabels(); renderSoon(); };
     });

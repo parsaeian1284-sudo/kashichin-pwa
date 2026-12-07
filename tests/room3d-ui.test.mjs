@@ -80,3 +80,29 @@ test('pool: the room grows automatically so the pool always fits', () => {
   assert.ok(js.includes('pw + 1.4'), 'room width must adapt to pool width');
   assert.ok(js.includes('pl + 1.8'), 'room length must adapt to pool length');
 });
+
+test('props: the panel can pick a room type and turn objects on/off', () => {
+  for (const id of ['r3dKind', 'r3dProps']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' missing');
+    assert.ok(js.includes("'" + id + "'"), id + ' not wired');
+  }
+  // هر شش نوع فضا در سلکت باشد
+  for (const k of ['living', 'kitchen', 'bath', 'yard', 'parking', 'facade']) {
+    assert.ok(html.includes('value="' + k + '"'), 'room type ' + k + ' missing from the picker');
+  }
+});
+
+test('props: facade controls exist and the facade space is listed', () => {
+  for (const id of ['r3dFacadeBox', 'r3dFrame', 'r3dRowMode', 'r3dDoor', 'r3dWin', 'r3dDoorW', 'r3dDoorH']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' missing from the facade panel');
+  }
+  // گزینه‌های پهنای قاب باید همان‌هایی باشند که موتور می‌شناسد
+  for (const mode of ['none', 'half', 'one', 'two']) {
+    assert.ok(html.includes('value="' + mode + '"'), 'frame mode ' + mode + ' missing');
+  }
+});
+
+test('props: the facade room appears in «فضاهای من» too', () => {
+  const lib = readFileSync(new URL('../lib/spaces.js', import.meta.url), 'utf8');
+  assert.ok(lib.includes("id: 'facade'"), 'facade space missing from the room list');
+});

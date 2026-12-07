@@ -9,9 +9,11 @@ const S = require('../lib/spaces.js');
 
 const Q = [[0.1, 0.5], [0.9, 0.5], [0.95, 1], [0.05, 1]];
 
-test('spaces: exactly the six requested rooms exist with stable ids', () => {
+test('spaces: the six requested rooms plus the facade exist with stable ids', () => {
   const ids = S.SPACES.map(s => s.id);
-  assert.deepEqual(ids, ['pool', 'bath', 'living', 'kitchen', 'yard', 'parking']);
+  // v2.28: «نمای ساختمان» هفتمین فضا است (کاربر جداگانه خواست).
+  // شناسه‌ها نباید عوض شوند چون کلید ذخیره‌سازی عکس‌های قبلی‌اند.
+  assert.deepEqual(ids, ['pool', 'bath', 'living', 'kitchen', 'yard', 'parking', 'facade']);
   for (const s of S.SPACES) {
     assert.ok(s.fa && s.fa.length > 1, s.id + ' has no Persian name');
     assert.ok(s.icon, s.id + ' has no icon');
@@ -21,8 +23,10 @@ test('spaces: exactly the six requested rooms exist with stable ids', () => {
 test('spaces: every room declares which parts can be tiled', () => {
   for (const s of S.SPACES) {
     const parts = S.partsFor(s.id);
-    assert.ok(parts.length >= 2, s.id + ' needs at least floor and wall');
-    assert.equal(parts[0], 'floor', 'floor must be the default part');
+    assert.ok(parts.length >= 2, s.id + ' needs at least two parts');
+    // نما دیوار اول است (کف ندارد)، بقیه اتاق‌ها کف اول
+    if (s.id === 'facade') assert.equal(parts[0], 'wall', 'facade defaults to its wall');
+    else assert.equal(parts[0], 'floor', 'floor must be the default part');
     for (const p of parts) assert.ok(S.partLabel(p), p + ' has no Persian label');
   }
   // استخر باید هم بدنه و هم کف و هم لبه داشته باشد
