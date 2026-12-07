@@ -90,3 +90,33 @@ test('tool buttons and brush controls are wired, not just present', () => {
   }
   assert.ok(indexHtml.includes('data-tool="mascara"'), 'brush tool button missing');
 });
+
+/* ---------------- v2.18: فیلتر کاشی و لینک اشتراک ---------------- */
+
+test('the tile filter engine is wired into renderTiles, with a fallback', () => {
+  const app = read('app.js');
+  assert.match(app, /kcTileFilter/, 'renderTiles must use the filter engine');
+  // اگر کتابخانه بار نشود، برنامه باید با فیلتر قدیمی کار کند، نه خالی شود
+  assert.match(app, /:\s*\(db\.tiles \|\| \[\]\)\.filter/, 'missing fallback path');
+  // و کنترل‌ها واقعاً bind شده‌اند
+  for (const id of ['tileSize', 'tileSort', 'tileShown']) {
+    assert.ok(indexHtml.includes(`id="${id}"`), `${id} missing from markup`);
+    assert.ok(app.includes(`'#${id}'`), `${id} never referenced in app.js`);
+  }
+});
+
+test('the share button and URL restore are both wired', () => {
+  assert.ok(indexHtml.includes('id="lsShare"'), 'share button missing');
+  assert.match(liveSpace, /getElementById\('lsShare'\)/, 'share button never bound');
+  assert.match(liveSpace, /sh\.onclick = lsShare/, 'share handler not attached');
+  // بازیابی از لینک باید در بارگذاری صدا زده شود، وگرنه لینک بی‌اثر است
+  assert.match(liveSpace, /lsRestoreFromUrl\(\)/, 'restore never called on load');
+  assert.match(liveSpace, /kcShareLink/, 'share engine not referenced');
+});
+
+test('an uploaded room is refused for sharing, not silently broken', () => {
+  /* عکس آپلودی در URL جا نمی‌شود. کد باید صریح بگوید، نه اینکه
+   * لینکی بسازد که برای مشتری ناقص باز می‌شود. */
+  assert.match(liveSpace, /if \(sp\.user\)/, 'no guard for user-uploaded rooms');
+  assert.match(liveSpace, /جا نمی‌شود/, 'no user-facing explanation');
+});
