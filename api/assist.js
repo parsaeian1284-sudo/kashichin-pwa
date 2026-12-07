@@ -1,7 +1,46 @@
 /* Vercel Serverless Function — لایهٔ اختیاری آنلاین دستیار
  * اگر در Vercel متغیر محیطی AI_API_KEY یا OPENAI_API_KEY تنظیم شده باشد،
  * پاسخ طبیعی فارسی می‌سازد؛ در غیر این صورت بدون خطا به حالت آفلاین برمی‌گردد.
+ *
+ * حفاظت v2.13: محدودساز نرخ per-IP (پنجرهٔ لغزان، حافظهٔ هر نمونهٔ سرورلس —
+ * best-effort)، سقف اندازهٔ بدنه، و برگرداندن 429 با Retry-After تا این
+ * endpoint به‌عنوان پروکسی رایگان مدل زبانی قابل سوءاستفاده نباشد.
  */
+const { check: rlCheck, prune: rlPrune } = require('../lib/ratelimit.js');
+
+const RL_SHORT = { limit: 10, windowMs: 60 * 1000 };        // ۱۰ درخواست در دقیقه
+const RL_DAY = { limit: 150, windowMs: 24 * 60 * 60 * 1000 }; // ۱۵۰ درخواست در روز
+const MAX_BODY_BYTES = 16 * 1024;
+const rlShortState = new Map();
+const rlDayState = new Map();
+let rlLastPrune = 0;
+
+function clientIp(req) {
+  const h = (req && req.headers) || {};
+  const xf = h['x-forwarded-for'] || h['X-Forwarded-For'] || '';
+  const first = String(Array.isArray(xf) ? xf[0] : xf).split(',')[0].trim();
+  return first || (req && req.socket && req.socket.remoteAddress) || 'unknown';
+}
+
+function rateLimitHit(req, res) {
+  const now = Date.now();
+  if (now - rlLastPrune > 10 * 60 * 1000) {
+    rlLastPrune = now;
+    rlPrune(rlShortState, now, RL_SHORT.windowMs);
+    rlPrune(rlDayState, now, RL_DAY.windowMs);
+  }
+  const ip = clientIp(req);
+  const a = rlCheck(rlShortState, ip, now, RL_SHORT);
+  const b = rlCheck(rlDayState, ip, now, RL_DAY);
+  if (!a.allowed || !b.allowed) {
+    const retryAfterSec = Math.max(a.retryAfterSec, b.retryAfterSec);
+    res.setHeader('Retry-After', String(retryAfterSec));
+    res.status(429).json({ ok: false, mode: 'rate-limited', retryAfterSec });
+    return true;
+  }
+  return false;
+}
+
 module.exports = async function handler(req, res) {
   const apiKey = process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '';
   if (req.method === 'GET') {
@@ -12,6 +51,13 @@ module.exports = async function handler(req, res) {
     res.status(405).json({ ok: false, error: 'Method not allowed' });
     return;
   }
+  const cl = +((req.headers || {})['content-length'] || 0);
+  if (cl > MAX_BODY_BYTES) {
+    res.status(413).json({ ok: false, error: 'Payload too large' });
+    return;
+  }
+  // حتی وقتی کلیدی تنظیم نشده هم محدود می‌کنیم تا endpoint نشود probe رایگان
+  if (rateLimitHit(req, res)) return;
   if (!apiKey) {
     res.status(200).json({ ok: false, mode: 'offline' });
     return;
@@ -63,4 +109,14 @@ module.exports = async function handler(req, res) {
   } catch (e) {
     res.status(200).json({ ok: false, mode: 'offline' });
   }
+};
+
+/* برای تست‌ها: stateها و تنظیمات تا بدون اجرای handler قابل بررسی باشند */
+module.exports._internals = {
+  clientIp,
+  RL_SHORT,
+  RL_DAY,
+  MAX_BODY_BYTES,
+  rlShortState,
+  rlDayState,
 };

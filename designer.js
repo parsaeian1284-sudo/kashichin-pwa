@@ -625,8 +625,8 @@ async function dsCard(p) {
    ============================================================ */
 const DS_CUSTOM_KEY = 'kc29custom_v1';
 const DS_SAVED_KEY = 'kc29saved_v1';
-const DS_MAX_CUSTOM = 3;
-const DS_MAX_SAVED = 9;
+const DS_MAX_CUSTOM = 5;   /* v2.13: با عکس ۷۲۰px جا برای فضاهای بیشتر هست */
+const DS_MAX_SAVED = 20;   /* v2.13: رکورد طرح‌ها سبک است؛ سقف قبلی (۹) زود پر می‌شد */
 
 /* --- ماسکِ ساختهٔ لحظه‌ای برای اتاق کاربر: سفید = رنگ نکن، چهارگوشِ سیاه = رنگ کن --- */
 function dsMakeMaskRast(quad) {
@@ -649,7 +649,11 @@ function dsCustomLoad() {
   catch (e) { return []; }
 }
 function dsCustomStore(list) {
-  try { localStorage.setItem(DS_CUSTOM_KEY, JSON.stringify(list)); return true; }
+  try {
+    localStorage.setItem(DS_CUSTOM_KEY, JSON.stringify(list));
+    if (typeof warnIfStorageTight === 'function') warnIfStorageTight();
+    return true;
+  }
   catch (e) { return false; }
 }
 
@@ -729,19 +733,14 @@ function dsPhotoChosen(file) {
     const im = new Image();
     im.onload = () => {
       try {
-        const MAX = 1400;
+        /* v2.13: سقف عکس ذخیره‌شده ۷۲۰px — حافظهٔ localStorage را خالی نگه می‌دارد */
+        const MAX = 720;
         const k = Math.min(1, MAX / Math.max(im.naturalWidth, im.naturalHeight));
         const w = Math.max(2, Math.round(im.naturalWidth * k)), h = Math.max(2, Math.round(im.naturalHeight * k));
         const c = document.createElement('canvas'); c.width = w; c.height = h;
         c.getContext('2d').drawImage(im, 0, 0, w, h);
-        DSph.img = c.toDataURL('image/jpeg', 0.85);
-        const k2 = Math.min(1, 1100 / Math.max(w, h));
-        if (k2 < 1) {
-          const c2 = document.createElement('canvas');
-          c2.width = Math.max(2, Math.round(w * k2)); c2.height = Math.max(2, Math.round(h * k2));
-          c2.getContext('2d').drawImage(c, 0, 0, c2.width, c2.height);
-          DSph.imgSmall = c2.toDataURL('image/jpeg', 0.72);
-        } else DSph.imgSmall = DSph.img;
+        DSph.img = c.toDataURL('image/jpeg', 0.82);
+        DSph.imgSmall = DSph.img;
       } catch (e) { DSph.img = fr.result; DSph.imgSmall = fr.result; }
       DSph.pts = [];
       const tap = document.getElementById('dsTapImg');
@@ -820,7 +819,11 @@ function dsSavedLoad() {
   catch (e) { return []; }
 }
 function dsSavedStore(list) {
-  try { localStorage.setItem(DS_SAVED_KEY, JSON.stringify(list)); return true; }
+  try {
+    localStorage.setItem(DS_SAVED_KEY, JSON.stringify(list));
+    if (typeof warnIfStorageTight === 'function') warnIfStorageTight();
+    return true;
+  }
   catch (e) { toast('حافظه پر است؛ طرح قدیمی‌تری را حذف کنید'); return false; }
 }
 function dsSavedDate(ts) {
@@ -892,6 +895,7 @@ function dsDeleteSaved(id) {
 function dsSavedRender() {
   const host = document.getElementById('dsSaved');
   if (!host) return;
+  if (typeof renderStoreMeter === 'function') renderStoreMeter(document.getElementById('dsStoreMeter'));
   const list = dsSavedLoad();
   const cnt = document.getElementById('dsSavedCount');
   if (cnt) cnt.textContent = list.length ? fa(list.length) + ' طرح ذخیره‌شده' : '';
@@ -915,6 +919,74 @@ function dsSavedRender() {
   }).join('');
   host.querySelectorAll('.ds-open').forEach(b => b.onclick = () => dsOpenSaved(b.dataset.s));
   host.querySelectorAll('.ds-del').forEach(b => b.onclick = () => dsDeleteSaved(b.dataset.s));
+}
+
+/* --- پشتیبان/بازیابی طرح‌های من (v2.13 — lib/backup.js) --- */
+const DS_BACKUP_KEYS = [DS_SAVED_KEY, DS_CUSTOM_KEY, DS_FEAT_KEY, DS_STYLE_KEY];
+
+function dsBackupDownload() {
+  if (typeof kcStore === 'undefined') { toast('کتابخانهٔ پشتیبان بار نشده است'); return; }
+  const map = {};
+  DS_BACKUP_KEYS.forEach(k => {
+    try { const v = localStorage.getItem(k); if (v != null) map[k] = v; } catch (e) {}
+  });
+  const payload = kcStore.buildBackup(map, Date.now());
+  const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'kashichin-designs-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('پشتیبان طرح‌ها ساخته شد ⬇');
+}
+
+function dsBackupRestoreText(text) {
+  if (typeof kcStore === 'undefined') { toast('کتابخانهٔ پشتیبان بار نشده است'); return false; }
+  const parsed = kcStore.parseBackup(text);
+  if (!parsed.ok) { toast('فایل پشتیبان معتبر نیست'); return false; }
+  DS_BACKUP_KEYS.forEach(k => {
+    try {
+      if (typeof parsed.data[k] === 'string') localStorage.setItem(k, parsed.data[k]);
+      else localStorage.removeItem(k);
+    } catch (e) {}
+  });
+  // بازسازی فضاهای شخصی: اول نسخه‌های قبلی از فضاهای زنده جدا، بعد از فایل
+  try {
+    for (let i = LIVE_SPACES.length - 1; i >= 0; i--) {
+      if (LIVE_SPACES[i] && LIVE_SPACES[i].custom) {
+        LIVE_SPACES.splice(i, 1);
+        if (typeof LS !== 'undefined' && LS.open) {
+          if (LS.idx === i) { try { lsClose(); } catch (e) {} }
+          else if (LS.idx > i) LS.idx--;
+        }
+      }
+    }
+    dsCustomRestore();
+  } catch (e) {}
+  try { dsSavedRender(); } catch (e) {}
+  try { dsRenderRooms(); } catch (e) {}
+  try { lsMount(); } catch (e) {}
+  toast('طرح‌ها بازیابی شدند ✅');
+  return true;
+}
+
+function dsBackupWire() {
+  const dl = document.getElementById('dsBackupDl');
+  if (dl) dl.onclick = dsBackupDownload;
+  const up = document.getElementById('dsBackupUp');
+  const file = document.getElementById('dsBackupFile');
+  if (up && file) {
+    up.onclick = () => file.click();
+    file.onchange = () => {
+      const f = file.files && file.files[0];
+      file.value = '';
+      if (!f) return;
+      const fr = new FileReader();
+      fr.onload = () => dsBackupRestoreText(String(fr.result || ''));
+      fr.onerror = () => toast('خواندن فایل ممکن نشد');
+      fr.readAsText(f);
+    };
+  }
 }
 
 function dsRenderRooms() {
@@ -1000,7 +1072,8 @@ function dsMount() {
   if (tapReset) tapReset.onclick = dsTapReset;
   window.addEventListener('resize', () => { if (DSph.pts.length) dsTapDraw(); });
 
-  // ۵) طرح‌های من (v2.9)
+  // ۵) طرح‌های من (v2.9) + پشتیبان طرح‌ها (v2.13)
+  dsBackupWire();
   dsSavedRender();
 }
 

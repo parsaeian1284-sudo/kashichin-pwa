@@ -92,6 +92,48 @@ function saveDb() {
   catch (e) { toast('حافظه پر است؛ چند کاشی قدیمی را حذف کنید'); }
 }
 
+/* ---------- نظارت بر حافظهٔ مرورگر (v2.13) ---------- */
+function storageReport() {
+  let pairs = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k != null) pairs.push([k, localStorage.getItem(k) || '']);
+    }
+  } catch (e) {}
+  const used = (typeof kcStore !== 'undefined' && kcStore.estimateBytes)
+    ? kcStore.estimateBytes(pairs)
+    : pairs.reduce((n, kv) => n + (kv[0].length + kv[1].length) * 2, 0);
+  const quota = (typeof kcStore !== 'undefined' && kcStore.QUOTA) ? kcStore.QUOTA : 5 * 1024 * 1024;
+  const level = (typeof kcStore !== 'undefined' && kcStore.storageLevel)
+    ? kcStore.storageLevel(used, quota)
+    : (used / quota >= 0.92 ? 'crit' : used / quota >= 0.75 ? 'warn' : 'ok');
+  return { used, quota, level };
+}
+function fmtKB(bytes) {
+  return fmt(Math.round(bytes / 1024), 0) + ' کیلوبایت';
+}
+function renderStoreMeter(el) {
+  if (!el) return;
+  const r = storageReport();
+  const pct = Math.min(100, Math.round((r.used / r.quota) * 100));
+  const label = r.level === 'crit' ? 'حافظه تقریباً پر است — همین حالا پشتیبان بگیرید'
+    : r.level === 'warn' ? 'حافظه رو به پر شدن است — پشتیبان بگیرید'
+    : 'حافظه';
+  el.innerHTML = `<div class="store-meter-bar"><span class="fill ${r.level}" style="width:${pct}%"></span></div>` +
+    `<div class="store-meter-txt"><b>${label}</b><span>${fmtKB(r.used)} از ~${fmtKB(r.quota)} (${fa(pct)}٪)</span></div>`;
+}
+let _lastStoreWarn = 0;
+function warnIfStorageTight() {
+  const r = storageReport();
+  if (r.level === 'ok') return;
+  const now = Date.now();
+  if (now - _lastStoreWarn < 5 * 60 * 1000) return; // هر ۵ دقیقه بیشتر هشدار نده
+  _lastStoreWarn = now;
+  if (r.level === 'crit') toast('⚠️ حافظه تقریباً پر است — از «پشتیبان‌گیری» استفاده کنید');
+  else toast('حافظهٔ مرورگر رو به پر شدن است — پشتیبان بگیرید');
+}
+
 /* ---------- کاتالوگ تأمین‌کننده‌ها (گهرفام، حافظ، ستاره، امین، …) ---------- */
 async function mergeCatalog() {
   try {
@@ -953,36 +995,64 @@ function renderTiles() {
   grid.innerHTML = '';
   const row = $('#brandRow');
   const brands = tileBrands();
+  const favSet = new Set((db.ui && db.ui.fav) || []);
+  const query = (db.ui && db.ui.tileQuery || '').trim().toLowerCase();
   if (row) {
     row.innerHTML = '';
     if (brands.length > 1) {
-      if (['همه'].concat(brands).indexOf(db.ui.brandFilter) < 0) db.ui.brandFilter = 'همه';
-      ['همه'].concat(brands).forEach(b => {
-        const c = document.createElement('button');
-        c.type = 'button';
-        c.className = 'chip' + ((db.ui.brandFilter || 'همه') === b ? ' on' : '');
-        c.textContent = b;
-        c.onclick = () => { db.ui.brandFilter = b; saveDb(); renderTiles(); };
-        row.appendChild(c);
+      const allChips = [{ id: '__fav', label: '★ نشان‌شده‌ها' }, { id: 'همه', label: 'همه' }]
+        .concat(brands.map(b => ({ id: b, label: b })));
+      if (allChips.every(c => c.id !== db.ui.brandFilter)) db.ui.brandFilter = 'همه';
+      allChips.forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip' + ((db.ui.brandFilter || 'همه') === c.id ? ' on' : '') + (c.id === '__fav' ? ' chip-fav' : '');
+        btn.textContent = c.label;
+        btn.onclick = () => { db.ui.brandFilter = c.id; saveDb(); renderTiles(); };
+        row.appendChild(btn);
       });
       row.hidden = false;
     } else row.hidden = true;
   }
   const filter = db.ui.brandFilter || 'همه';
-  const list = (db.tiles || []).filter(t => filter === 'همه' || (t.brand || 'سایر') === filter);
+  const list = (db.tiles || []).filter(t => {
+    if (filter === '__fav' && !favSet.has(t.id)) return false;
+    if (filter !== '__fav' && filter !== 'همه' && (t.brand || 'سایر') !== filter) return false;
+    if (query) {
+      const hay = ((t.name || '') + ' ' + (t.brand || '')).toLowerCase();
+      if (hay.indexOf(query) < 0) return false;
+    }
+    return true;
+  });
   list.forEach(t => {
     const card = document.createElement('div');
     card.className = 'tile-card';
+    const src = tileImgSrc(t);
     card.innerHTML =
-      `<img class="thumb" src="${esc(tileImgSrc(t))}" alt="" loading="lazy">` +
+      (src
+        ? `<img class="thumb" src="${esc(src)}" alt="" loading="lazy" decoding="async" width="320" height="320">`
+        : `<span class="thumb thumb-gen"></span>`) +
+      `<button type="button" class="fav-btn${favSet.has(t.id) ? ' on' : ''}" aria-label="نشان‌کردن کاشی">★</button>` +
       (t.brand ? `<span class="brandtag">${esc(t.brand)}</span>` : '') +
       `<span class="use">${fa(t.w)}×${fa(t.h)}</span>` +
       `<div class="meta"><b>${esc(t.name || 'بی‌نام')}</b><span>هر کارتن ≈ ${fmt(t.boxM2 || 0, 2)} متر مربع</span></div>`;
+    const im = card.querySelector('img');
+    if (im) im.addEventListener('error', () => { im.style.display = 'none'; card.classList.add('img-missing'); });
+    const fav = card.querySelector('.fav-btn');
+    if (fav) fav.addEventListener('click', e => {
+      e.stopPropagation();
+      const arr = (db.ui.fav || []).slice();
+      const i = arr.indexOf(t.id);
+      if (i >= 0) arr.splice(i, 1); else arr.push(t.id);
+      db.ui.fav = arr;
+      saveDb();
+      renderTiles();
+    });
     card.onclick = () => openTileModal(t.id);
     grid.appendChild(card);
   });
   $('#tileCount').textContent = db.tiles.length
-    ? fa(db.tiles.length) + ' کاشی' + (filter !== 'همه' ? ' — ' + fa(list.length) + ' نمایشی' : '')
+    ? fa(db.tiles.length) + ' کاشی' + (filter !== 'همه' || query ? ' — ' + fa(list.length) + ' نمایشی' : '')
     : '';
   fillSelects();
 }
@@ -1148,6 +1218,13 @@ function init() {
 
   // تب‌ها
   $$('.tb').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+  // جست‌وجوی کاشی‌ها (v2.13)
+  const tSearch = $('#tileSearch');
+  if (tSearch) tSearch.addEventListener('input', () => {
+    db.ui.tileQuery = tSearch.value;
+    renderTiles();
+  });
 
   // افزودن کاشی
   $('#btnAddTile').onclick = () => openTileModal(null);
@@ -1374,7 +1451,10 @@ function init() {
   };
 
   // تنظیمات
-  $('#btnSettings').onclick = () => $('#aboutModal').classList.add('show');
+  $('#btnSettings').onclick = () => {
+    $('#aboutModal').classList.add('show');
+    renderStoreMeter(document.getElementById('abStoreMeter'));
+  };
   // نام فروشگاه، مشتری و شماره واتساپ انبار (v2.9 + v2.12)
   const abShop = $('#abShopName'), abClient = $('#abClientName');
   const bindPrefInput = (el, key, msg) => {
@@ -1884,7 +1964,7 @@ function applyTemplate(i) {
 }
 
 function slotChip(slot, label, tile) {
-  return `<button type="button" class="slot-chip" data-slot="${esc(slot)}"><img src="${esc(tileImgSrc(tile))}" alt=""><span><span class="lb">${esc(label)}:</span> ${esc(tile.name || 'بی‌نام')}</span></button>`;
+  return `<button type="button" class="slot-chip" data-slot="${esc(slot)}"><img src="${esc(tileImgSrc(tile))}" alt="" loading="lazy" decoding="async"><span><span class="lb">${esc(label)}:</span> ${esc(tile.name || 'بی‌نام')}</span></button>`;
 }
 
 function renderRoomStudio() {
@@ -1895,7 +1975,7 @@ function renderRoomStudio() {
     const f = genCached(tp.floor);
     const w = (ty.wall && tp.wall) ? genCached(tp.wall) : null;
     return `<button type="button" class="tpl-card${i === s.tpl ? ' active' : ''}" data-i="${i}">` +
-      `<span class="thumbs"><img src="${esc(f)}" alt="">` + (w ? `<img src="${esc(w)}" alt="">` : '') + `</span>` +
+      `<span class="thumbs"><img src="${esc(f)}" alt="" loading="lazy" decoding="async">` + (w ? `<img src="${esc(w)}" alt="" loading="lazy" decoding="async">` : '') + `</span>` +
       `<b>${esc(tp.name)}</b><span class="sz">${fa(tp.floor.w)}×${fa(tp.floor.h)}${w ? ' + دیوار' : ''}</span></button>`;
   }).join('');
   const ft = tileById(db.selRoom);
@@ -1946,7 +2026,7 @@ function openPicker(slot) {
   $('#pickTitle').textContent = isTopWall ? 'کاشی بخش بالای دیوار را انتخاب کنید' : (isWall ? 'کاشی ' + wname + ' را انتخاب کنید' : 'کاشی کف را انتخاب کنید');
   const cur = isTopWall ? (wallTopTile() || {}).id : (isWall ? (wallTile(wid) || {}).id : db.selRoom);
   $('#pickGrid').innerHTML = db.tiles.map(t =>
-    `<button type="button" class="pick-card${t.id === cur ? ' active' : ''}" data-id="${esc(t.id)}"><img src="${esc(tileImgSrc(t))}" alt="" loading="lazy"><span>${t.brand ? esc(t.brand) + ' · ' : ''}${esc(t.name || 'بی‌نام')} — ${fa(t.w)}×${fa(t.h)}</span></button>`).join('');
+    `<button type="button" class="pick-card${t.id === cur ? ' active' : ''}" data-id="${esc(t.id)}"><img src="${esc(tileImgSrc(t))}" alt="" loading="lazy" decoding="async"><span>${t.brand ? esc(t.brand) + ' · ' : ''}${esc(t.name || 'بی‌نام')} — ${fa(t.w)}×${fa(t.h)}</span></button>`).join('');
   const closePick = () => $('#pickModal').classList.remove('show');
   const done = msg => { closePick(); renderRoomStudio(); fillSelects(); scheduleRender(); toast(msg); };
   /* کف و بالای دیوار: با یک کلیک اعمال می‌شود — دیوار: انتخاب ثم «اعمال» */
@@ -2231,9 +2311,41 @@ function initRoomStudio() {
   renderRoomStudio();
 }
 
+/* ========== v2.13: بارگذاری تنبل موتور سه‌بعدی ==========
+ * three.min.js + GLTFLoader + RGBELoader فقط هنگام نیاز (نمای سه‌بعدی یا
+ * خروجی سه‌بعدی) لود می‌شوند؛ بار اول صفحه سبک می‌ماند. */
+const THREE_DEPS = ['three.min.js', 'vendor/GLTFLoader.js', 'vendor/RGBELoader.js'];
+let _threePromise = null;
+function loadScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    s.onload = () => resolve(true);
+    s.onerror = () => reject(new Error('load failed: ' + src));
+    (document.head || document.body || document.documentElement).appendChild(s);
+  });
+}
+function loadThreeDeps() {
+  if (typeof THREE !== 'undefined' && THREE.WebGLRenderer) return Promise.resolve(true);
+  if (_threePromise) return _threePromise;
+  _threePromise = (async () => {
+    for (const src of THREE_DEPS) {
+      if (src === 'three.min.js' && typeof THREE !== 'undefined') continue;
+      await loadScriptOnce(src);
+    }
+    return typeof THREE !== 'undefined';
+  })().catch(() => { _threePromise = null; return false; });
+  return _threePromise;
+}
+function show3DLoader(on) {
+  const el = document.getElementById('load3d');
+  if (el) el.hidden = !on;
+}
+
 /* ========== v1.2: نمای سه‌بعدی زنده ========== */
 const R3 = {
-  ready: false, failed: false, renderer: null, scene: null, cam: null,
+  ready: false, failed: false, loading: false, entered: false, renderer: null, scene: null, cam: null,
   meshes: [], raf: 0, dirty: true, spin: false, dragging: false, pinch: 0,
   theta: Math.PI * 0.3, phi: 1.02, dist: 6, mode: 'orbit',
   dims: { W: 3, L: 4, wallH: 2.4, maxD: 4 },
@@ -2547,7 +2659,25 @@ function clearFurn() {
 function ensure3D() {
   if (R3.ready) return true;
   if (R3.failed) return false;
-  if (typeof THREE === 'undefined') { R3.failed = true; return false; }
+  if (typeof THREE === 'undefined') {
+    // موتور هنوز لود نشده — شروع بارگذاری تنبل (نه شکست دائمی)
+    if (!R3.loading) {
+      R3.loading = true;
+      show3DLoader(true);
+      loadThreeDeps().then(ok => {
+        R3.loading = false;
+        show3DLoader(false);
+        if (!ok) {
+          R3.failed = true;
+          toast('بارگذاری موتور سه‌بعدی ممکن نشد — اینترنت را بررسی کنید');
+          scheduleRender();
+          return;
+        }
+        scheduleRender(); // ادامهٔ رندر سه‌بعدی با موتور تازه‌بارگذاری‌شده
+      });
+    }
+    return false;
+  }
   const cv = $('#cv3d');
   try {
     R3.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -2826,6 +2956,7 @@ function hide3D() {
   const wrap = $('#cv3dWrap');
   if (wrap && !wrap.hidden) {
     wrap.hidden = true;
+    R3.entered = false;
     $('#cvRoom').style.display = '';
     stopLoop3D();
   }
@@ -2834,13 +2965,24 @@ function hide3D() {
 function render3D(st) {
   if (R3.failed) { if (st) renderFloorView(st); return; }
   const wrap = $('#cv3dWrap'), cv = $('#cvRoom');
-  if (wrap.hidden) {
-    if (!ensure3D()) {
-      R3.failed = true;
-      toast('نمایش سه‌بعدی روی این دستگاه پشتیبانی نمی‌شود');
-      if (st) renderFloorView(st);
+  if (!ensure3D()) {
+    if (R3.loading) {
+      // موتور در حال بارگذاری است — کاور لودینگ را نشان بده
+      wrap.hidden = false;
+      cv.style.display = 'none';
+      show3DLoader(true);
       return;
     }
+    R3.failed = true;
+    show3DLoader(false);
+    wrap.hidden = true; cv.style.display = '';
+    toast('نمایش سه‌بعدی روی این دستگاه پشتیبانی نمی‌شود');
+    if (st) renderFloorView(st);
+    return;
+  }
+  show3DLoader(false);
+  if (!R3.entered) {
+    R3.entered = true;
     wrap.hidden = false; cv.style.display = 'none';
     size3D();
     R3.dirty = true;

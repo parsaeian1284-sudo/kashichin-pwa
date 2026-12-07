@@ -1,5 +1,10 @@
-/* ===== هلدینگ سامان v2.12 — کش آفلاین ===== */
-const CACHE = 'saman-v2.12-r2';
+/* ===== هلدینگ سامان v2.13 — کش آفلاین =====
+ * سیاست v2.13: فقط «پوستهٔ اصلی» از قبل کش می‌شود. موتور سه‌بعدی
+ * (three.min.js + لودرها)، مدل‌های GLB و بافت‌های PBR/HDR عمداً precache
+ * نمی‌شوند تا نصب سرویس‌ورکر چند صد کیلوبایت ترافیک مصرف نکند؛ بعد از
+ * اولین استفاده، همان fetch handler معمولی آن‌ها را کش می‌کند (آفلاینِ
+ * بعد از اولین استفاده). */
+const CACHE = 'saman-v2.13-r1';
 const ASSETS = [
   './',
   './index.html',
@@ -8,24 +13,17 @@ const ASSETS = [
   './designer.js',
   './plan.js',
   './assist.js',
-  './three.min.js',
-  './vendor/GLTFLoader.js',
-  './vendor/RGBELoader.js',
+  './lib/backup.js',
   './styles.css',
   './manifest.json',
   './tiles/catalog.json',
-  './fonts/Vazirmatn-Regular.ttf',
-  './fonts/Vazirmatn-Medium.ttf',
-  './fonts/Vazirmatn-Bold.ttf',
+  './fonts/Vazirmatn-Regular.woff2',
+  './fonts/Vazirmatn-Medium.woff2',
+  './fonts/Vazirmatn-Bold.woff2',
   './assets/saman-logo.png',
   './icon-192.png',
   './icon-512.png',
   './maskable-512.png',
-  './assets/models/architecture.glb',
-  './assets/models/furniture_living_room.glb',
-  './assets/pbr/marble_nor_gl.jpg',
-  './assets/pbr/plastered_wall_nor_gl.jpg',
-  './assets/pbr/studio_small_08_1k.hdr',
   './tiles/img/ali/g01.jpg',
   './tiles/img/ali/g03.jpg',
   './tiles/img/ali/g04.jpg',
@@ -72,7 +70,9 @@ self.addEventListener('fetch', e => {
     p.endsWith('/tiles/catalog.json') ||
     p.endsWith('/index.html') || p.endsWith('/') ||
     p.endsWith('/app.js') || p.endsWith('/liveSpace.js') ||
-    p.endsWith('/designer.js') || p.endsWith('/plan.js') || p.endsWith('/styles.css');
+    p.endsWith('/designer.js') || p.endsWith('/plan.js') ||
+    p.endsWith('/assist.js') || p.endsWith('/lib/backup.js') ||
+    p.endsWith('/styles.css');
   if (netFirst) {
     e.respondWith(
       fetch(e.request).then(res => {
@@ -85,6 +85,7 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
+  // بقیه (تصاویر کاشی، three.min.js، لودرها، مدل‌ها، PBR): cache-first + کش در حال اجرا
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(hit => {
       const net = fetch(e.request).then(res => {
