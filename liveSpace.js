@@ -55,6 +55,20 @@ const LIVE_SPACES = [
     wall: null, maskW: null,
   },
   {
+    id: 'ls-living-sunny', img: 'tiles/img/ali/spaces/g25.jpg', title: 'پذیرایی روشن با شومینه', room: 'living',
+    dims: { W: 440, L: 500, wallH: 270 },
+    floor: [[0.000, 0.575], [1.000, 0.545], [1.000, 1.000], [0.000, 1.000]],
+    maskF: null,
+    wall: null, maskW: null,
+  },
+  {
+    id: 'ls-hall-statue', img: 'tiles/img/ali/spaces/g08.jpg', title: 'سالن با مجسمهٔ سنگی', room: 'living',
+    dims: { W: 380, L: 420, wallH: 280 },
+    floor: [[0.000, 0.545], [1.000, 0.545], [1.000, 1.000], [0.000, 1.000]],
+    maskF: null,
+    wall: null, maskW: null,
+  },
+  {
     id: 'ls-bath-dark', img: 'tiles/img/ali/spaces/g19.jpg', title: 'حمام سنگ تیره', room: 'bath',
     dims: { W: 300, L: 300, wallH: 260 },
     floor: [[[0.000, 0.795], [0.780, 0.775], [0.790, 1.000], [0.000, 1.000]], [[0.780, 0.775], [1.000, 0.865], [1.000, 1.000], [0.790, 1.000]]],

@@ -1150,12 +1150,20 @@ function albumImagesFor(slug, albumId) {
   return { images: known, limit: albumMeta.limit || null };
 }
 
+/* v2.22: هر شرکت فقط «یک» نمونهٔ عکس دارد.
+ * چرا: کاربر گفت عکس‌های فعلی اشتباه‌اند و خودش عکس می‌فرستد؛ آلبومِ ۱۵۰ عکسی
+ * نمی‌خواهد. پس آپلود جدید جای قبلی را می‌گیرد (نه اضافه‌شدن).
+ * limitCount = 1 و limitBytes خالی؛ سقف تعداد از ALBUM_ONE_IMAGE می‌آید. */
+const ALBUM_ONE_IMAGE = 1;
+
 async function albumImportFiles(slug, albumId, files) {
   const brand = (db.brandsIndex || []).find(b => b.slug === slug);
   if (!brand) { toast('شرکت پیدا نشد'); return 0; }
   const target = (db.albumImports = db.albumImports || {});
   const key = slug + '/' + albumId;
-  target[key] = target[key] || [];
+  // نمونهٔ قبلی همین شرکت پاک می‌شود — فقط یکی می‌ماند
+  const replaced = (target[key] || []).length;
+  target[key] = [];
   let ok = 0, skipped = 0, full = null;
   for (const f of files) {
     if (!/^image\//.test(f.type)) { skipped++; continue; }
@@ -1173,15 +1181,14 @@ async function albumImportFiles(slug, albumId, files) {
       img.src = url;
     });
     if (!res || !res.dataUrl) { skipped++; continue; }
-    // سقف تعداد/حجم آلبوم (v2.14)
+    // v2.22: فقط یک نمونه در هر شرکت
+    if (ok >= ALBUM_ONE_IMAGE) { skipped++; continue; }
     if (AL) {
       const cur = albumImagesFor(slug, albumId);
-      const gate = AL.canAddImage(cur.images, res.kb, cur.limit);
-      if (!gate.ok) {
-        full = gate.reason;
-        skipped++;
-        continue;
-      }
+      // سقف تعداد عکس را نادیده بگیر و فقط سقف حجم را نگه دار
+      const softLimit = cur.limit ? Object.assign({}, cur.limit, { count: 0 }) : null;
+      const gate = AL.canAddImage([], res.kb, softLimit);
+      if (!gate.ok) { full = gate.reason; skipped++; continue; }
     }
     const id = 'up-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e4).toString(36);
     target[key].push({
@@ -1190,7 +1197,12 @@ async function albumImportFiles(slug, albumId, files) {
     });
     ok++;
   }
-  if (ok) { saveDb(); toast(fa(ok) + ' عکس به آلبوم اضافه شد' + (skipped ? ' (' + fa(skipped) + ' رد شد)' : '') + ' — برای دائم‌شدن album.json را دانلود و در مخزن بگذارید'); }
+  if (ok) {
+    saveDb();
+    const extra = files.length > 1 ? ' — فقط اولی به‌عنوان نمونهٔ شرکت ذخیره شد' : '';
+    const rep = replaced ? ' (نمونهٔ قبلی جای‌گزین شد)' : '';
+    toast('عکس نمونهٔ ' + (brand.name || slug) + ' ثبت شد' + rep + extra);
+  }
   else if (full === 'count') toast('سقف تعداد عکس این آلبوم پر است — چند عکس قدیمی را حذف کنید');
   else if (full === 'size') toast('سقف حجم این آلبوم پر است — عکس‌های بزرگ را حذف کنید');
   else toast('عکسی اضافه نشد');
@@ -1608,6 +1620,51 @@ function init() {
     if (!_albumOpen) return;
     downloadJson('album.json', buildAlbumJson(_albumOpen.slug, _albumOpen.album));
     toast('album.json دانلود شد — آن را در پوشهٔ همان آلبوم در مخزن جای‌گزین کنید');
+  };
+  /* v2.22: ZIP نمونهٔ هر شرکت — تنها راهی که عکس از مرورگر به مخزن برسد */
+  const albumDownloadAll = $('#albumDownloadAll');
+  if (albumDownloadAll) albumDownloadAll.onclick = () => {
+    if (!_albumOpen) return;
+    const slug = _albumOpen.slug, album = _albumOpen.album;
+    const brand = (db.brandsIndex || []).find(b => b.slug === slug) || { name: slug };
+    const ups = ((db.albumImports || {})[slug + '/' + album]) || [];
+    const fromCatalog = (db.tiles || []).filter(t => t.brandSlug === slug && (!t.album || t.album === album) && t.img);
+    const files = [];
+    let n = 0;
+    ups.forEach(u => { if (u.imgData) { n++; files.push({ name: slug + '-sample-' + n + '.jpg', data: u.imgData }); } });
+    fromCatalog.forEach((t, i) => {
+      const src = tileImgSrc(t);
+      if (!src) return;
+      files.push({ name: (t.img || ('tile-' + (i + 1))).split('/').pop(), data: src });
+    });
+    if (!files.length) { toast('این شرکت هنوز عکسی ندارد'); return; }
+    const zip = (typeof kcZip !== 'undefined') ? kcZip : null;
+    if (!zip) { toast('سازندهٔ ZIP بارگذاری نشده'); return; }
+    // هر عکس آپلودی dataURL است؛ بقیه مسیر نسبی‌اند و باید fetch شوند
+    Promise.all(files.map(f => {
+      if (/^data:/.test(f.data)) return Promise.resolve(f);
+      return fetch(f.data).then(r => r.blob()).then(b => new Promise(res => {
+        const fr = new FileReader();
+        fr.onload = () => res({ name: f.name, data: fr.result });
+        fr.onerror = () => res(null);
+        fr.readAsDataURL(b);
+      })).catch(() => null);
+    })).then(list => {
+      const good = list.filter(Boolean);
+      if (!good.length) { toast('عکسی برای بستن در ZIP پیدا نشد'); return; }
+      // buildAsync فشرده می‌کند و اگر مرورگر پشتیبانی نکند، خودکار store می‌شود
+      const done = (bytes) => {
+      const blob = new Blob([bytes], { type: 'application/zip' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'kashichin-' + slug + '-photos.zip';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      toast(fa(good.length) + ' عکس در ZIP — آن را باز کنید و با tools/add_company.js --images اضافه کنید');
+      };
+      const p = zip.buildAsync ? zip.buildAsync(good) : Promise.resolve(zip.build(good));
+      p.then(done).catch(() => done(zip.build(good)));
+    });
   };
 
   // جست‌وجوی کاشی‌ها (v2.13)

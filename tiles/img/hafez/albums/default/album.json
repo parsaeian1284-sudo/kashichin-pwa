@@ -1,7 +1,21 @@
 {
  "version": 1,
  "brand": "hafez",
- "title": "حافظ — آلبوم اصلی",
+ "title": "نمونهٔ حافظ — آلبوم اصلی",
  "updated": "2026-12-07",
- "tiles": []
+ "tiles": [
+  {
+   "id": "hafez-sample",
+   "name": "نمونهٔ حافظ — جای عکس شما",
+   "w": 60,
+   "h": 120,
+   "perBox": 3,
+   "boxM2": 2.15,
+   "grout": 2,
+   "groutColor": "#d2ccbe",
+   "pattern": "stone",
+   "base": "#dcd6ca",
+   "seed": 12002
+  }
+ ]
 }

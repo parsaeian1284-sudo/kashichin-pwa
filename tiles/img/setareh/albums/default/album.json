@@ -1,7 +1,21 @@
 {
  "version": 1,
  "brand": "setareh",
- "title": "ستاره میبد — آلبوم اصلی",
+ "title": "نمونهٔ ستاره میبد — آلبوم اصلی",
  "updated": "2026-12-07",
- "tiles": []
+ "tiles": [
+  {
+   "id": "setareh-sample",
+   "name": "نمونهٔ ستاره میبد — جای عکس شما",
+   "w": 80,
+   "h": 80,
+   "perBox": 2,
+   "boxM2": 1.28,
+   "grout": 3,
+   "groutColor": "#c9c2b4",
+   "pattern": "concrete",
+   "base": "#cfc9bd",
+   "seed": 12003
+  }
+ ]
 }

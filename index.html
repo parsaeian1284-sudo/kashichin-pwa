@@ -293,14 +293,15 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </div>
       <div id="albumTiles" class="album-tiles"></div>
       <div class="album-actions">
-        <label class="btn-ghost" for="albumFiles">
+        <label class="btn-ghost is-cta" for="albumFiles">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-          افزودن عکس به آلبوم
+          فرستادن عکس این شرکت
         </label>
         <input type="file" id="albumFiles" accept="image/*" multiple hidden>
-        <button type="button" id="albumExport" class="btn-ghost">دانلود album.json</button>
+        <button type="button" id="albumExport" class="btn-ghost" hidden>دانلود album.json</button>
+        <button type="button" id="albumDownloadAll" class="btn-ghost">دانلود عکس‌ها (ZIP)</button>
       </div>
-      <p class="hint" id="albumHint">هر عکس هنگام افزودن خودکار به سقف حجم می‌رسد؛ فایل اصلی دست‌نخورده می‌ماند.</p>
+      <p class="hint" id="albumHint">عکس‌ها را انتخاب کنید؛ اگر چیز دیگری در این آلبوم باشد پاک می‌شود و عکس شما تنها نمونهٔ شرکت می‌ماند. برای دائم‌شدن، ZIP را بگیرید و <code>tools/add_company.js --images</code> را اجرا کنید.</p>
     </div>
 
     <div class="tiles-head">
@@ -600,7 +601,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.21</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات.</p>
+      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.22</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP.</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="مثلاً هلدینگ سامان — شعبه مرکزی" maxlength="50">
@@ -698,6 +699,8 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
   <script defer src="lib/sharelink.js"></script>
   <script defer src="lib/quote.js"></script>
   <script defer src="lib/csv.js"></script>
+  <script defer src="lib/deflate.js"></script>
+  <script defer src="lib/zip.js"></script>
 <script defer src="app.js"></script>
 <script defer src="liveSpace.js"></script>
 <script defer src="plan.js"></script>
