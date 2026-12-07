@@ -402,6 +402,24 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
           <select id="ruSurface"><option value="floor" selected>کف است</option><option value="wall">دیوار است</option></select>
         </div>
       </div>
+
+      <!-- v2.17: قلم برای ماسکِ اشیاء + تکه‌های چندگانه -->
+      <div class="ru-tools" id="ruTools" hidden>
+        <div class="ru-tool-row">
+          <span class="ru-tool-label">ابزار:</span>
+          <button type="button" class="btn ghost ru-tool is-on" data-tool="quad">چهارگوش</button>
+          <button type="button" class="btn ghost ru-tool" data-tool="mascara">قلم برای مبل و اشیا</button>
+        </div>
+        <div class="ru-tool-row" id="ruBrushRow" hidden>
+          <span class="ru-tool-label">ضخامت قلم:</span>
+          <input type="range" id="ruBrush" min="2" max="14" step="1" value="6">
+          <button type="button" class="btn ghost" id="ruMaskClear">پاک‌کردن قلم</button>
+        </div>
+        <div class="ru-tool-row" id="ruPieceRow">
+          <button type="button" class="btn ghost" id="ruAddPiece">+ افزودن تکهٔ دیگر</button>
+          <span class="hint" id="ruPieceInfo"></span>
+        </div>
+      </div>
       <div id="ruDimsRow" class="hint" hidden></div>
       <div class="btn-row" style="margin-top:12px">
         <button id="ruReset" class="btn ghost">پاک‌کردن گوشه‌ها</button>
@@ -563,7 +581,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.16</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان با کشیدن چهار گوشه.</p>
+      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.17</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد.</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="مثلاً هلدینگ سامان — شعبه مرکزی" maxlength="50">
@@ -656,6 +674,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
   <script defer src="lib/albums.js"></script>
   <script defer src="lib/relief.js"></script>
   <script defer src="lib/roomupload.js"></script>
+  <script defer src="lib/objectmask.js"></script>
 <script defer src="app.js"></script>
 <script defer src="liveSpace.js"></script>
 <script defer src="plan.js"></script>

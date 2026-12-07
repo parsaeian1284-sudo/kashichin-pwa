@@ -171,3 +171,77 @@ test('limits are exported and sane', () => {
   assert.ok(U.MAX_ROOMS > 0 && U.MAX_ROOMS <= 20);
   assert.ok(U.MAX_ROOM_KB > 100 && U.MAX_ROOM_KB < 5120);
 });
+
+/* ---------------- v2.17: چند تکه ---------------- */
+
+const Q1 = [[0.1, 0.1], [0.4, 0.1], [0.4, 0.4], [0.1, 0.4]];
+const Q2 = [[0.6, 0.6], [0.9, 0.6], [0.9, 0.9], [0.6, 0.9]];
+
+test('isQuadList tells a single quad from a list of quads', () => {
+  assert.equal(U.isQuadList(Q1), false, 'single quad is not a list');
+  assert.equal(U.isQuadList([Q1, Q2]), true, 'pair is a list');
+  // کنترل منفی: ورودی‌های تباه نباید «فهرست» شمرده شوند
+  for (const junk of [null, undefined, [], [null], [[1, 2]], 'abc', 5]) {
+    assert.equal(U.isQuadList(junk), false, `junk ${JSON.stringify(junk)}`);
+  }
+});
+
+test('unionQuads always returns a list, whatever it is given', () => {
+  assert.deepEqual(U.unionQuads(Q1), [Q1]);
+  assert.deepEqual(U.unionQuads([Q1, Q2]), [Q1, Q2]);
+  assert.deepEqual(U.unionQuads(null), []);
+});
+
+test('the FIRST piece stays a bare quad — backward compatibility', () => {
+  /* اگر اولین تکه هم به شکل فهرست ذخیره شود، اتاق‌های ذخیره‌شدهٔ
+   * نسخهٔ ۲.۱۶ با کد جدید نمی‌خوانند. این قرارداد نباید بشکند. */
+  const one = U.addPiece(null, Q1);
+  assert.equal(U.isQuadList(one), false, 'single piece must stay a plain quad');
+  assert.deepEqual(one, Q1);
+});
+
+test('adding a second piece produces a list', () => {
+  const two = U.addPiece(U.addPiece(null, Q1), Q2);
+  assert.equal(U.isQuadList(two), true);
+  assert.equal(two.length, 2);
+  assert.deepEqual(two[0], Q1);
+  assert.deepEqual(two[1], Q2);
+});
+
+test('removing pieces shrinks back to a bare quad', () => {
+  const two = [Q1, Q2];
+  const one = U.removePiece(two, 0);
+  assert.equal(U.isQuadList(one), false, 'one left → bare quad again');
+  assert.deepEqual(one, Q2);
+  // حذف آخرین تکه → null
+  assert.equal(U.removePiece([Q1], 0), null);
+  // کنترل منفی: ایندکس نامعتبر نباید چیزی را نابود کند
+  assert.deepEqual(U.removePiece(two, 99), two);
+  assert.deepEqual(U.removePiece(two, -1), two);
+});
+
+test('quadsOverlap flags a self-overlap and clears far pieces — negative control', () => {
+  assert.equal(U.quadsOverlap(Q1, Q1), true, 'a quad overlaps itself');
+  assert.equal(U.quadsOverlap(Q1, Q2), false, 'distant pieces do not overlap');
+  // دو تکه روی هم
+  const shift = Q1.map(p => [p[0] + 0.03, p[1] + 0.03]);
+  assert.equal(U.quadsOverlap(Q1, shift), true, 'near-identical pieces must flag');
+  assert.equal(U.quadsOverlap(null, Q1), false);
+  assert.equal(U.quadsOverlap(Q1, [[0, 0]]), false, 'malformed input is not an overlap');
+});
+
+test('validateAll checks every piece and names the broken one', () => {
+  const ok = U.validateAll([Q1, Q2]);
+  assert.equal(ok.ok, true, ok.reason);
+  assert.equal(ok.quads.length, 2);
+
+  // تکهٔ دوم خراب (خیلی کوچک) → پیام باید شمارهٔ تکه را بگوید
+  const tiny = [[0.5, 0.5], [0.501, 0.5], [0.501, 0.501], [0.5, 0.501]];
+  const bad = U.validateAll([Q1, tiny]);
+  assert.equal(bad.ok, false);
+  assert.match(bad.reason, /تکهٔ 2/, `unhelpful message: ${bad.reason}`);
+
+  // کنترل منفی: فهرست خالی «معتبر» نیست
+  assert.equal(U.validateAll([]).ok, false);
+  assert.equal(U.validateAll(null).ok, false);
+});

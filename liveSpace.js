@@ -77,14 +77,28 @@ function roomsSave() {
 }
 /* فهرست کامل: آماده‌ها اول، اتاق‌های خود کاربر ته صف */
 function lsAllSpaces() {
-  return LIVE_SPACES.concat(USER_ROOMS.map((r, i) => Object.assign({}, r, {
-    id: r.id || ('user-' + i), user: true,
-  })));
+  /* عمداً شیء کاربر را کپی نمی‌کنیم: lsRoomMask نتیجه را روی خودِ شیء
+   * cache می‌کند و با کپی، ماسک در هر رندر از نو ساخته می‌شود. */
+  return LIVE_SPACES.concat(USER_ROOMS.filter(r => r && r.img && (r.floor || r.wall)));
 }
 function lsSpaceAt(idx) {
   const all = lsAllSpaces();
   return all[idx] || null;
 }
+/* ساخت ماسک از مسیرهای ذخیره‌شده. نتیجه کامل در همان شیء اتاق cache می‌شود
+ * تا در هر رندر دوباره ساخته نشود (ساخت ماسک چند هزار عمل پیکسلی است). */
+function lsRoomMask(sp) {
+  if (!sp || !sp.userStrokes || !sp.userStrokes.length) return null;
+  if (sp._maskCache) return sp._maskCache;
+  const u = (typeof kcObjectMask !== 'undefined') ? kcObjectMask : null;
+  if (!u) return null;
+  const W = 220, H = 220;   // مربع کافی است؛ ماسک با مختصات نسبی کار می‌کند
+  const radius = (Number(sp.userBrush) || 6) / 100;
+  const strokes = sp.userStrokes.map(pts => ({ pts, radius }));
+  sp._maskCache = u.buildMask(W, H, strokes, { grow: 2, soft: 3 });
+  return sp._maskCache;
+}
+
 function lsRemoveRoom(idx) {
   const sp = lsSpaceAt(idx);
   if (!sp || !sp.user) return false;
@@ -470,8 +484,12 @@ function lsRender() {
   const rect = { x: 0, y: 0, w: cv.width, h: cv.height };
   // ماسک‌ها باید بارگذاری شده باشند، وگرنه تا loading‌شدن صبر کن
   // (یک فریمِ بدون ماسک یعنی کاشی روی مبل — بدترین حالت)
-  const mF = lsMaskGet(sp.maskF), mW = lsMaskGet(sp.maskW);
-  if (mF === 'loading' || mW === 'loading') return;
+  /* ماسک: اتاق‌های آماده ماسک PNG دارند؛ اتاق کاربر ماسکِ کشیده‌شده با قلم.
+   * ماسک کاربر برای هر دو سطح داده می‌شود چون کاربر یک‌بار روی عکس کشیده
+   * و همان ناحیه در هر دو صدق می‌کند (اشیای صحنه، نه ناحیهٔ کاشی). */
+  const userMask = lsRoomMask(sp);
+  const mF = userMask || lsMaskGet(sp.maskF), mW = userMask || lsMaskGet(sp.maskW);
+  if (mF === 'loading' || mW === 'loading') return;   // فقط وقتی مسیر PNG در حال بارگذاری است
   // کف: blur ملایم (سایه تیز + براقیت پنجره) | دیوار: blur شدید (الگوی سنگ نشت نکند)
   const photoSf = lsPhotoSample(img, 4, 0.85);
   const photoSw = lsPhotoSample(img, 10, 0.40);
@@ -822,14 +840,38 @@ function lsMount() {
  * کاربر روی عکس کلیک می‌کند و گوشه می‌گذارد. هر بار که چهار گوشه کامل شد،
  * یک پیش‌نمایش زنده از کاشی روی همان ناحیه کشیده می‌شود تا قبل از ذخیره
  * ببیند درست نشسته یا نه. ذخیره: عکس فشرده + چهارگوش در localStorage. */
-const RU = { img: null, quad: [], kind: 'floor', dims: null, ready: false };
+const RU = {
+  img: null, quads: [], cur: [],        // تکه‌های تأییدشده + تکهٔ در حال کشیدن
+  kind: 'floor', dims: null, ready: false,
+  tool: 'quad',                          // 'quad' | 'mascara'
+  strokes: [],                           // مسیرهای قلم برای ماسک اشیا
+  drawing: false, curStroke: null,
+  mask: null,                            // ماسک ساخته‌شده (برای پیش‌نمایش و ذخیره)
+};
 
 function ruStatus(msg) {
   const el = document.getElementById('ruStatus');
   if (el) el.textContent = msg || '';
 }
 
-/* چهارگوش فعلی را روی بوم بکش + پیش‌نمایش کاشی اگر کامل بود */
+/* همهٔ تکه‌ها + قلم را روی بوم بکش و پیش‌نمایش کاشی بده */
+function ruAllQuads() {
+  const all = RU.quads.slice();
+  if (RU.cur.length === 4) all.push(RU.cur);
+  return all;
+}
+function ruSyncMask() {
+  const imgEl = document.getElementById('ruPhoto');
+  if (!imgEl || !RU.strokes.length) { RU.mask = null; return; }
+  // ماسک با رزولوشن کوچک ساخته می‌شود؛ lsWarp آن را به اندازهٔ بوم می‌کشد
+  const u = (typeof kcObjectMask !== 'undefined') ? kcObjectMask : null;
+  if (!u) { RU.mask = null; return; }
+  const W = Math.max(64, Math.min(320, Math.round(imgEl.naturalWidth / 4) || 160));
+  const H = Math.max(64, Math.round(W * (imgEl.naturalHeight || 1) / (imgEl.naturalWidth || 1)));
+  const strokes = RU.strokes.map(st => ({ pts: st, radius: (+((document.getElementById('ruBrush') || {}).value) || 6) / 100 }));
+  RU.mask = u.buildMask(W, H, strokes, { grow: 2, soft: 3 });
+}
+
 function ruDraw() {
   const cv = document.getElementById('ruCanvas');
   const imgEl = document.getElementById('ruPhoto');
@@ -844,72 +886,104 @@ function ruDraw() {
   const g = cv.getContext('2d');
   g.clearRect(0, 0, cv.width, cv.height);
 
-  const quadPx = RU.quad.map(([u, v]) => [u * cv.width, v * cv.height]);
+  const rect = { x: 0, y: 0, w: cv.width, h: cv.height };
+  const t = tileByIdSafe(LS.floorId);
+  const widthCm = +((document.getElementById('ruWidth') || {}).value) || 350;
 
-  /* پیش‌نمایش: اگر چهار گوشه داریم، همان وارپِ فضای زنده را اجرا کن */
-  if (quadPx.length === 4 && typeof lsWarp === 'function') {
-    const check = kcRoomUpload.validateQuad(RU.quad);
-    if (check.ok) {
-      const t = tileByIdSafe(LS.floorId);
-      if (t) {
-        const tim = tileImageSafe(t);
-        const d = RU.dims || kcRoomUpload.guessRoomDims(check.quad, +((document.getElementById('ruWidth') || {}).value) || 350) || { W: 350, L: 350 };
-        const W = RU.kind === 'wall' ? d.W : d.W;
-        const H = RU.kind === 'wall' ? d.wallH : d.L;
-        const pat = lsPattern(t, W, H, LS.grout || 2, LS.off || 50, tim, 900);
-        const rect = { x: 0, y: 0, w: cv.width, h: cv.height };
-        // کاشی را با آلفای کامل بکش؛ ماسک لازم نیست (کاربر خودش ناحیه را کشیده)
-        lsWarp(g, rect, check.quad, pat.scale, pat.cv, null, tileLum(t), lsPhotoSample(imgEl, 4, 0.85), null);
-      }
-    }
-  }
-
-  /* چهارگوش و گوشه‌ها */
-  if (quadPx.length) {
-    g.lineWidth = Math.max(2, 2 * dpr);
-    g.strokeStyle = 'rgba(201,162,39,.95)';
-    g.setLineDash(quadPx.length === 4 ? [] : [6 * dpr, 5 * dpr]);
-    g.beginPath();
-    quadPx.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
-    if (quadPx.length === 4) g.closePath();
-    g.stroke();
-    g.setLineDash([]);
-    quadPx.forEach((p, i) => {
-      g.beginPath();
-      g.arc(p[0], p[1], 7 * dpr, 0, Math.PI * 2);
-      g.fillStyle = 'rgba(20,20,20,.75)';
-      g.fill();
-      g.lineWidth = 2 * dpr; g.strokeStyle = '#e8c76a'; g.stroke();
-      g.fillStyle = '#fff';
-      g.font = Math.round(11 * dpr) + 'px sans-serif';
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(String(i + 1), p[0], p[1]);
+  /* پیش‌نمایش کاشی روی هر تکه (و ماسک اشیا اگر کشیده شده) */
+  const valid = ruAllQuads().filter(q => kcRoomUpload.validateQuad(q).ok);
+  if (t && valid.length && typeof lsWarp === 'function') {
+    ruSyncMask();
+    const tim = tileImageSafe(t);
+    const d = RU.dims || kcRoomUpload.guessRoomDims(valid[0], widthCm) || { W: 350, L: 350, wallH: 260 };
+    const W = d.W, H = RU.kind === 'wall' ? d.wallH : d.L;
+    const pat = lsPattern(t, W, H, LS.grout || 2, LS.off || 50, tim, 900);
+    const ps = lsPhotoSample(imgEl, 4, 0.85);
+    valid.forEach(q => {
+      const chk = kcRoomUpload.validateQuad(q);
+      lsWarp(g, rect, chk.quad, pat.scale, pat.cv, RU.mask, tileLum(t), ps, null);
     });
   }
 
-  /* وضعیت و دکمهٔ ذخیره */
+  /* مسیر قلم */
+  if (RU.strokes.length) {
+    g.lineWidth = Math.max(2, ((+((document.getElementById('ruBrush') || {}).value) || 6) / 100) * Math.min(cv.width, cv.height) * 2);
+    g.strokeStyle = 'rgba(190,30,45,.42)';
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    RU.strokes.forEach(st => {
+      if (st.length < 2) return;
+      g.beginPath();
+      st.forEach((p, i) => i ? g.lineTo(p[0] * cv.width, p[1] * cv.height) : g.moveTo(p[0] * cv.width, p[1] * cv.height));
+      g.stroke();
+    });
+    if (RU.curStroke && RU.curStroke.length > 1) {
+      g.beginPath();
+      RU.curStroke.forEach((p, i) => i ? g.lineTo(p[0] * cv.width, p[1] * cv.height) : g.moveTo(p[0] * cv.width, p[1] * cv.height));
+      g.stroke();
+    }
+  }
+
+  /* چهارگوش‌های تأییدشده + تکهٔ جاری */
+  const drawQuad = (q, dashed, colour) => {
+    const px = q.map(([u, v]) => [u * cv.width, v * cv.height]);
+    g.lineWidth = Math.max(2, 2 * dpr);
+    g.strokeStyle = colour || 'rgba(201,162,39,.95)';
+    g.setLineDash(dashed ? [6 * dpr, 5 * dpr] : []);
+    g.beginPath();
+    px.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+    if (!dashed) g.closePath();
+    g.stroke();
+    g.setLineDash([]);
+    px.forEach((p, i) => {
+      g.beginPath();
+      g.arc(p[0], p[1], (dashed ? 5 : 7) * dpr, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(20,20,20,.75)'; g.fill();
+      g.lineWidth = 2 * dpr; g.strokeStyle = colour || '#e8c76a'; g.stroke();
+      if (!dashed) {
+        g.fillStyle = '#fff';
+        g.font = Math.round(11 * dpr) + 'px sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(String(i + 1), p[0], p[1]);
+      }
+    });
+  };
+  RU.quads.forEach((q, i) => drawQuad(q, false, i ? 'rgba(120,200,140,.95)' : 'rgba(201,162,39,.95)'));
+  if (RU.cur.length) drawQuad(RU.cur, RU.cur.length < 4, 'rgba(120,180,255,.95)');
+
+  /* وضعیت و دکمه‌ها */
   const save = document.getElementById('ruSave');
   const dims = document.getElementById('ruDimsRow');
-  if (RU.quad.length < 4) {
-    ruStatus(RU.quad.length ? fa(RU.quad.length) + ' از ۴ گوشه — ادامه بدهید' : 'روی تصویر ضربه بزنید تا گوشه بگذارید');
+  const info = document.getElementById('ruPieceInfo');
+  if (info) {
+    info.textContent = RU.quads.length
+      ? fa(RU.quads.length) + ' تکه ثبت شده' + (RU.cur.length ? ' · تکهٔ جدید: ' + fa(RU.cur.length) + '/۴' : '')
+      : '';
+  }
+  const all = ruAllQuads();
+  const check = all.length ? kcRoomUpload.validateAll(all) : { ok: false, reason: '' };
+  if (!all.length || RU.cur.length && RU.cur.length < 4) {
+    ruStatus(RU.tool === 'mascara'
+      ? 'روی مبل و اشیا بکشید تا کاشی رویشان نیفتد'
+      : (RU.cur.length ? fa(RU.cur.length) + ' از ۴ گوشه — ادامه بدهید' : 'روی تصویر ضربه بزنید تا گوشه بگذارید'));
     if (save) save.disabled = true;
     if (dims) dims.hidden = true;
     return;
   }
-  const chk = kcRoomUpload.validateQuad(RU.quad);
-  if (!chk.ok) {
-    ruStatus(chk.reason);
+  if (!check.ok) {
+    ruStatus(check.reason);
     if (save) save.disabled = true;
     if (dims) dims.hidden = true;
     return;
   }
-  RU.dims = kcRoomUpload.guessRoomDims(chk.quad, +((document.getElementById('ruWidth') || {}).value) || 350) || { W: 350, L: 350, wallH: 260 };
+  RU.dims = kcRoomUpload.guessRoomDims(check.quads[0], widthCm) || { W: 350, L: 350, wallH: 260 };
   ruStatus('');
   if (save) save.disabled = false;
   if (dims) {
     dims.hidden = false;
-    dims.textContent = 'اندازهٔ حدسی: ' + fa(RU.dims.W) + '×' + fa(RU.dims.L) +
-      ' سانتی‌متر · پوشش ' + fa(Math.round(chk.areaPct)) + '٪ تصویر';
+    let txt = 'اندازهٔ حدسی: ' + fa(RU.dims.W) + '×' + fa(RU.dims.L) + ' سانتی‌متر';
+    if (check.quads.length > 1) txt += ' · ' + fa(check.quads.length) + ' تکه';
+    if (RU.strokes.length) txt += ' · ماسک اشیا فعال';
+    dims.textContent = txt;
   }
 }
 
@@ -917,32 +991,93 @@ function ruBindCanvas() {
   const cv = document.getElementById('ruCanvas');
   if (!cv || cv.dataset.bound === '1') return;
   cv.dataset.bound = '1';
-  const addPoint = (ev) => {
+
+  const relPos = (ev) => {
     const r = cv.getBoundingClientRect();
     const x = (ev.clientX - r.left) / r.width;
     const y = (ev.clientY - r.top) / r.height;
-    if (x < 0 || x > 1 || y < 0 || y > 1) return;
-    if (RU.quad.length >= 4) RU.quad = [];    // پنجمین کلیک = شروع دوباره
-    RU.quad.push([x, y]);
+    return (x < 0 || x > 1 || y < 0 || y > 1) ? null : [x, y];
+  };
+
+  /* --- ابزار چهارگوش: هر کلیک یک گوشه --- */
+  const addCorner = (p) => {
+    if (!p) return;
+    if (RU.cur.length >= 4) RU.cur = [];
+    RU.cur.push(p);
+    // با کامل شدن چهار گوشه، خودکار به فهرست تکه‌ها می‌رود
+    if (RU.cur.length === 4) {
+      const chk = kcRoomUpload.validateQuad(RU.cur);
+      if (chk.ok) {
+        RU.quads.push(chk.quad);
+        RU.cur = [];
+      }
+    }
     ruDraw();
   };
-  cv.addEventListener('click', addPoint);
+
+  /* --- ابزار قلم: کشیدن با فشردن --- */
+  const strokeStart = (p) => {
+    if (!p) return;
+    RU.drawing = true;
+    RU.curStroke = [p];
+  };
+  const strokeMove = (p) => {
+    if (!RU.drawing || !p || !RU.curStroke) return;
+    const last = RU.curStroke[RU.curStroke.length - 1];
+    if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.004) return;  // فیلتر نقطه‌های ریز
+    RU.curStroke.push(p);
+    ruDraw();
+  };
+  const strokeEnd = () => {
+    if (!RU.drawing) return;
+    RU.drawing = false;
+    if (RU.curStroke && RU.curStroke.length > 1 && RU.strokes.length < kcObjectMask.MAX_STROKES) {
+      RU.strokes.push(RU.curStroke);
+    }
+    RU.curStroke = null;
+    ruDraw();
+  };
+
+  const isBrush = () => RU.tool === 'mascara';
+
+  cv.addEventListener('mousedown', (ev) => {
+    const p = relPos(ev);
+    if (isBrush()) { ev.preventDefault(); strokeStart(p); } else addCorner(p);
+  });
+  cv.addEventListener('mousemove', (ev) => { if (isBrush() && RU.drawing) { ev.preventDefault(); strokeMove(relPos(ev)); } });
+  window.addEventListener('mouseup', () => { if (RU.drawing) strokeEnd(); });
+
   cv.addEventListener('touchstart', (ev) => {
     const t = ev.touches && ev.touches[0];
     if (!t) return;
     ev.preventDefault();
-    addPoint({ clientX: t.clientX, clientY: t.clientY });
+    const p = relPos({ clientX: t.clientX, clientY: t.clientY });
+    if (isBrush()) strokeStart(p); else addCorner(p);
   }, { passive: false });
+  cv.addEventListener('touchmove', (ev) => {
+    const t = ev.touches && ev.touches[0];
+    if (!t || !RU.drawing) return;
+    ev.preventDefault();
+    strokeMove(relPos({ clientX: t.clientX, clientY: t.clientY }));
+  }, { passive: false });
+  cv.addEventListener('touchend', (ev) => { if (RU.drawing) { ev.preventDefault(); strokeEnd(); } }, { passive: false });
 }
 
 function lsOpenUploader() {
   const m = document.getElementById('roomUploadModal');
   if (!m) return;
-  RU.quad = []; RU.img = null; RU.ready = false;
+  RU.quads = []; RU.cur = []; RU.img = null; RU.ready = false;
+  RU.strokes = []; RU.drawing = false; RU.curStroke = null; RU.mask = null; RU.tool = 'quad';
   const stage = document.getElementById('ruStage');
   const opts = document.getElementById('ruOpts');
+  const tools = document.getElementById('ruTools');
+  const brushRow = document.getElementById('ruBrushRow');
   if (stage) stage.hidden = true;
   if (opts) opts.hidden = true;
+  if (tools) tools.hidden = true;
+  if (brushRow) brushRow.hidden = true;
+  document.querySelectorAll('.ru-tool').forEach(b => b.classList.toggle('is-on', b.dataset.tool === 'quad'));
+  const nameEl = document.getElementById('ruName'); if (nameEl) nameEl.value = '';
   ruStatus('');
   const save = document.getElementById('ruSave'); if (save) save.disabled = true;
   m.classList.add('show');
@@ -980,8 +1115,10 @@ function ruLoadFile(file) {
         RU.ready = true;
         const stage = document.getElementById('ruStage');
         const opts = document.getElementById('ruOpts');
+        const tools = document.getElementById('ruTools');
         if (stage) stage.hidden = false;
         if (opts) opts.hidden = false;
+        if (tools) tools.hidden = false;
         ruBindCanvas();
         ruDraw();
       };
@@ -994,7 +1131,9 @@ function ruLoadFile(file) {
 }
 
 function ruSaveRoom() {
-  const chk = kcRoomUpload.validateQuad(RU.quad);
+  const valid = ruAllQuads();
+  if (!valid.length) { ruStatus('حداقل یک ناحیه بکشید'); return; }
+  const chk = kcRoomUpload.validateAll(valid);
   if (!chk.ok) { ruStatus(chk.reason); return; }
   if (!RU.img) { ruStatus('اول عکس انتخاب کنید'); return; }
   if (USER_ROOMS.length >= kcRoomUpload.MAX_ROOMS) {
@@ -1005,17 +1144,33 @@ function ruSaveRoom() {
   const widthEl = document.getElementById('ruWidth');
   const surfEl = document.getElementById('ruSurface');
   const kind = (surfEl && surfEl.value) || 'floor';
-  const dims = kcRoomUpload.guessRoomDims(chk.quad, +((widthEl || {}).value) || 350) || { W: 350, L: 350, wallH: 260 };
+  const dims = kcRoomUpload.guessRoomDims(chk.quads[0], +((widthEl || {}).value) || 350) || { W: 350, L: 350, wallH: 260 };
   const title = ((nameEl && nameEl.value) || '').trim() || 'اتاق من';
+
+  /* ماسک اشیا: همان قالبی که lsWarp می‌خواند. اگر قلمی کشیده نشده، null
+   * می‌ماند تا رندر مثل قبل کار کند. */
+  ruSyncMask();
+  const mask = RU.mask && kcObjectMask.maskCoverage(RU.mask) > 0.0005 ? RU.mask : null;
+
+  /* هندسه: یک تکه → چهارگوش تنها (سازگار با v2.16)، چند تکه → فهرست */
+  const geo = chk.quads.length === 1 ? chk.quads[0] : chk.quads;
+
   const room = {
     id: 'u-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     img: RU.img,
     title,
     room: 'custom',
     dims,
-    floor: kind === 'floor' ? chk.quad : null,
-    wall: kind === 'wall' ? chk.quad : null,
+    floor: kind === 'floor' ? geo : null,
+    wall: kind === 'wall' ? geo : null,
     maskF: null, maskW: null,
+    /* مسیرهای قلم را ذخیره می‌کنیم، نه ماسکِ رستری.
+     * ماسک ۸۰ هزار پیکسل دارد و در JSON چند صد کیلوبایت می‌شود؛
+     * مسیرها چند صد نقطه‌اند و ماسک هر بار از نو ساخته می‌شود. */
+    userStrokes: RU.strokes.length ? RU.strokes.map(st => st.map(p => [
+      Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000,
+    ])) : null,
+    userBrush: +((document.getElementById('ruBrush') || {}).value) || 6,
     user: true,
     added: Date.now(),
   };
@@ -1027,7 +1182,6 @@ function ruSaveRoom() {
   }
   lsCloseUploader();
   lsMount();
-  // بلافاصله همان اتاق را باز کن تا نتیجه را ببیند
   const idx = lsAllSpaces().findIndex(x => x.id === room.id);
   if (idx >= 0) lsOpen(idx);
 }
@@ -1038,13 +1192,39 @@ function ruBind() {
   const file = document.getElementById('ruFile');
   if (file) file.onchange = () => { ruLoadFile(file.files && file.files[0]); file.value = ''; };
   const reset = document.getElementById('ruReset');
-  if (reset) reset.onclick = () => { RU.quad = []; ruDraw(); };
+  if (reset) reset.onclick = () => { RU.quads = []; RU.cur = []; RU.strokes = []; RU.mask = null; ruDraw(); };
   const save = document.getElementById('ruSave');
   if (save) save.onclick = ruSaveRoom;
   const width = document.getElementById('ruWidth');
-  if (width) width.oninput = () => { if (RU.quad.length === 4) ruDraw(); };
+  if (width) width.oninput = () => { if (RU.quads.length) ruDraw(); };
   const surf = document.getElementById('ruSurface');
   if (surf) surf.onchange = () => { RU.kind = surf.value; ruDraw(); };
+  /* انتخاب ابزار */
+  document.querySelectorAll('.ru-tool').forEach(btn => {
+    btn.onclick = () => {
+      RU.tool = btn.dataset.tool || 'quad';
+      document.querySelectorAll('.ru-tool').forEach(b => b.classList.toggle('is-on', b === btn));
+      const brushRow = document.getElementById('ruBrushRow');
+      if (brushRow) brushRow.hidden = RU.tool !== 'mascara';
+      ruDraw();
+    };
+  });
+  const brush = document.getElementById('ruBrush');
+  if (brush) brush.oninput = () => ruDraw();
+  const maskClear = document.getElementById('ruMaskClear');
+  if (maskClear) maskClear.onclick = () => { RU.strokes = []; RU.mask = null; ruDraw(); };
+  const addPiece = document.getElementById('ruAddPiece');
+  if (addPiece) addPiece.onclick = () => {
+    // تکهٔ نیمه‌کاره دور ریخته می‌شود؛ تکهٔ بعدی از نو کشیده می‌شود
+    RU.cur = [];
+    if (RU.tool !== 'quad') {
+      RU.tool = 'quad';
+      document.querySelectorAll('.ru-tool').forEach(b => b.classList.toggle('is-on', b.dataset.tool === 'quad'));
+      const brushRow = document.getElementById('ruBrushRow');
+      if (brushRow) brushRow.hidden = true;
+    }
+    ruDraw();
+  };
   const m = document.getElementById('roomUploadModal');
   if (m) m.addEventListener('click', (ev) => { if (ev.target === m) lsCloseUploader(); });
 }
