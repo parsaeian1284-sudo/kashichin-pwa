@@ -522,11 +522,11 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </div>
 
       <div class="field-row" style="margin-top:6px">
-        <div class="field"><label>عرض اتاق: <b id="r3dWV">۳۰۰</b> سانتی‌متر</label><input type="range" id="r3dW" min="180" max="600" step="10" value="300"></div>
-        <div class="field"><label>طول اتاق: <b id="r3dLV">۳۵۰</b> سانتی‌متر</label><input type="range" id="r3dL" min="180" max="700" step="10" value="350"></div>
+        <div class="field"><label>عرض اتاق: <b id="r3dWV">۳۰۰</b> سانتی‌متر</label><input type="range" id="r3dW" min="180" max="1400" step="10" value="300"></div>
+        <div class="field"><label>طول اتاق: <b id="r3dLV">۳۵۰</b> سانتی‌متر</label><input type="range" id="r3dL" min="180" max="1600" step="10" value="350"></div>
       </div>
       <div class="field-row">
-        <div class="field"><label>ارتفاع: <b id="r3dHV">۲۷۰</b> سانتی‌متر</label><input type="range" id="r3dH" min="220" max="380" step="5" value="270"></div>
+        <div class="field"><label>ارتفاع: <b id="r3dHV">۲۷۰</b> سانتی‌متر</label><input type="range" id="r3dH" min="220" max="900" step="10" value="270"></div>
         <div class="field"><label>بندکشی: <b id="r3dGroutV">۲</b> میلی‌متر</label><input type="range" id="r3dGrout" min="0" max="8" step="0.5" value="2"></div>
       </div>
       <div class="field-row">
@@ -549,6 +549,54 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
             <option value="2.2">چاپ (۱۲۲۰px)</option>
           </select>
         </div>
+      </div>
+
+      <div class="tpl-head" style="margin-top:16px"><h3>مبلمان و اجسام</h3><span>صحنه را زنده می‌کند</span></div>
+      <div class="field-row">
+        <div class="field"><label>نوع فضا</label>
+          <select id="r3dKind">
+            <option value="room">اتاق ساده</option>
+            <option value="living">پذیرایی — مبل و میز</option>
+            <option value="kitchen">آشپزخانه — کابینت و هود</option>
+            <option value="bath">حمام — روشویی و آینه</option>
+            <option value="yard">حیاط — درخت و باغچه</option>
+            <option value="parking">پارکینگ — خط‌کشی</option>
+            <option value="facade">نمای ساختمان — در و پنجره</option>
+          </select>
+        </div>
+        <div class="field"><label>اجسام</label>
+          <select id="r3dProps">
+            <option value="on" selected>نمایش بده</option>
+            <option value="off">خالی (فقط کاشی)</option>
+          </select>
+        </div>
+      </div>
+      <div id="r3dFacadeBox" hidden>
+        <div class="field-row">
+          <div class="field"><label>قاب دور در و پنجره</label>
+            <select id="r3dFrame">
+              <option value="none">بدون قاب</option>
+              <option value="half">نیم کاشی</option>
+              <option value="one" selected>یک کاشی</option>
+              <option value="two">دو کاشی</option>
+            </select>
+          </div>
+          <div class="field"><label>ترتیب کاشی نما</label>
+            <select id="r3dRowMode">
+              <option value="single" selected>یک طرح روی کل نما</option>
+              <option value="band">نوار در هر ردیف</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>عرض در: <b id="r3dDoorWV">۱۸۰</b> سانتی‌متر</label><input type="range" id="r3dDoorW" min="80" max="300" step="10" value="180"></div>
+          <div class="field"><label>ارتفاع در: <b id="r3dDoorHV">۳۰۰</b> سانتی‌متر</label><input type="range" id="r3dDoorH" min="200" max="400" step="10" value="300"></div>
+        </div>
+        <div class="check-row">
+          <label class="check"><input type="checkbox" id="r3dDoor" checked> در ورودی</label>
+          <label class="check"><input type="checkbox" id="r3dWin" checked> پنجره‌ها (دو عدد)</label>
+        </div>
+        <p class="hint">پهنای قاب از ابعاد کاشی حساب می‌شود: اگر کاشی ۶۰ سانتی باشد، «یک کاشی» یعنی قاب ۶۰ سانتی‌متری دور هر بازشو.</p>
       </div>
 
       <div class="tpl-head" style="margin-top:16px"><h3>پریست از «فضاهای من»</h3><span>یک کلیک، همهٔ سطوح</span></div>
@@ -756,7 +804,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.27</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. شش محیط (استخر، حمام، پذیرایی، آشپزخانه، حیاط، پارکینگ) با عکس اختصاصی و رندر سه‌بعدی استخر.</p>
+      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.28</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. هفت محیط (استخر، حمام، پذیرایی، آشپزخانه، حیاط، پارکینگ، نما) با مبلمان سه‌بعدی و عکس اختصاصی.</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="مثلاً هلدینگ سامان — شعبه مرکزی" maxlength="50">
