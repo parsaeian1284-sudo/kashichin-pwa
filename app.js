@@ -1835,6 +1835,16 @@ function init() {
     cvRoomEl.addEventListener('pointercancel', endDrag);
   }
   $('#rmExport').onclick = () => exportScene('room');
+  /* v2.19: پیشنهاد فروش برای مشتری (کاغذی جدا از نقشهٔ اجرایی) */
+  const rmQuoteBtn = $('#rmQuote');
+  if (rmQuoteBtn) rmQuoteBtn.onclick = () => {
+    try {
+      if (typeof planExportQuote === 'function') planExportQuote();
+      else toast('ساخت پیشنهاد در دسترس نیست');
+    } catch (e) {
+      toast('خطا در ساخت پیشنهاد: ' + (e && e.message ? e.message : 'نامشخص'));
+    }
+  };
   $('#rmPlan').onclick = () => {
     try { planExport(); }
     catch (e) { toast('ساخت نقشه ناموفق بود: ' + (e && e.message || e)); }
