@@ -1,0 +1,62 @@
+/* تست اتصال رابط رندر سه‌بعدی (v2.23)
+ * اینجا فقط سیم‌کشی و قاعده‌ها سنجیده می‌شود؛ رندر خودش در
+ * tests/render3d.test.mjs با عدد تست شده است.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const js = readFileSync(new URL('../room3d.js', import.meta.url), 'utf8');
+const api = readFileSync(new URL('../api/render.js', import.meta.url), 'utf8');
+const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+
+test('room3d: the panel exposes a separate tile for floor, left, right and far wall', () => {
+  for (const id of ['r3dFloor', 'r3dLeft', 'r3dRight', 'r3dBack']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' missing from panel');
+    assert.ok(js.includes("'" + id + "'"), id + ' not wired in room3d.js');
+  }
+});
+
+test('room3d: room size, grout, gloss and camera are adjustable', () => {
+  for (const id of ['r3dW', 'r3dL', 'r3dH', 'r3dGrout', 'r3dGloss', 'r3dYaw', 'r3dPitch', 'r3dQ']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' missing');
+  }
+});
+
+test('room3d: script order keeps the engine before its UI', () => {
+  const iEngine = html.indexOf('lib/render3d.js');
+  const iUi = html.indexOf('room3d.js');
+  assert.ok(iEngine > 0 && iUi > iEngine, 'render3d.js must load before room3d.js');
+});
+
+test('room3d: the AI button is hidden until the server says it is configured', () => {
+  assert.ok(html.includes('id="r3dAi"'), 'AI button missing');
+  assert.ok(/id="r3dAi"[^>]*hidden/.test(html), 'AI button must start hidden');
+  assert.ok(js.includes('configured'), 'client must probe /api/render for configuration');
+});
+
+test('room3d: the browser never carries an API key', () => {
+  for (const [name, src] of [['room3d.js', js], ['index.html', html]]) {
+    assert.ok(!/sk-[A-Za-z0-9]{10,}/.test(src), name + ' must not contain an API key');
+    assert.ok(!/AI_API_KEY\s*=/.test(src), name + ' must not assign AI_API_KEY');
+  }
+});
+
+test('room3d: AI request sends a downscaled JPEG, not the full canvas', () => {
+  assert.ok(js.includes("toDataURL('image/jpeg'"), 'must send a compressed JPEG');
+  assert.ok(js.includes('512'), 'must downscale before upload');
+  assert.ok(js.includes('70000'), 'must abort a stuck request');
+});
+
+test('room3d: engine and UI are precached for offline use', () => {
+  assert.ok(sw.includes('./lib/render3d.js'), 'render3d.js missing from precache');
+  assert.ok(sw.includes('./room3d.js'), 'room3d.js missing from precache');
+});
+
+test('render api: never returns an external image URL to the client', () => {
+  // اگر مدل URL داد، سرور خودش دانلود و به dataURL تبدیل می‌کند
+  assert.ok(api.includes('arrayBuffer()'), 'server must fetch the remote image itself');
+  assert.ok(api.includes('data:image/png;base64,'), 'result must be inlined as dataURL');
+  assert.ok(!/image:\s*url\b/.test(api), 'must not hand the raw upstream URL to the browser');
+});

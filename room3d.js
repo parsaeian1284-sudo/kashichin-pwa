@@ -1,0 +1,465 @@
+/* ===== کاشی‌چین v2.23 — رابط رندر سه‌بعدی اتاق =====
+ *
+ * کاربر می‌گوید: «کف این طرح، دیوار چپ این، دیوار راست این».
+ * این فایل آن خواسته را به موتور lib/render3d.js وصل می‌کند:
+ *   - بافت هر سطح با lsPattern ساخته می‌شود (همان موتور خود برنامه)
+ *   - canvas ← ImageData مستقیم؛ هیچ کتابخانهٔ جانبی لازم نیست
+ *   - تغییر هر انتخاب فقط یک رندر می‌خواهد (~۰٫۲ ثانیه)
+ *
+ * اگر کلید AI روی سرور تنظیم شده باشد، دکمهٔ «تبدیل به عکس واقعی» ظاهر
+ * می‌شود: همان رندر به‌عنوان راهنمای ترکیب‌بندی به api/render.js می‌رود
+ * و یک عکس فوتورئال برمی‌گردد. بدون کلید، سایت کامل و آفلاین کار می‌کند.
+ */
+(function () {
+  'use strict';
+
+  const R3D = { open: false, tiles: {}, rays: {}, ai: null, busy: false };
+
+  function $(id) { return document.getElementById(id); }
+  /* fa در app.js با const تعریف شده و روی window نمی‌نشیند؛ ضمن اینکه
+   * نسخهٔ قبلی این تابع به خودش برمی‌گشت و بی‌نهایت بازگشتی می‌شد.
+   * اینجا یک نسخهٔ مستقل داریم تا هرگز به app.js وابسته نباشیم. */
+  const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+  function fa(n) {
+    return String(n == null ? '' : n).replace(/[0-9]/g, d => FA_DIGITS[+d]).replace(/\./g, '٫');
+  }
+  function cvEl() { return $('r3dCanvas'); }
+
+  /* ابعاد اتاق از اسلایدرها (سانتی‌متر → متر) */
+  function dims() {
+    return {
+      W: (+($('r3dW') || {}).value || 300) / 100,
+      L: (+($('r3dL') || {}).value || 350) / 100,
+      H: (+($('r3dH') || {}).value || 270) / 100,
+    };
+  }
+
+  /* tileById در app.js به‌صورت function (نه window.) تعریف شده. تابع
+   * سطح بالای اسکریپت کلاسیک روی window می‌نشیند، ولی به آن تکیه نمی‌کنیم:
+   * اول از خودمان می‌خوانیم. */
+  function tileOf(id) {
+    if (!id) return null;
+    try {
+      if (typeof window.tileById === 'function') return window.tileById(id);
+      const list = (window.db && window.db.tiles) || [];
+      return list.find(t => t.id === id) || null;
+    } catch (e) { return null; }
+  }
+
+  /* ---- بافت هر سطح ----
+   * lsPattern یک تکرار کامل از الگوی کاشی را روی canvas می‌کشد؛
+   * همان را به RGBA تبدیل می‌کنیم و می‌دهیم به موتور.
+   * spanU/spanV = اندازهٔ واقعی همان تکرار بر حسب متر.
+   */
+  function texFor(tile, groutMm, cacheKey) {
+    if (!tile) return null;
+    if (R3D.rays[cacheKey]) return R3D.rays[cacheKey];
+    const img = (function () {
+      try { return window.tileImage(tile) || null; } catch (e) { return null; }
+    })();
+    const outW = 420;
+    if (!tile.w || !tile.h) { tile = Object.assign({}, tile, { w: tile.w || 60, h: tile.h || 60 }); }
+    let pat = null;
+    try {
+      const patFn = (typeof window.lsPattern === 'function') ? window.lsPattern : null;
+      pat = patFn ? patFn(tile, tile.w, tile.h, groutMm, '50', img, outW) : null;
+    } catch (e) { pat = null; }
+    if (!pat || !pat.cv) pat = localPattern(tile, groutMm, outW);
+    if (!pat || !pat.cv) return null;
+    const cv = pat.cv;
+    const ctx = cv.getContext('2d');
+    let data;
+    try {
+      data = ctx.getImageData(0, 0, cv.width, cv.height);
+    } catch (e) {
+      // canvas آلوده (عکس با منبع دیگر) — به رنگ پایه برمی‌گردیم
+      return flatTex(tile.base || '#cfc8ba', cacheKey);
+    }
+    return {
+      data: data.data, w: cv.width, h: cv.height,
+      spanU: tile.w / 100, spanV: tile.h / 100,
+    };
+  }
+
+  /* الگوی سادهٔ جایگزین: یک تکرار کاشی با درز بندکشی.
+   * هنوز «کف این طرح» را نشان می‌دهد، فقط بدون بافت تصویری. */
+  function localPattern(tile, groutMm, outW) {
+    if (!tile) return null;
+    const tw = Math.max(8, Math.round(outW * 0.5));
+    const th = Math.max(8, Math.round(tw * (tile.h / tile.w || 1)));
+    const gpH = Math.max(1, Math.round(groutMm / 100 * outW / (tile.w / 100) || 2));
+    const cv = document.createElement('canvas');
+    cv.width = tw + gpH; cv.height = th + gpH;
+    const g = cv.getContext('2d');
+    g.fillStyle = tile.groutColor || '#d8d2c4';
+    g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = tile.base || '#cfc8ba';
+    g.fillRect(0, 0, tw, th);
+    return { cv: cv, scale: outW / Math.max(1, tile.w) };
+  }
+
+  function flatTex(hex, key) {
+    const c = hexToRgb(hex);
+    const n = 64;
+    const d = new Uint8ClampedArray(n * n * 4);
+    for (let i = 0; i < n * n; i++) {
+      d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255;
+    }
+    const t = { data: d, w: n, h: n, spanU: 0.6, spanV: 1.2 };
+    if (key) R3D.rays[key] = t;
+    return t;
+  }
+
+  function hexToRgb(hex) {
+    const s = String(hex || '#cfc8ba').replace('#', '');
+    const v = s.length === 3 ? s.split('').map(x => x + x).join('') : s;
+    const n = parseInt(v || 'cfc8ba', 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  /* ---- رندر ---- */
+  let renderPending = false, renderTimer = 0;
+  function renderSoon() {
+    if (renderPending) return;
+    renderPending = true;
+    cancelAnimationFrame(renderTimer);
+    renderTimer = requestAnimationFrame(() => {
+      renderPending = false;
+      render();
+    });
+  }
+
+  function render() {
+    const cv = cvEl();
+    if (!cv || !window.kcRender3d) return;
+    const D = dims();
+    const groutMm = +($('r3dGrout') || {}).value || 0;
+    const gloss = +($('r3dGloss') || {}).value || 0;
+    const q = +($('r3dQ') || {}).value || 1.5;
+    const W = Math.round(560 * q);
+    const H = Math.round(W * 0.68);
+    cv.width = W; cv.height = H;
+
+    const yaw = (+($('r3dYaw') || {}).value || 0) * Math.PI / 180;
+    const pitch = (+($('r3dPitch') || {}).value || 0) * Math.PI / 180;
+
+    // بافت‌ها را با کلید شامل گرید و کاشی کش می‌کنیم تا بین رندرها مشترک باشد
+    const mk = (id) => {
+      const t = tileOf(id);
+      if (!t) return null;
+      return { tex: texFor(t, groutMm, id + '|' + groutMm), gloss: gloss, grout: groutMm / 1000 };
+    };
+    const pick = {
+      floor: mk(($('r3dFloor') || {}).value),
+      wallL: mk(($('r3dLeft') || {}).value),
+      wallR: mk(($('r3dRight') || {}).value),
+      back: mk(($('r3dBack') || {}).value),
+    };
+    // براقیت فقط روی سطوح بافت‌دار معنی دارد
+    Object.keys(pick).forEach(k => { if (!pick[k]) delete pick[k]; });
+
+    const cam = window.kcRender3d.defaultCam(D);
+    cam.yaw = yaw;
+    cam.pitch = pitch;
+    // با چرخش دوربین، کمی عقب می‌رویم تا دیوارها از کادر بیرون نزنند
+    const backOff = Math.abs(yaw) * 0.35;
+    cam.pos[2] = Math.max(0.15, D.L * 0.06 + backOff);
+
+    const sc = window.kcRender3d.buildScene(pick, D, cam, { W, H });
+    const t0 = performance.now();
+    let img = window.kcRender3d.renderRGBA(sc);
+    if (gloss > 0.25) img = window.kcRender3d.glossReflect(img, { strength: gloss * 0.28, horizon: 0.5 });
+    window.kcRender3d.grade(img, { contrast: 1.05, warm: 5 });
+    const ms = Math.round(performance.now() - t0);
+
+    const ctx = cv.getContext('2d');
+    const id = ctx.createImageData(W, H);
+    id.data.set(img.data);
+    ctx.putImageData(id, 0, 0);
+
+    const st = $('r3dStatus');
+    if (st) {
+      st.textContent = 'رندر ' + fa(W) + '×' + fa(H) + ' در ' + fa(ms) + ' هزارم ثانیه — همه‌چیز روی دستگاه خودتان';
+    }
+    R3D.lastImg = img;
+  }
+
+  /* ---- انتخابگرها ---- */
+  function fillSelects() {
+    const ids = ['r3dFloor', 'r3dLeft', 'r3dRight', 'r3dBack'];
+    const tiles = (window.db && Array.isArray(db.tiles)) ? db.tiles : [];
+    ids.forEach((sid, i) => {
+      const sel = $(sid);
+      if (!sel) return;
+      sel.textContent = '';
+      const none = document.createElement('option');
+      none.value = '';
+      none.textContent = i === 0 ? '— بدون کاشی (رنگ سیمانی) —' : '— همان دیوار روبه‌رو —';
+      sel.appendChild(none);
+      tiles.forEach(t => {
+        const o = document.createElement('option');
+        o.value = t.id;
+        o.textContent = (t.brand ? t.brand + ' · ' : '') + (t.name || 'بی‌نام') + ' — ' + fa(t.w) + '×' + fa(t.h);
+        sel.appendChild(o);
+      });
+    });
+    // پیش‌فرض: کاشی انتخاب‌شدهٔ برنامه روی کف
+    const cur = (window.db && db.selRoom) || (tiles[0] && tiles[0].id) || '';
+    const f = $('r3dFloor'); if (f && cur) f.value = cur;
+    const l = $('r3dLeft'); if (l && tiles[1]) l.value = tiles[1].id;
+    const r = $('r3dRight'); if (r && tiles[2]) r.value = tiles[2].id;
+    const b = $('r3dBack'); if (b && tiles[3]) b.value = tiles[3].id;
+  }
+
+  function syncLabels() {
+    const pairs = [['r3dW', 'r3dWV'], ['r3dL', 'r3dLV'], ['r3dH', 'r3dHV'], ['r3dGrout', 'r3dGroutV']];
+    pairs.forEach(([i, o]) => {
+      const a = $(i), b = $(o);
+      if (a && b) b.textContent = fa(a.value);
+    });
+    const y = $('r3dYaw'), yv = $('r3dYawV');
+    if (y && yv) yv.textContent = fa(y.value);
+    const p = $('r3dPitch'), pv = $('r3dPitchV');
+    if (p && pv) pv.textContent = (p.value < 0 ? '−' : '') + fa(Math.abs(p.value));
+  }
+
+  /* ---- بازکردن مودال ---- */
+  function open() {
+    const m = $('r3dModal');
+    if (!m) return;
+    R3D.open = true;
+    R3D.rays = {};
+    fillSelects();
+    syncLabels();
+    m.classList.add('show');
+    render();
+    probeAi();
+  }
+
+  function close() {
+    R3D.open = false;
+    const m = $('r3dModal');
+    if (m) m.classList.remove('show');
+  }
+
+  /* ---- دانلود ---- */
+  function exportPng() {
+    const cv = cvEl();
+    if (!cv) return;
+    try {
+      cv.toBlob(b => {
+        if (!b) return;
+        const url = URL.createObjectURL(b);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'render-3d-' + Date.now() + '.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        if (window.toast) toast('رندر ذخیره شد');
+      }, 'image/png');
+    } catch (e) {
+      if (window.toast) toast('ذخیره نشد — مرورگر اجازه نداد');
+    }
+  }
+
+  /* ---- پل AI: فقط اگر سرور کلید داشته باشد ---- */
+  function probeAi() {
+    const btn = $('r3dAi'), hint = $('r3dHint');
+    /* مرورگرهای خیلی قدیمی fetch ندارند؛ پنل باید بی‌خطا بماند */
+    if (typeof fetch !== 'function') {
+      if (btn) btn.hidden = true;
+      if (hint) hint.textContent = 'مرورگر شما برای عکس واقعی قدیمی است — رندر سه‌بعدی کار می‌کند.';
+      return;
+    }
+    if (navigator && navigator.onLine === false) {
+      if (btn) btn.hidden = true;
+      if (hint) hint.textContent = 'آفلاین هستید: رندر سه‌بعدی کامل کار می‌کند؛ تبدیل به عکس واقعی به اینترنت نیاز دارد.';
+      return;
+    }
+    fetch('api/render', { method: 'GET', cache: 'no-store' })
+      .then(r => r.ok ? r.json() : { configured: false })
+      .then(j => {
+        const ok = !!(j && j.configured);
+        R3D.ai = ok;
+        if (btn) btn.hidden = !ok;
+        if (hint) {
+          hint.textContent = ok
+            ? 'عکس واقعی با هوش مصنوعی: همان چیدمان به مدل تصویر داده می‌شود. حدود ۱۵ تا ۳۰ ثانیه.'
+            : 'برای «تبدیل به عکس واقعی» باید کلید AI_API_KEY در Vercel تنظیم شود. رندر سه‌بعدی بدون آن هم کامل کار می‌کند.';
+        }
+      })
+      .catch(() => {
+        R3D.ai = false;
+        if (btn) btn.hidden = true;
+      });
+  }
+
+  function aiRender() {
+    if (R3D.busy) return;
+    const cv = cvEl();
+    const btn = $('r3dAi');
+    if (!cv || !R3D.ai || typeof fetch !== 'function') return;
+    R3D.busy = true;
+    if (btn) { btn.disabled = true; btn.textContent = 'در حال ساخت عکس واقعی… (۱۵ تا ۳۰ ثانیه)'; }
+    const st = $('r3dStatus');
+    if (st) st.textContent = 'عکس واقعی در صف ساخت است — این پنجره را نبندید';
+
+    // نسخهٔ کوچک‌شده برای فرستادن: ۵۱۲px، JPEG، حجم کم
+    const send = document.createElement('canvas');
+    const sw = 512, sh = Math.round(512 * cv.height / cv.width);
+    send.width = sw; send.height = sh;
+    send.getContext('2d').drawImage(cv, 0, 0, sw, sh);
+    const dataUrl = send.toDataURL('image/jpeg', 0.82);
+
+    const body = {
+      image: dataUrl,
+      room: dims(),
+      panels: {
+        floor: labelOf($('r3dFloor')),
+        left: labelOf($('r3dLeft')),
+        right: labelOf($('r3dRight')),
+        back: labelOf($('r3dBack')),
+      },
+      groutMm: +($('r3dGrout') || {}).value || 0,
+      gloss: +($('r3dGloss') || {}).value || 0,
+    };
+
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 70000) : null;
+    fetch('api/render', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: ctrl ? ctrl.signal : undefined,
+      body: JSON.stringify(body),
+    })
+      .then(r => r.json())
+      .then(j => {
+        if (j && j.ok && j.image) {
+          showResult(j.image);
+          if (window.toast) toast('عکس واقعی آماده شد');
+        } else if (j && j.mode === 'rate-limited') {
+          if (st) st.textContent = 'به سقف درخواست رسیدید — چند دقیقه بعد دوباره امتحان کنید';
+        } else {
+          if (st) st.textContent = 'ساخت عکس ممکن نشد — موتور سه‌بعدی رندر را نشان می‌دهد';
+        }
+      })
+      .catch(() => {
+        if (st) st.textContent = 'ساخت عکس طول کشید یا قطع شد — رندر سه‌بعدی سر جایش است';
+      })
+      .finally(() => {
+        if (timer) clearTimeout(timer);
+        R3D.busy = false;
+        if (btn) { btn.disabled = false; btn.textContent = 'تبدیل به عکس واقعی (AI)'; }
+      });
+  }
+
+  function labelOf(sel) {
+    if (!sel || !sel.value) return 'بدون کاشی';
+    const t = tileOf(sel.value);
+    if (!t) return 'بدون کاشی';
+    return [t.brand, t.name, t.w + '×' + t.h + 'cm'].filter(Boolean).join(' ');
+  }
+
+  /* نتیجه: عکس واقعی روی همان canvas + دکمهٔ دانلود آن */
+  function showResult(dataUrl) {
+    const cv = cvEl();
+    if (!cv) return;
+    const im = new Image();
+    im.onload = () => {
+      cv.width = im.naturalWidth;
+      cv.height = im.naturalHeight;
+      cv.getContext('2d').drawImage(im, 0, 0);
+      R3D.realResult = dataUrl;
+      const btn = $('r3dExport');
+      if (btn) btn.textContent = 'دانلود عکس واقعی';
+    };
+    im.src = dataUrl;
+  }
+
+  /* ---- اتصال ---- */
+  function bind() {
+    const openBtn = $('r3dOpen');
+    if (openBtn) openBtn.onclick = open;
+    const cl = $('r3dClose');
+    if (cl) cl.onclick = close;
+    const m = $('r3dModal');
+    if (m) m.addEventListener('click', e => { if (e.target.id === 'r3dModal') close(); });
+
+    ['r3dFloor', 'r3dLeft', 'r3dRight', 'r3dBack', 'r3dGloss', 'r3dQ'].forEach(id => {
+      const el = $(id);
+      if (el) el.onchange = () => { R3D.rays = {}; render(); };
+    });
+    ['r3dW', 'r3dL', 'r3dH', 'r3dGrout', 'r3dYaw', 'r3dPitch'].forEach(id => {
+      const el = $(id);
+      if (el) el.oninput = () => { syncLabels(); renderSoon(); };
+    });
+
+    const rs = $('r3dReset');
+    if (rs) rs.onclick = () => {
+      const y = $('r3dYaw'); if (y) y.value = 0;
+      const p = $('r3dPitch'); if (p) p.value = -6;
+      syncLabels();
+      render();
+    };
+
+    const ex = $('r3dExport');
+    if (ex) ex.onclick = () => {
+      if (R3D.realResult) {
+        const a = document.createElement('a');
+        a.href = R3D.realResult;
+        a.download = 'render-real-' + Date.now() + '.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        R3D.realResult = null;
+        ex.textContent = 'دانلود این رندر';
+        return;
+      }
+      exportPng();
+    };
+
+    const ai = $('r3dAi');
+    if (ai) ai.onclick = aiRender;
+
+    // کلیک/کشیدن روی canvas = چرخاندن دوربین
+    const cv = cvEl();
+    if (cv && !cv.dataset.dragBound) {
+      cv.dataset.dragBound = '1';
+      let dragging = false, lastX = 0, lastY = 0;
+      const start = (x, y) => { dragging = true; lastX = x; lastY = y; };
+      const move = (x, y) => {
+        if (!dragging) return;
+        const yaw = $('r3dYaw'), pitch = $('r3dPitch');
+        if (yaw) {
+          const v = Math.max(-70, Math.min(70, (+yaw.value || 0) + (x - lastX) * 0.35));
+          yaw.value = Math.round(v);
+        }
+        if (pitch) {
+          const v = Math.max(-25, Math.min(20, (+pitch.value || 0) - (y - lastY) * 0.25));
+          pitch.value = Math.round(v);
+        }
+        lastX = x; lastY = y;
+        syncLabels();
+        renderSoon();
+      };
+      const end = () => { dragging = false; };
+      cv.addEventListener('mousedown', e => { e.preventDefault(); start(e.clientX, e.clientY); });
+      window.addEventListener('mousemove', e => { if (dragging) move(e.clientX, e.clientY); });
+      window.addEventListener('mouseup', end);
+      cv.addEventListener('touchstart', e => {
+        const t = e.touches && e.touches[0];
+        if (t) { start(t.clientX, t.clientY); }
+      }, { passive: true });
+      cv.addEventListener('touchmove', e => {
+        const t = e.touches && e.touches[0];
+        if (t && dragging) { e.preventDefault(); move(t.clientX, t.clientY); }
+      }, { passive: false });
+      cv.addEventListener('touchend', end);
+    }
+  }
+
+  window.kcRoom3d = { open: open, close: close, render: render, bind: bind };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();

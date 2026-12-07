@@ -324,7 +324,14 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     <p class="hint">فضاهای واقعی اجراشده با کاشی‌های ALI. روی هر عکس بزنید تا تمام‌صفحه ببینید؛ نمونهٔ کاشی هر فضا در «کاشی‌ها» با برند ALI موجود است.</p>
     <div id="spGrid" class="sp-grid"></div>
 
-    <div class="tpl-head" style="margin-top:6px"><h3>فضاهای زنده — کاشی را عوض کن</h3><span>روی عکس واقعی، کاشی کف و دیوار را جایگزین کن</span></div>
+    <div class="tpl-head" style="margin-top:6px"><h3>رندر اتاق سه‌بعدی</h3><span>کف و هر دیوار، کاشی خودش</span></div>
+    <p class="hint">یک اتاق کوچک با ابعاد خودتان؛ برای کف، دیوار چپ و دیوار راست جدا کاشی بگذارید، دوربین را بچرخانید و عکس بگیرید. همه‌چیز روی دستگاه خودتان — بدون اینترنت و بدون کلید.</p>
+    <div class="r3d-bar">
+      <button id="r3dOpen" class="btn primary">ساختن رندر سه‌بعدی</button>
+      <span class="sec-sub" id="r3dLast"></span>
+    </div>
+
+    <div class="tpl-head" style="margin-top:18px"><h3>فضاهای زنده — کاشی را عوض کن</h3><span>روی عکس واقعی، کاشی کف و دیوار را جایگزین کن</span></div>
     <p class="hint">عکس فضای واقعی سر جایش می‌ماند و کاشی انتخابی با پرسپکتیو درست روی کف و دیوار گذاشته می‌شود.</p>
     <div id="lsRow" class="sp-grid"></div>
     <span class="sec-sub" id="lsCount" style="display:block;text-align:center;margin:-6px 0 14px"></span>
@@ -445,6 +452,68 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
         <button id="ruSave" class="btn primary" disabled>ذخیره و رندر</button>
       </div>
       <p class="hint" id="ruStatus"></p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ مودال: رندر سه‌بعدی اتاق (v2.23) ============ -->
+<div id="r3dModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="r3dTitle">
+  <div class="modal-sheet ls-sheet">
+    <div class="modal-head">
+      <h3 id="r3dTitle">رندر سه‌بعدی اتاق</h3>
+      <button class="icon-btn dark" id="r3dClose" aria-label="بستن">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body ls-body">
+      <div class="ls-cvwrap"><canvas id="r3dCanvas"></canvas></div>
+      <span class="sec-sub" id="r3dStatus" style="display:block;text-align:center;margin-top:6px"></span>
+
+      <div class="field-row" style="margin-top:10px">
+        <div class="field"><label>کاشی کف</label><select id="r3dFloor"></select></div>
+        <div class="field"><label>کاشی دیوار چپ</label><select id="r3dLeft"></select></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>کاشی دیوار راست</label><select id="r3dRight"></select></div>
+        <div class="field"><label>کاشی دیوار روبه‌رو</label><select id="r3dBack"></select></div>
+      </div>
+
+      <div class="field-row" style="margin-top:6px">
+        <div class="field"><label>عرض اتاق: <b id="r3dWV">۳۰۰</b> سانتی‌متر</label><input type="range" id="r3dW" min="180" max="600" step="10" value="300"></div>
+        <div class="field"><label>طول اتاق: <b id="r3dLV">۳۵۰</b> سانتی‌متر</label><input type="range" id="r3dL" min="180" max="700" step="10" value="350"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>ارتفاع: <b id="r3dHV">۲۷۰</b> سانتی‌متر</label><input type="range" id="r3dH" min="220" max="380" step="5" value="270"></div>
+        <div class="field"><label>بندکشی: <b id="r3dGroutV">۲</b> میلی‌متر</label><input type="range" id="r3dGrout" min="0" max="8" step="0.5" value="2"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>دوربین: <b id="r3dYawV">۰</b>°</label><input type="range" id="r3dYaw" min="-70" max="70" step="1" value="0"></div>
+        <div class="field"><label>بالا/پایین: <b id="r3dPitchV">−۶</b>°</label><input type="range" id="r3dPitch" min="-25" max="20" step="1" value="-6"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>براقیت کف</label>
+          <select id="r3dGloss">
+            <option value="0">مات (سنگ طبیعی)</option>
+            <option value="0.3">نیمه‌مات</option>
+            <option value="0.6" selected>پولیش (براق)</option>
+            <option value="0.9">آینه‌ای</option>
+          </select>
+        </div>
+        <div class="field"><label>کیفیت</label>
+          <select id="r3dQ">
+            <option value="1">سریع (۵۶۰px)</option>
+            <option value="1.5" selected>خوب (۸۴۰px)</option>
+            <option value="2.2">چاپ (۱۲۲۰px)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top:12px">
+        <button id="r3dReset" class="btn ghost">بازگشت دوربین</button>
+        <button id="r3dExport" class="btn primary">دانلود این رندر</button>
+        <button id="r3dAi" class="btn gold" hidden>تبدیل به عکس واقعی (AI)</button>
+      </div>
+      <p class="hint" id="r3dHint"></p>
     </div>
   </div>
 </div>
@@ -601,7 +670,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.22</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP.</p>
+      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.23</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. رندر سه‌بعدی اتاق با کاشی جدا برای کف و هر دیوار.</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="مثلاً هلدینگ سامان — شعبه مرکزی" maxlength="50">
@@ -705,6 +774,8 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 <script defer src="liveSpace.js"></script>
 <script defer src="plan.js"></script>
 <script defer src="designer.js"></script>
+<script defer src="lib/render3d.js"></script>
+<script defer src="room3d.js"></script>
 <script defer src="assist.js"></script>
 </body>
 </html>
