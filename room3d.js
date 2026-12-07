@@ -32,6 +32,19 @@
       L: (+($('r3dL') || {}).value || 350) / 100,
       H: (+($('r3dH') || {}).value || 270) / 100,
     };
+    /* نما: ارتفاع از تعداد طبقه حساب می‌شود، نه از اسلایدر اتاق.
+     * کاربر یک عدد را عوض می‌کند (سه طبقه) و ارتفاع نما خودش
+     * می‌رسد — اسلایدر ارتفاع اتاق همین‌جا معنی ندارد. */
+    const kindNow = ($('r3dKind') || {}).value;
+    if (kindNow === 'facade') {
+      const fl = Math.max(1, Math.min(6, +($('r3dFloors') || {}).value || 3));
+      const dh = (+($('r3dDoorH') || {}).value || 310) / 100;
+      const wh = (+($('r3dWinH') || {}).value || 170) / 100;
+      /* همکف باید در + پنجره + حاشیه را جا بدهد */
+      const ground = Math.max(dh + wh + 0.9, 3.4);
+      d.H = Math.round((ground + (fl - 1) * Math.max(2.6, wh + 1.5)) * 100) / 100;
+      d.L = Math.max(d.L, d.H * 0.9);
+    }
     /* اگر استخر روشن است، اتاق باید حداقل جایش را داشته باشد وگرنه
      * استخر از دیوارها بیرون می‌زند (مثلاً اتاق ۳ متری با استخر ۵ متری). */
     const chk = $('r3dPool');
@@ -193,17 +206,22 @@
     /* نوع فضا: نما geometry خودش را دارد؛ بقیه اتاق‌اند با اجسام. */
     if (kindSel === 'facade') {
       pick.kind = 'facade';
+      const winOn = (($('r3dWin') || {}).value || 'on') === 'on';
       pick.facade = {
         door: !!($('r3dDoor') && $('r3dDoor').checked),
-        doorW: (+($('r3dDoorW') || {}).value || 180) / 100,
-        doorH: (+($('r3dDoorH') || {}).value || 300) / 100,
+        doorW: (+($('r3dDoorW') || {}).value || 190) / 100,
+        doorH: (+($('r3dDoorH') || {}).value || 310) / 100,
         doorX: 0,
-        windows: ($('r3dWin') && $('r3dWin').checked)
-          ? [{ x: -D.W * 0.34, y: D.H * 0.62, w: 1.7, h: 1.5 },
-             { x: D.W * 0.34, y: D.H * 0.62, w: 1.7, h: 1.5 }]
-          : [],
-        frame: ($('r3dFrame') || {}).value || 'one',
+        floors: +($('r3dFloors') || {}).value || 3,
+        perFloor: winOn ? (+($('r3dPerFloor') || {}).value || 3) : 0,
+        winW: (+($('r3dWinW') || {}).value || 145) / 100,
+        winH: (+($('r3dWinH') || {}).value || 170) / 100,
+        frame: ($('r3dFrame') || {}).value || 'half',
+        frameStyle: ($('r3dFrameStyle') || {}).value || 'raised',
         rowMode: ($('r3dRowMode') || {}).value || 'single',
+        steps: !!($('r3dSteps') && $('r3dSteps').checked),
+        corners: !!($('r3dPiers') && $('r3dPiers').checked),
+        cornice: !!($('r3dPiers') && $('r3dPiers').checked),
       };
     } else if (propsOn && kindSel !== 'room') {
       /* اجسام: پس از ساخت استخر، چون به کادر استخر نیاز دارند. */
@@ -234,12 +252,20 @@
       if (dk) pick.deck = dk;
     }
 
-    const cam = window.kcRender3d.defaultCam(D);
-    cam.yaw = yaw;
-    cam.pitch = pitch;
-    // با چرخش دوربین، کمی عقب می‌رویم تا دیوارها از کادر بیرون نزنند
-    const backOff = Math.abs(yaw) * 0.35;
-    cam.pos[2] = Math.max(0.15, D.L * 0.06 + backOff);
+    /* نمای ساختمان دوربین خودش را می‌خواهد: از داخل اتاق چیزی جز
+     * دیوار دیده نمی‌شود. ارتفاع/تعداد طبقه که عوض شود، دوربین هم
+     * عقب می‌رود تا نما کامل در کادر بماند. */
+    let cam;
+    if (pick.kind === 'facade') {
+      cam = window.kcRender3d.facadeCam(D, pick.facade, W / H, 46);
+    } else {
+      cam = window.kcRender3d.defaultCam(D);
+      cam.yaw = yaw;
+      cam.pitch = pitch;
+      // با چرخش دوربین، کمی عقب می‌رویم تا دیوارها از کادر بیرون نزنند
+      const backOff = Math.abs(yaw) * 0.35;
+      cam.pos[2] = Math.max(0.15, D.L * 0.06 + backOff);
+    }
 
     const sc = window.kcRender3d.buildScene(pick, D, cam, { W, H });
 
@@ -440,7 +466,8 @@
     const p = $('r3dPitch'), pv = $('r3dPitchV');
     if (p && pv) pv.textContent = (p.value < 0 ? '−' : '') + fa(Math.abs(p.value));
     const pairs2 = [['r3dPoolW', 'r3dPoolWV'], ['r3dPoolL', 'r3dPoolLV'], ['r3dPoolD', 'r3dPoolDV'],
-                    ['r3dDoorW', 'r3dDoorWV'], ['r3dDoorH', 'r3dDoorHV']];
+                    ['r3dDoorW', 'r3dDoorWV'], ['r3dDoorH', 'r3dDoorHV'],
+                    ['r3dWinW', 'r3dWinWV'], ['r3dWinH', 'r3dWinHV']];
     pairs2.forEach(([i, o]) => {
       const a = $(i), b = $(o);
       if (a && b) b.textContent = fa(a.value);
@@ -633,7 +660,8 @@
      * نما هرگز باز نمی‌شد. */
     ['r3dFloor', 'r3dLeft', 'r3dRight', 'r3dBack', 'r3dGloss', 'r3dQ',
      'r3dPoolWall', 'r3dPoolFloor', 'r3dCoping', 'r3dDeck', 'r3dWaterColor',
-     'r3dProps', 'r3dFrame', 'r3dRowMode'].forEach(id => {
+     'r3dProps', 'r3dFrame', 'r3dFrameStyle', 'r3dRowMode', 'r3dFloors',
+     'r3dPerFloor', 'r3dWinW', 'r3dWinH'].forEach(id => {
       const el = $(id);
       if (el) el.onchange = () => { R3D.rays = {}; render(); };
     });
@@ -643,8 +671,14 @@
       if (box) box.hidden = kindEl.value !== 'facade';
       // نمای ساختمان ارتفاع بلندتر می‌خواهد
       if (kindEl.value === 'facade') {
-        const h = $('r3dH'); if (h && +h.value < 600) { h.value = 600; }
-        const w = $('r3dW'); if (w && +w.value < 800) { w.value = 900; }
+        /* نما سه طبقه ارتفاع می‌خواهد؛ ابعاد هم افقی‌تر */
+        /* این‌ها ابعاد خودِ بوم رندرانند، نه متر ساختمان (مترها از
+         * اسلایدرهای در/پنجره می‌آید). نما سه طبقه ارتفاع می‌خواهد. */
+        const h = $('r3dH'); if (h && +h.value < 640) { h.value = 700; }
+        const w = $('r3dW'); if (w && +w.value < 780) { w.value = 900; }
+        const l = $('r3dL'); if (l && +l.value < 780) { l.value = 800; }
+      } else {
+        const l = $('r3dL'); if (l && +l.value > 1000) { l.value = 350; }
       }
       R3D.rays = {};
       syncLabels();
@@ -665,7 +699,7 @@
 
     ['r3dW', 'r3dL', 'r3dH', 'r3dGrout', 'r3dYaw', 'r3dPitch',
      'r3dPoolW', 'r3dPoolL', 'r3dPoolD', 'r3dWaterY', 'r3dWaterA',
-     'r3dDoorW', 'r3dDoorH'].forEach(id => {
+     'r3dDoorW', 'r3dDoorH', 'r3dWinW', 'r3dWinH'].forEach(id => {
       const el = $(id);
       if (el) el.oninput = () => { syncLabels(); renderSoon(); };
     });

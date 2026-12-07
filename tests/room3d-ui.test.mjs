@@ -106,3 +106,15 @@ test('props: the facade room appears in «فضاهای من» too', () => {
   const lib = readFileSync(new URL('../lib/spaces.js', import.meta.url), 'utf8');
   assert.ok(lib.includes("id: 'facade'"), 'facade space missing from the room list');
 });
+
+test('facade: multi-floor controls are wired', () => {
+  for (const id of ['r3dFloors', 'r3dPerFloor', 'r3dFrameStyle', 'r3dWinW', 'r3dWinH', 'r3dSteps', 'r3dPiers']) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' missing from the panel');
+    assert.ok(js.includes("'" + id + "'"), id + ' not read by room3d.js');
+  }
+  // پنج گزینه برای طبقات، و سبک‌های واقعی قاب
+  for (const v of ['1', '2', '3', '4', '5']) assert.ok(html.includes('id="r3dFloors"') && html.includes('value="' + v + '"'));
+  for (const v of ['flush', 'raised', 'recess', 'light', 'wood']) {
+    assert.ok(html.includes('value="' + v + '"'), 'frame style ' + v + ' missing');
+  }
+});

@@ -573,30 +573,68 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </div>
       <div id="r3dFacadeBox" hidden>
         <div class="field-row">
-          <div class="field"><label>قاب دور در و پنجره</label>
+          <div class="field"><label>پهنای قاب</label>
             <select id="r3dFrame">
               <option value="none">بدون قاب</option>
-              <option value="half">نیم کاشی</option>
-              <option value="one" selected>یک کاشی</option>
+              <option value="half" selected>نیم کاشی</option>
+              <option value="one">یک کاشی</option>
               <option value="two">دو کاشی</option>
             </select>
           </div>
+          <div class="field"><label>سبک قاب</label>
+            <select id="r3dFrameStyle">
+              <option value="flush">هم‌سطح دیوار</option>
+              <option value="raised" selected>برجسته — با حجم</option>
+              <option value="recess">فرورفته — سایه‌دار</option>
+              <option value="light">سنگ روشن — ترکِ نور</option>
+              <option value="wood">چوب گردویی</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>تعداد طبقه</label>
+            <select id="r3dFloors">
+              <option value="1">یک طبقه</option>
+              <option value="2">دو طبقه</option>
+              <option value="3" selected>سه طبقه</option>
+              <option value="4">چهار طبقه</option>
+              <option value="5">پنج طبقه</option>
+            </select>
+          </div>
+          <div class="field"><label>پنجره در هر طبقه</label>
+            <select id="r3dPerFloor">
+              <option value="0">بدون پنجره</option>
+              <option value="1">یک</option>
+              <option value="2">دو</option>
+              <option value="3" selected>سه</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>عرض در: <b id="r3dDoorWV">۱۹۰</b> سانتی‌متر</label><input type="range" id="r3dDoorW" min="80" max="300" step="10" value="190"></div>
+          <div class="field"><label>ارتفاع در: <b id="r3dDoorHV">۳۱۰</b> سانتی‌متر</label><input type="range" id="r3dDoorH" min="200" max="450" step="10" value="310"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>عرض پنجره: <b id="r3dWinWV">۱۴۵</b> سانتی‌متر</label><input type="range" id="r3dWinW" min="60" max="300" step="5" value="145"></div>
+          <div class="field"><label>ارتفاع پنجره: <b id="r3dWinHV">۱۷۰</b> سانتی‌متر</label><input type="range" id="r3dWinH" min="60" max="260" step="5" value="170"></div>
+        </div>
+        <div class="field-row">
           <div class="field"><label>ترتیب کاشی نما</label>
             <select id="r3dRowMode">
               <option value="single" selected>یک طرح روی کل نما</option>
               <option value="band">نوار در هر ردیف</option>
             </select>
           </div>
-        </div>
-        <div class="field-row">
-          <div class="field"><label>عرض در: <b id="r3dDoorWV">۱۸۰</b> سانتی‌متر</label><input type="range" id="r3dDoorW" min="80" max="300" step="10" value="180"></div>
-          <div class="field"><label>ارتفاع در: <b id="r3dDoorHV">۳۰۰</b> سانتی‌متر</label><input type="range" id="r3dDoorH" min="200" max="400" step="10" value="300"></div>
+          <div class="field"><label>&nbsp;</label>
+            <select id="r3dWin"><option value="on" selected>پنجره‌ها را نشان بده</option><option value="off">بدون پنجره</option></select>
+          </div>
         </div>
         <div class="check-row">
           <label class="check"><input type="checkbox" id="r3dDoor" checked> در ورودی</label>
-          <label class="check"><input type="checkbox" id="r3dWin" checked> پنجره‌ها (دو عدد)</label>
+          <label class="check"><input type="checkbox" id="r3dSteps" checked> پلکان ورودی</label>
+          <label class="check"><input type="checkbox" id="r3dPiers" checked> ستون گوشه و قرنیز</label>
         </div>
-        <p class="hint">پهنای قاب از ابعاد کاشی حساب می‌شود: اگر کاشی ۶۰ سانتی باشد، «یک کاشی» یعنی قاب ۶۰ سانتی‌متری دور هر بازشو.</p>
+        <p class="hint">پهنای قاب از ابعاد کاشی حساب می‌شود: با کاشی ۶۰ سانتی، «نیم کاشی» یعنی قاب ۳۰ سانتی و «یک کاشی» یعنی ۶۰ سانتی. سبک «برجسته» به قاب حجم می‌دهد و سبک «سنگ روشن» یک خط نور باریک بیرون آن می‌گذارد.</p>
       </div>
 
       <div class="tpl-head" style="margin-top:16px"><h3>پریست از «فضاهای من»</h3><span>یک کلیک، همهٔ سطوح</span></div>
@@ -804,7 +842,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.28</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. هفت محیط (استخر، حمام، پذیرایی، آشپزخانه، حیاط، پارکینگ، نما) با مبلمان سه‌بعدی و عکس اختصاصی.</p>
+      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.29</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. هفت محیط با مبلمان سه‌بعدی، و نمای ساختمان چندطبقه با قاب کاشی‌شماری.</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="مثلاً هلدینگ سامان — شعبه مرکزی" maxlength="50">

@@ -103,7 +103,7 @@ test('facade: frame width is a whole number of tiles, from the tile size', () =>
 test('facade: tiles stop at the frame and start again outside it', () => {
   const dims = { W: 9, L: 10, H: 7 };
   const f = R.facadeFaces({ door: true, doorW: 2, doorH: 3, windows: [], frame: 'one' }, dims, { wall: { tileWcm: 60 } });
-  const frame = f.faces[0].frame;
+  const frame = f.faces.find(x => x.id === 'facade').frame;
   // مرکز در: بازشو
   assert.equal(R.facadePointRole(0, 1.5, frame, f.openings).kind, 'opening');
   // دقیقاً کنار در، در پهنای قاب (۰٫۶ متر): قاب
@@ -115,7 +115,7 @@ test('facade: tiles stop at the frame and start again outside it', () => {
 test('facade: the no-frame option really leaves no frame ring', () => {
   const dims = { W: 9, L: 10, H: 7 };
   const f = R.facadeFaces({ door: true, doorW: 2, doorH: 3, frame: 'none' }, dims, { wall: { tileWcm: 60 } });
-  const frame = f.faces[0].frame;
+  const frame = f.faces.find(x => x.id === 'facade').frame;
   assert.equal(R.facadePointRole(1.05, 1.5, frame, f.openings).kind, 'wall', 'with frame:none the wall must run right up to the door');
 });
 
@@ -141,4 +141,120 @@ test('facade: the tile part is offered for the facade room', () => {
   const parts = S.partsFor('facade');
   assert.ok(parts.includes('frame'), 'frame part missing');
   assert.ok(parts.includes('wall'), 'wall part missing');
+});
+
+/* ---------- نمای چندطبقه (v2.29) ---------- */
+test('facade: floors and per-floor windows lay out a whole building', () => {
+  const dims = { W: 9, H: 12.1 };
+  const f = R.facadeOpenings({ door: true, doorW: 1.9, doorH: 3.1, floors: 3, perFloor: 3, winW: 1.45, winH: 1.7 }, dims);
+  const wins = f.filter(o => o.kind === 'window');
+  // ۳ طبقه × ۳ پنجره، منهای پنجرهٔ وسطِ همکف که جای در است
+  assert.equal(wins.length, 8, 'expected 8 windows, got ' + wins.length);
+  assert.equal(f.length, 9, 'one door + 8 windows');
+});
+
+test('facade: window rows never overlap each other (regression)', () => {
+  // باگ: طبقهٔ همکف از doorH حساب می‌شد و ردیف‌ها روی هم می‌افتادند
+  const dims = { W: 9, H: 12.1 };
+  const wins = R.facadeOpenings({ door: true, doorH: 3.1, floors: 4, perFloor: 3, winW: 1.45, winH: 1.7 }, dims)
+    .filter(o => o.kind === 'window');
+  for (let i = 0; i < wins.length; i++) {
+    for (let j = i + 1; j < wins.length; j++) {
+      const a = wins[i], b = wins[j];
+      const overlapY = a.y0 < b.y1 - 0.01 && b.y0 < a.y1 - 0.01;
+      const overlapX = a.x0 < b.x1 - 0.01 && b.x0 < a.x1 - 0.01;
+      assert.ok(!(overlapX && overlapY), 'windows overlap: ' + JSON.stringify(a) + ' / ' + JSON.stringify(b));
+    }
+  }
+});
+
+test('facade: the frame ring does not swallow the wall (regression)', () => {
+  // باگ: شرط y±fw برای در، ناحیه تا doorH+fw می‌برد و پنجرهٔ همکف را
+  // می‌پوشاند؛ نتیجه این بود که قاب تقریباً کل نما را می‌گرفت.
+  const dims = { W: 9, H: 12.1 };
+  const f = R.facadeFaces({ door: true, doorW: 1.9, doorH: 3.1, floors: 3, perFloor: 3, frame: 'half' }, dims, { wall: { tileWcm: 60 } });
+  const face = f.faces.find(x => x.id === 'facade');
+  let frame = 0, wall = 0;
+  for (let y = 0.1; y < dims.H; y += 0.15) {
+    for (let x = -4.4; x < 4.4; x += 0.1) {
+      const r = R.facadePointRole(x, y, face.frame, face.frame.openings);
+      if (r.kind === 'frame') frame++;
+      else if (r.kind === 'wall') wall++;
+    }
+  }
+  assert.ok(wall > frame, 'wall (' + wall + ') must be larger than frame (' + frame + ')');
+});
+
+test('facade: a real building has ground, piers, cornice and steps', () => {
+  const dims = { W: 9, H: 10 };
+  const ids = new Set(R.facadeFaces({ door: true, floors: 2, perFloor: 2 }, dims, { wall: { tileWcm: 60 } })
+    .faces.map(f => f.id));
+  for (const id of ['ground', 'pier', 'cornice', 'step0', 'glass-door', 'mullion', 'handle']) {
+    assert.ok(ids.has(id), id + ' missing from the facade');
+  }
+});
+
+test('facade: turning extras off really removes them', () => {
+  const dims = { W: 9, H: 10 };
+  const ids = new Set(R.facadeFaces(
+    { door: true, floors: 2, steps: false, corners: false, cornice: false, mullions: false, groundDepth: 0 },
+    dims, { wall: { tileWcm: 60 } }).faces.map(f => f.id));
+  for (const id of ['ground', 'step0', 'pier', 'cornice', 'mullion']) {
+    assert.ok(!ids.has(id), id + ' should be gone');
+  }
+});
+
+test('facade: frame styles are actually different shadings', () => {
+  const dims = { W: 9, H: 10 };
+  const cfg = { door: true, doorW: 2, doorH: 3, floors: 1, perFloor: 0, frame: 'one' };
+
+  /* هر سبک باید رنگ قابِ خودش را داشته باشد */
+  for (const [style, expect] of [['raised', 'raised'], ['light', 'light'], ['flush', 'flush'], ['recess', 'recess'], ['wood', 'wood']]) {
+    const f = R.facadeFaces(Object.assign({}, cfg, { frameStyle: style }), dims, { wall: { tileWcm: 60 } });
+    const face = f.faces.find(x => x.id === 'facade');
+    assert.equal(face.frameStyle, expect, style + ' not applied to the facade face');
+    assert.ok(Array.isArray(face.frameColor), style + ' has no frame colour');
+  }
+
+  /* و در رندر واقعی هم پیکسل متفاوت می‌دهند */
+  const shot = (style) => {
+    const cam = R.facadeCam(dims, cfg, 200 / 150, 46);
+    const sc = R.buildScene({ kind: 'facade', wallL: { gloss: 0.2 }, facade: Object.assign({}, cfg, { frameStyle: style }) },
+      dims, cam, { W: 200, H: 150 });
+    return R.renderRGBA(sc);
+  };
+  const a = shot('raised'), b = shot('light');
+  let diff = 0;
+  for (let i = 0; i < a.data.length; i += 4) diff += Math.abs(a.data[i] - b.data[i]);
+  const meanDiff = diff / (a.data.length / 4);
+  assert.ok(meanDiff > 0.5, 'raised and light must render differently, mean diff ' + meanDiff.toFixed(2));
+
+  /* هیچ‌جای نما نباید سیاه بماند: باگ tex تهی + نبود color */
+  let black = 0, total = 0;
+  for (let i = 0; i < a.data.length; i += 4) {
+    if (a.data[i] + a.data[i + 1] + a.data[i + 2] === 0 && a.data[i + 3] === 0) black++;
+    total++;
+  }
+  assert.ok(black / total < 0.02, 'facade render has ' + (black / total * 100).toFixed(1) + '% empty pixels');
+});
+
+test('facade: a facade without a tile texture still renders a wall colour', () => {
+  // باگ: tex=null و color=null → دیوار سیاه می‌شد
+  const dims = { W: 9, H: 10 };
+  const cam = R.facadeCam(dims, {}, 4 / 3, 46);
+  const sc = R.buildScene({ kind: 'facade', wallL: {}, facade: { door: true, floors: 1, perFloor: 0 } }, dims, cam, { W: 80, H: 60 });
+  const img = R.renderRGBA(sc);
+  let dark = 0;
+  for (let i = 0; i < img.data.length; i += 4) if (img.data[i] < 20) dark++;
+  assert.ok(dark / (img.data.length / 4) < 0.5, 'too many dark pixels: ' + dark);
+});
+
+test('facade: the auto camera always fits the whole facade', () => {
+  for (const H of [6, 10.5, 16, 22]) {
+    const dims = { W: 9, L: 16, H };
+    const cam = R.facadeCam(dims, {}, 900 / 700, 46);
+    const halfV = Math.tan((cam.fov || 0.8) / 2) * Math.abs(cam.pos[2]);
+    assert.ok(halfV * 2 > H * 1.05, 'camera at H=' + H + ' cannot see the top: ' + (halfV * 2).toFixed(2));
+    assert.ok(cam.pos[2] < 0, 'facade camera must stand outside the wall');
+  }
 });
