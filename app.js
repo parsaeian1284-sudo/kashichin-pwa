@@ -347,6 +347,27 @@ function genTileImage(pattern, base, seed, wCm, hCm) {
     sg.addColorStop(0, 'rgba(255,255,255,.12)'); sg.addColorStop(.6, 'rgba(255,255,255,0)'); sg.addColorStop(1, 'rgba(0,0,0,.07)');
     g.fillStyle = sg; g.fillRect(0, 0, W, H);
   }
+  /* v2.15: پخِ لبه. هر کاشی واقعی لبهٔ گرد دارد؛ بدون آن، تصویر «چاپ‌شده» دیده
+   * می‌شود. سه خط: سایهٔ بیرونی، خط روشن داخلی، و تیره‌شدن ملایم گوشه‌ها. */
+  if (typeof kcRelief !== 'undefined') {
+    const bw = Math.max(1.5, Math.min(W, H) * 0.012);
+    g.strokeStyle = '#ffffff'; g.globalAlpha = 0.15; g.lineWidth = bw;
+    g.strokeRect(bw / 2, bw / 2, W - bw, H - bw);
+    g.strokeStyle = '#000000'; g.globalAlpha = 0.12; g.lineWidth = bw * 1.5;
+    g.strokeRect(bw * 1.4, bw * 1.4, W - bw * 2.8, H - bw * 2.8);
+    g.globalAlpha = 1;
+    /* دانهٔ سطح: مثل سرامیکِ واقعی، حتی رویهٔ صاف هم ریزبافت دارد.
+     * با گام ۳ پیکسل تا هزینهٔ تولید تصویر چند برابر نشود. */
+    const grain = kcRelief.rng(kcRelief.hashStr('grain|' + pattern + '|' + seed));
+    // بودجهٔ دانه با اندازهٔ تصویر تنظیم می‌شود: کارت کوچک نباید مثل تصویر HD هزینه ببرد
+    const dots = Math.round(clamp((W * H) / 900, 90, 420));
+    for (let i = 0; i < dots; i++) {
+      g.globalAlpha = 0.03 + grain() * 0.05;
+      g.fillStyle = grain() > 0.5 ? '#ffffff' : '#000000';
+      g.fillRect(grain() * W, grain() * H, 1.5, 1.5);
+    }
+    g.globalAlpha = 1;
+  }
   return cv.toDataURL('image/jpeg', 0.86);
 }
 
