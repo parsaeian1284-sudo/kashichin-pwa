@@ -484,3 +484,65 @@ test('assistParseIntent, assistRecommend, and assistApplyPatch work offline with
   assert.equal(s.wallSplit, true);
   assert.equal(s.cutMap, true);
 });
+
+test('every LIVE_SPACE paints only empty floor (regression: g05/g24 erased the sofa)', () => {
+  const ls = vm.runInContext('LIVE_SPACES', sb);
+  assert.ok(ls.length >= 5, `expected at least 5 ready spaces, got ${ls.length}`);
+  for (const sp of ls) {
+    assert.ok(sp.floor, `${sp.id}: missing floor quad`);
+    assert.ok(sp.dims && sp.dims.W > 0 && sp.dims.L > 0 && sp.dims.wallH > 0, `${sp.id}: bad dims`);
+    // چهارگوش باید بالای عکس بسته شود و تا پایین ادامه داشته باشد،
+    // وگرنه یا ناحیهٔ کاشی کوچک است یا نیمی از عکس بی‌کاشی می‌ماند.
+    const quads = Array.isArray(sp.floor[0][0]) ? sp.floor : [sp.floor];
+    const topY = Math.min(...quads.map(q => Math.min(q[0][1], q[1][1])));
+    const botY = Math.max(...quads.map(q => Math.max(q[2][1], q[3][1])));
+    assert.ok(topY > 0.15,
+      `${sp.id}: floor quad starts at v=${topY.toFixed(3)} — that reaches into furniture, needs > 0.15`);
+    assert.ok(botY >= 0.999, `${sp.id}: floor quad must reach the bottom edge of the photo`);
+    // اگر ماسکی نیست، ناحیه باید حتماً از خط پای مبلمان پایین‌تر شروع شود.
+    if (!sp.maskF) {
+      assert.ok(topY > 0.35,
+        `${sp.id}: no floor mask, so the quad must sit clearly below the furniture line (top=${topY})`);
+    }
+    for (const q of quads) {
+      for (const [u, v] of q) {
+        assert.ok(u >= 0 && u <= 1 && v >= 0 && v <= 1, `${sp.id}: quad point out of [0,1]: ${u},${v}`);
+      }
+      // هر چهار گوشه باید چهارضلعی محدب بسازند (هموگرافی روی چهارضلعی مقعر می‌شکند)
+      const cross = [];
+      for (let i = 0; i < 4; i++) {
+        const a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
+        cross.push((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]));
+      }
+      const pos = cross.filter(x => x > 0).length;
+      assert.ok(pos === 0 || pos === 4, `${sp.id}: floor quad is not convex (homography would fold)`);
+    }
+  }
+  // کنترل منفی: فضایی که کل کادر را کف می‌گیرد باید همان قاعده را نقض کند
+  const broken = { id: 'ls-living-white', floor: [[0, 0], [1, 0], [1, 1], [0, 1]], dims: { W: 1, L: 1, wallH: 1 } };
+  const topBroken = Math.min(broken.floor[0][1], broken.floor[1][1]);
+  assert.ok(!(topBroken > 0.35), 'negative control: a full-frame quad must NOT satisfy the rule');
+});
+
+test('LIVE_SPACES uses no dead mask files and no duplicated photos', () => {
+  const ls = vm.runInContext('LIVE_SPACES', sb);
+  const imgs = new Set(), ids = new Set();
+  for (const sp of ls) {
+    assert.ok(!ids.has(sp.id), `duplicate space id: ${sp.id}`);
+    ids.add(sp.id);
+    assert.ok(!imgs.has(sp.img), `photo reused by two spaces: ${sp.img}`);
+    imgs.add(sp.img);
+    for (const key of ['maskF', 'maskW']) {
+      if (!sp[key]) continue;
+      assert.ok(fs.existsSync(path.join(ROOT, sp[key])), `${sp.id}: mask on disk missing: ${sp[key]}`);
+    }
+  }
+  // هر ماسک استفاده‌شده باید در sw.js هم کش شود، وگرنه آفلاین سفید می‌ماند
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  for (const sp of ls) {
+    for (const key of ['maskF', 'maskW']) {
+      if (sp[key]) assert.ok(sw.includes(sp[key].replace('tiles/', './tiles/')), `${sp[key]} missing from sw ASSETS`);
+    }
+    assert.ok(sw.includes(sp.img.replace('tiles/', './tiles/')), `${sp.img} missing from sw ASSETS`);
+  }
+});

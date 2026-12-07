@@ -25,6 +25,7 @@
  *   --target-kb <k>  سقف حجم هر عکس (پیش‌فرض 260)
  *   --rebuild        فقط brands.json را از روی دیسک بازسازی کن
  *   --check          فقط گزارش سقف‌ها
+ *   --clear-images   همهٔ عکس‌های آلبوم‌ها را حذف کن (ساختار شرکت‌ها می‌ماند)
  *   --dry-run        بدون نوشتن فایل
  */
 'use strict';
@@ -182,7 +183,44 @@ function report(data) {
 }
 
 /* ---- add/update a company album ---- */
+/* خالی‌کردن عکس‌ها: ساختار شرکت/آلبوم می‌ماند، فقط فایل‌ها و کاشی‌ها می‌روند.
+ * چرا لازم است: عکس‌های اصلی تغییر می‌کنند و کاربر می‌خواهد از صفر پر کند،
+ * بدون اینکه درخت پوشه‌ها را از دست بدهد. */
+function clearImages() {
+  const data = rebuild();
+  let removed = 0, folders = 0;
+  for (const b of data.brands) {
+    for (const a of (b.albums || [])) {
+      const dir = path.join(IMG, b.slug, 'albums', a.id || 'default');
+      if (!fs.existsSync(dir)) continue;
+      folders++;
+      for (const f of fs.readdirSync(dir)) {
+        if (f === 'album.json') continue;
+        if (DRY) { removed++; continue; }
+        try { fs.unlinkSync(path.join(dir, f)); removed++; } catch (e) {}
+      }
+      if (!DRY) {
+        const aj = path.join(dir, 'album.json');
+        if (fs.existsSync(aj)) {
+          const j = JSON.parse(fs.readFileSync(aj, 'utf8'));
+          j.tiles = [];
+          j.updated = new Date().toISOString().slice(0, 10);
+          fs.writeFileSync(aj, JSON.stringify(j, null, 1) + '\n', 'utf8');
+        }
+      }
+    }
+  }
+  if (!DRY) writeBrands(rebuild());
+  log(`${DRY ? '(dry-run) ' : ''}${removed} عکس در ${folders} آلبوم پاک شد — ساختار شرکت‌ها ماند`);
+  return removed;
+}
+
 function main() {
+  if (A['clear-images']) {
+    clearImages();
+    const p = report(rebuild());
+    process.exit(p ? 1 : 0);
+  }
   if (A.rebuild) {
     const data = rebuild();
     writeBrands(data);

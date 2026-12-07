@@ -10,41 +10,48 @@
  * dims: کف = عرض×عمق سانتی‌متر، دیوار = عرض×ارتفاع
  */
 const LIVE_SPACES = [
+  /* ---- قاعدهٔ سخت که با رندر واقعی سنجیده شده (tools/check_spaces.py) ----
+   * چهارگوش کف باید «کاملاً زیر پای همهٔ مبلمان» بیفتد و لبهٔ دورش
+   * روی درزِ واقعی کف/دیوار باشد. چرا: هموگرافی هر چهارگوش را به کاشی
+   * تبدیل می‌کند؛ اگر بخشی از چهارگوش روی مبل/میز بیفتد، آن مبل رنگ
+   * می‌شود و چیدمان عکس خراب به‌نظر می‌رسد. ماسک هم لبهٔ شیء را دقیق
+   * نمی‌گیرد (سایه و بازتاب روی کف مانده). پس فضاهایی انتخاب شده‌اند
+   * که کفِ خالی‌شان از پای مبلمان تا لبهٔ پایین عکس ادامه دارد.
+   * دیوار فقط برای فضاهایی فعال است که ماسک دقیق روی قاب/قفسه/آینه دارند.
+   */
   {
-    id: 'ls-living-beige', img: 'tiles/img/ali/spaces/g21.jpg', title: 'پذیرایی بژ روشن', room: 'living',
-    dims: { W: 400, L: 450, wallH: 260 },
-    floor: [[0.000, 0.452], [1.000, 0.510], [1.000, 1.000], [0.000, 1.000]],
-    maskF: 'tiles/img/ali/spaces/ls-living-beige-f.png',
-    wall: [[0.420, 0.000], [1.000, 0.000], [1.000, 0.505], [0.428, 0.485]],
-    maskW: 'tiles/img/ali/spaces/ls-living-beige-w.png',
-  },
-  {
-    id: 'ls-living-white', img: 'tiles/img/ali/spaces/g05.jpg', title: 'پذیرایی مرمر سفید', room: 'living',
-    dims: { W: 380, L: 420, wallH: 250 },
-    floor: [[0.000, 0.000], [1.000, 0.000], [1.000, 1.000], [0.000, 1.000]],
-    maskF: 'tiles/img/ali/spaces/ls-living-white-f.png',
+    id: 'ls-living-rattan', img: 'tiles/img/ali/spaces/g15.jpg', title: 'پذیرایی با مبل حصیری', room: 'living',
+    dims: { W: 420, L: 480, wallH: 270 },
+    floor: [[0.000, 0.635], [1.000, 0.585], [1.000, 1.000], [0.000, 1.000]],
+    maskF: null,
     wall: null, maskW: null,
   },
   {
-    id: 'ls-bath-white', img: 'tiles/img/ali/spaces/g10.jpg', title: 'حمام مرمر کلاکاتا', room: 'bath',
-    dims: { W: 300, L: 320, wallH: 260 },
-    floor: [[0.000, 0.875], [0.700, 0.885], [0.740, 1.000], [0.000, 1.000]],
-    maskF: 'tiles/img/ali/spaces/ls-bath-white-f.png',
-    wall: [[0.000, 0.000], [1.000, 0.000], [1.000, 0.875], [0.000, 0.875]],
-    maskW: 'tiles/img/ali/spaces/ls-bath-white-w.png',
-  },
-  {
-    id: 'ls-living-black', img: 'tiles/img/ali/spaces/g09.jpg', title: 'پذیرایی سنگ مشکی', room: 'living',
-    dims: { W: 420, L: 460, wallH: 260 },
-    floor: [[0.000, 0.372], [1.000, 0.320], [1.000, 1.000], [0.000, 1.000]],
-    maskF: 'tiles/img/ali/spaces/ls-living-black-f.png',
+    id: 'ls-entry-beige', img: 'tiles/img/ali/spaces/g23.jpg', title: 'ورودی با نیمکت سنگی', room: 'living',
+    dims: { W: 340, L: 380, wallH: 260 },
+    floor: [[0.000, 0.455], [1.000, 0.405], [1.000, 1.000], [0.000, 1.000]],
+    maskF: null,
     wall: null, maskW: null,
   },
   {
-    id: 'ls-living-top', img: 'tiles/img/ali/spaces/g24.jpg', title: 'پذیرایی از بالا', room: 'living',
-    dims: { W: 400, L: 400, wallH: 250 },
-    floor: [[0.000, 0.000], [1.000, 0.000], [1.000, 1.000], [0.000, 1.000]],
-    maskF: 'tiles/img/ali/spaces/ls-living-top-f.png',
+    id: 'ls-dining-glossy', img: 'tiles/img/ali/spaces/g20.jpg', title: 'ناهارخوری براق', room: 'living',
+    dims: { W: 450, L: 520, wallH: 275 },
+    floor: [[0.000, 0.548], [1.000, 0.518], [1.000, 1.000], [0.000, 1.000]],
+    maskF: null,
+    wall: null, maskW: null,
+  },
+  {
+    id: 'ls-living-rustic', img: 'tiles/img/ali/spaces/g04.jpg', title: 'نشیمن با دیوار بتنی', room: 'living',
+    dims: { W: 320, L: 340, wallH: 250 },
+    floor: [[0.000, 0.468], [1.000, 0.452], [1.000, 1.000], [0.000, 1.000]],
+    maskF: null,
+    wall: null, maskW: null,
+  },
+  {
+    id: 'ls-living-grey', img: 'tiles/img/ali/spaces/g01.jpg', title: 'پذیرایی خاکستری', room: 'living',
+    dims: { W: 400, L: 440, wallH: 260 },
+    floor: [[0.000, 0.625], [1.000, 0.595], [1.000, 1.000], [0.000, 1.000]],
+    maskF: null,
     wall: null, maskW: null,
   },
   {
@@ -56,6 +63,7 @@ const LIVE_SPACES = [
     maskW: 'tiles/img/ali/spaces/ls-bath-dark-w.png',
   },
 ];
+
 
 /* ---------- v2.16: اتاق خودِ کاربر ----------
  * عکس کاربر و چهارگوش کف/دیوارش در localStorage می‌ماند. عمداً جدا از
