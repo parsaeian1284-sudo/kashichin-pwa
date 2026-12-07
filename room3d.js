@@ -27,11 +27,22 @@
 
   /* ابعاد اتاق از اسلایدرها (سانتی‌متر → متر) */
   function dims() {
-    return {
+    const d = {
       W: (+($('r3dW') || {}).value || 300) / 100,
       L: (+($('r3dL') || {}).value || 350) / 100,
       H: (+($('r3dH') || {}).value || 270) / 100,
     };
+    /* اگر استخر روشن است، اتاق باید حداقل جایش را داشته باشد وگرنه
+     * استخر از دیوارها بیرون می‌زند (مثلاً اتاق ۳ متری با استخر ۵ متری). */
+    const chk = $('r3dPool');
+    if (chk && chk.checked) {
+      const pw = (+($('r3dPoolW') || {}).value || 360) / 100;
+      const pl = (+($('r3dPoolL') || {}).value || 520) / 100;
+      d.W = Math.max(d.W, pw + 1.4);
+      d.L = Math.max(d.L, pl + 1.8);
+      d.H = Math.max(d.H, 290 / 100);
+    }
+    return d;
   }
 
   /* tileById در app.js به‌صورت function (نه window.) تعریف شده. تابع
@@ -158,6 +169,29 @@
     // براقیت فقط روی سطوح بافت‌دار معنی دارد
     Object.keys(pick).forEach(k => { if (!pick[k]) delete pick[k]; });
 
+    /* استخر: هر بخش کاشی خودش. اگر فعال نباشد هیچ‌چیز اضافه نمی‌شود. */
+    if ($('r3dPool') && $('r3dPool').checked) {
+      const wc = String(($('r3dWaterColor') || {}).value || '96,178,190').split(',').map(Number);
+      pick.pool = {
+        cx: 0,
+        cz: D.L * 0.62,
+        w: (+($('r3dPoolW') || {}).value || 360) / 100,
+        l: (+($('r3dPoolL') || {}).value || 520) / 100,
+        depth: (+($('r3dPoolD') || {}).value || 160) / 100,
+        waterY: (+($('r3dWaterY') || {}).value || -25) / 100,
+        waterColor: wc,
+        waterAlpha: (+($('r3dWaterA') || {}).value || 62) / 100,
+      };
+      const pw = mk(($('r3dPoolWall') || {}).value);
+      const pf = mk(($('r3dPoolFloor') || {}).value);
+      const cp = mk(($('r3dCoping') || {}).value);
+      const dk = mk(($('r3dDeck') || {}).value);
+      if (pw) pick.poolWall = pw;
+      if (pf) pick.poolFloor = pf;
+      if (cp) pick.coping = cp;
+      if (dk) pick.deck = dk;
+    }
+
     const cam = window.kcRender3d.defaultCam(D);
     cam.yaw = yaw;
     cam.pitch = pitch;
@@ -203,6 +237,23 @@
         sel.appendChild(o);
       });
     });
+    /* سلکت‌های استخر هم همان فهرست را می‌گیرند */
+    ['r3dPoolWall', 'r3dPoolFloor', 'r3dCoping', 'r3dDeck'].forEach((sid, i) => {
+      const sel = $(sid);
+      if (!sel) return;
+      sel.textContent = '';
+      const none = document.createElement('option');
+      none.value = '';
+      none.textContent = '— از کاشی کف استفاده شود —';
+      sel.appendChild(none);
+      tiles.forEach(t => {
+        const o = document.createElement('option');
+        o.value = t.id;
+        o.textContent = (t.brand ? t.brand + ' · ' : '') + (t.name || 'بی‌نام') + ' — ' + fa(t.w) + '×' + fa(t.h);
+        sel.appendChild(o);
+      });
+    });
+
     // پیش‌فرض: کاشی انتخاب‌شدهٔ برنامه روی کف
     const cur = (window.db && db.selRoom) || (tiles[0] && tiles[0].id) || '';
     const f = $('r3dFloor'); if (f && cur) f.value = cur;
@@ -221,6 +272,15 @@
     if (y && yv) yv.textContent = fa(y.value);
     const p = $('r3dPitch'), pv = $('r3dPitchV');
     if (p && pv) pv.textContent = (p.value < 0 ? '−' : '') + fa(Math.abs(p.value));
+    const pairs2 = [['r3dPoolW', 'r3dPoolWV'], ['r3dPoolL', 'r3dPoolLV'], ['r3dPoolD', 'r3dPoolDV']];
+    pairs2.forEach(([i, o]) => {
+      const a = $(i), b = $(o);
+      if (a && b) b.textContent = fa(a.value);
+    });
+    const wy = $('r3dWaterY'), wyv = $('r3dPoolWV2');
+    if (wy && wyv) wyv.textContent = (wy.value < 0 ? '−' : '+') + fa(Math.abs(wy.value));
+    const wa = $('r3dWaterA'), wav = $('r3dWaterAV');
+    if (wa && wav) wav.textContent = fa(wa.value);
   }
 
   /* ---- بازکردن مودال ---- */
@@ -399,11 +459,21 @@
     const m = $('r3dModal');
     if (m) m.addEventListener('click', e => { if (e.target.id === 'r3dModal') close(); });
 
-    ['r3dFloor', 'r3dLeft', 'r3dRight', 'r3dBack', 'r3dGloss', 'r3dQ'].forEach(id => {
+    ['r3dFloor', 'r3dLeft', 'r3dRight', 'r3dBack', 'r3dGloss', 'r3dQ',
+     'r3dPoolWall', 'r3dPoolFloor', 'r3dCoping', 'r3dDeck', 'r3dWaterColor'].forEach(id => {
       const el = $(id);
       if (el) el.onchange = () => { R3D.rays = {}; render(); };
     });
-    ['r3dW', 'r3dL', 'r3dH', 'r3dGrout', 'r3dYaw', 'r3dPitch'].forEach(id => {
+    const poolChk = $('r3dPool');
+    if (poolChk) poolChk.onchange = () => {
+      const box = $('r3dPoolBox');
+      if (box) box.hidden = !poolChk.checked;
+      R3D.rays = {};
+      render();
+    };
+
+    ['r3dW', 'r3dL', 'r3dH', 'r3dGrout', 'r3dYaw', 'r3dPitch',
+     'r3dPoolW', 'r3dPoolL', 'r3dPoolD', 'r3dWaterY', 'r3dWaterA'].forEach(id => {
       const el = $(id);
       if (el) el.oninput = () => { syncLabels(); renderSoon(); };
     });

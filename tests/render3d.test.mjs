@@ -20,8 +20,19 @@ function flatTex(rgb, n = 48) {
 
 const DIMS = { W: 3.2, L: 4.0, H: 2.7 };
 
+/* دوربین آزمون: عقب‌تر و بازتر از پیش‌فرض، تا هر دو دیوار کناری در کادر
+ * باشند. با دوربین پیش‌فرض (۱٫۵۵ متری وسط اتاق) دیوار راست از کادر
+ * بیرون می‌افتد و هر آزمونی که از آن نمونه می‌گیرد بی‌معنی می‌شود. */
+function wideCam() {
+  const c = R.defaultCam(DIMS);
+  c.fov = 78 * R.DEG;
+  c.pos = [0, 1.45, -0.5];
+  c.pitch = -8 * R.DEG;
+  return c;
+}
+
 function scene(pick) {
-  return R.buildScene(pick, DIMS, R.defaultCam(DIMS), { W: 320, H: 240 });
+  return R.buildScene(pick, DIMS, wideCam(), { W: 320, H: 240 });
 }
 
 function px(img, x, y) {
@@ -51,11 +62,13 @@ test('render3d: floor, left wall and right wall are all lit — none renders bla
     wallL: { tex: flatTex([150, 148, 145]) },
     wallR: { tex: flatTex([150, 148, 145]) },
   }));
+  /* نقاط نمونه: حواسمان هست که پنجرهٔ سمت چپ (v2.25) در ناحیهٔ
+   * x=20,y=110 نیست؛ وگرنه نور پنجره جایش را می‌گیرد و تست بی‌معنی می‌شود. */
   const regions = {
     floor: px(img, 160, 215),
     back: px(img, 160, 95),
-    left: px(img, 20, 110),
-    right: px(img, 300, 110),
+    left: px(img, 12, 120),
+    right: px(img, 308, 120),
   };
   for (const [name, p] of Object.entries(regions)) {
     assert.ok(lum(p) > 40, `${name} is too dark: ${lum(p).toFixed(1)}`);
@@ -79,8 +92,8 @@ test('render3d: a different tile per surface actually changes that surface', () 
   const t = (c) => ({ tex: flatTex(c), gloss: 0 });
   const left = R.renderRGBA(scene({ floor: t([220, 210, 190]), wallL: t([60, 60, 60]), wallR: t([220, 210, 190]) }));
   const right = R.renderRGBA(scene({ floor: t([220, 210, 190]), wallL: t([220, 210, 190]), wallR: t([60, 60, 60]) }));
-  const lL = lum(px(left, 20, 110)), lR = lum(px(right, 20, 110));
-  const rL = lum(px(left, 300, 110)), rR = lum(px(right, 300, 110));
+  const lL = lum(px(left, 12, 120)), lR = lum(px(right, 12, 120));
+  const rL = lum(px(left, 308, 120)), rR = lum(px(right, 308, 120));
   assert.ok(Math.abs(lL - lR) > 10, 'left wall must respond to its own tile');
   assert.ok(Math.abs(rL - rR) > 10, 'right wall must respond to its own tile');
   // و مستقل از هم: تغییر چپ نباید دیوار راست را همان‌قدر عوض کند
@@ -138,4 +151,80 @@ test('render3d: 800×600 render stays under a second (usable on a phone)', () =>
   R.renderRGBA(sc);
   const ms = Date.now() - t0;
   assert.ok(ms < 1200, `render took ${ms}ms`);
+});
+
+test('render3d: camera is right-handed — world +x really lands on screen right', () => {
+  // رگرسیون: cross(fwd, up) بردار چپ می‌دهد و کل تصویر آینه می‌شد.
+  const b = R.camBasis(0, 0);
+  assert.deepEqual(b.fwd, [0, 0, 1]);
+  assert.ok(b.right[0] > 0.9, 'looking down +z, screen-right must be +x, got ' + JSON.stringify(b.right));
+  assert.ok(b.up[1] > 0.9, 'up must be +y');
+
+  // و در عمل: کاشی قرمز روی دیوار چپ باید در نیمهٔ چپ تصویر دیده شود
+  const red = flatTex([220, 40, 40]);
+  const img = R.renderRGBA(R.buildScene({
+    floor: { tex: flatTex([220, 214, 200]) },
+    wallL: { tex: red, gloss: 0 },
+    wallR: { tex: flatTex([220, 214, 200]), gloss: 0 },
+  }, DIMS, wideCam(), { W: 320, H: 240 }));
+  let redLeft = 0, redRight = 0;
+  for (let y = 0; y < 240; y++) for (let x = 0; x < 320; x++) {
+    const p = px(img, x, y);
+    if (p[0] - p[1] > 60) { if (x < 160) redLeft++; else redRight++; }
+  }
+  assert.ok(redLeft > redRight * 2, `left wall must be on the left (L=${redLeft}, R=${redRight})`);
+});
+
+/* ---------- استخر (v2.25) ---------- */
+test('pool: room floor gets a real hole, not a cover', () => {
+  const pool = { cx: 0, cz: 5.2, w: 3.6, l: 5.2, depth: 1.6, waterY: -0.25 };
+  const { faces } = R.poolFaces(pool, { W: 6, L: 9, H: 3.2 });
+  const deck = faces.filter(f => f.id === 'deck');
+  assert.equal(deck.length, 4, 'deck must be four strips around the hole');
+  assert.ok(faces.some(f => f.id === 'poolfloor'), 'pool floor missing');
+  assert.equal(faces.filter(f => f.id === 'poolwall').length, 4, 'four inner walls');
+  assert.ok(faces.some(f => f.id === 'water'), 'water surface missing');
+  assert.ok(faces.some(f => f.id === 'coping'), 'coping missing');
+});
+
+test('pool: each part can carry its own tile', () => {
+  const t = (c) => ({ tex: flatTex(c), gloss: 0 });
+  const sc = R.buildScene({
+    floor: t([220, 214, 200]),
+    pool: { cx: 0, cz: 5.2, w: 3.6, l: 5.2, depth: 1.6 },
+    poolWall: t([240, 236, 226]),
+    poolFloor: t([60, 140, 170]),
+    coping: t([250, 248, 240]),
+    deck: t([210, 204, 192]),
+  }, { W: 6, L: 9, H: 3.2 }, R.defaultCam({ W: 6, L: 9, H: 3.2 }), { W: 200, H: 150 });
+  const byId = {};
+  sc.faces.forEach(f => { byId[f.id] = f; });
+  assert.ok(byId.poolwall && byId.poolwall.tex, 'pool wall has no tile');
+  assert.ok(byId.poolfloor && byId.poolfloor.tex, 'pool floor has no tile');
+  assert.ok(byId.coping && byId.coping.tex, 'coping has no tile');
+  assert.ok(byId.deck && byId.deck.tex, 'deck has no tile');
+  // و مهم: کف اصلی اتاق حذف شده تا استخر دو کف نداشته باشد
+  assert.ok(!sc.faces.some(f => f.id === 'floor'), 'original floor must be removed when a pool exists');
+});
+
+test('pool: water is transparent and always drawn after the pool floor', () => {
+  const sc = R.buildScene({
+    floor: { tex: flatTex([220, 214, 200]) },
+    pool: { cx: 0, cz: 5.2, w: 3.6, l: 5.2, depth: 1.6, waterAlpha: 0.5 },
+    poolFloor: { tex: flatTex([20, 90, 160]), gloss: 0 },
+  }, { W: 6, L: 9, H: 3.2 }, { pos: [0, 1.7, 0.4], yaw: 0, pitch: -10 * R.DEG, fov: 72 * R.DEG }, { W: 260, H: 200 });
+  const img = R.renderRGBA(sc);
+  // در مرکز استخر باید ته آبی دیده شود، نه یک آبِ ماتِ یک‌دست
+  let blue = 0;
+  for (let y = 120; y < 190; y++) for (let x = 100; x < 170; x++) {
+    const p = px(img, x, y);
+    if (p[2] > p[0] + 30) blue++;
+  }
+  assert.ok(blue > 200, 'pool floor should be visible through the water: ' + blue);
+});
+
+test('pool: no water is added when the pool is off', () => {
+  const sc = R.buildScene({ floor: { tex: flatTex([220, 214, 200]) } }, DIMS, wideCam(), { W: 120, H: 90 });
+  assert.ok(!sc.faces.some(f => f.id === 'water'));
+  assert.ok(sc.faces.some(f => f.id === 'floor'), 'normal floor must stay');
 });
