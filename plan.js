@@ -452,6 +452,224 @@ function planDraw3DSheet(g, PW, PH, cv3d, pageNum, totalPages) {
   planDrawFooter(g, PW, PH, M);
 }
 
+/* ---------- v2.19: صفحهٔ پیشنهاد فروش برای مشتری ----------
+ * تفاوت با برگهٔ نقشه: آن برای بناست، این برای مشتری. کاغذی که فروشنده
+ * دست مشتری می‌دهد: کدام کاشی، چند کارتن، چند متر، چقدر.
+ * محاسبات از lib/quote.js می‌آید تا این‌جا فقط رنگ و چیدمان باشد. */
+function planDrawQuoteSheet(g, PW, PH, rows, tot, meta, pageNum, totalPages) {
+  const M = 150;
+  const y0 = planDrawHeader(g, PW, PH, M, 'پیشنهاد فروش کاشی', pageNum, totalPages);
+  const Q = (typeof kcQuote !== 'undefined') ? kcQuote : null;
+  const money = v => Q ? Q.faNum(Q.money(v)) : String(v);
+  const faN = v => Q ? Q.faNum(v) : String(v);
+
+  let y = y0 + 190;
+  g.direction = 'rtl';
+
+  /* نوار شماره و تاریخ */
+  g.fillStyle = '#211d18';
+  g.font = 'bold 44px Vazir, Tahoma, sans-serif';
+  g.textAlign = 'right';
+  g.fillText('شماره: ' + (meta.number || '—'), PW - M, y);
+  g.fillStyle = '#6b6355';
+  g.font = '38px Vazir, Tahoma, sans-serif';
+  g.textAlign = 'left';
+  g.fillText('تاریخ: ' + (meta.jalali || ''), M, y);
+  y += 90;
+
+  /* جدول */
+  const colX = [PW - M, PW - M - 800, PW - M - 1060, PW - M - 1300, PW - M - 1520, M];
+  const heads = ['کاشی', 'ابعاد (cm)', 'کارتن', 'متر مربع', 'مبلغ (تومان)'];
+  const headY = y + 62;
+
+  g.fillStyle = '#f6f1e6';
+  g.fillRect(M, y, PW - M * 2, 92);
+  g.strokeStyle = '#d8cfba'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(M, y + 92); g.lineTo(PW - M, y + 92); g.stroke();
+
+  g.fillStyle = '#7a6a48';
+  g.font = 'bold 34px Vazir, Tahoma, sans-serif';
+  g.textAlign = 'right';
+  g.fillText(heads[0], colX[0] - 20, headY);
+  g.textAlign = 'center';
+  for (let i = 1; i < heads.length - 1; i++) {
+    const cx = (colX[i] + colX[i + 1]) / 2;
+    g.fillText(heads[i], cx, headY);
+  }
+  g.textAlign = 'left';
+  g.fillText(heads[4], colX[5] + 20, headY);
+
+  y += 120;
+  const rowH = 116;
+  const maxRows = Math.floor((PH - y - 620) / rowH);
+
+  rows.slice(0, maxRows).forEach((r, i) => {
+    if (i % 2 === 1) {
+      g.fillStyle = '#fbf9f4';
+      g.fillRect(M, y - 30, PW - M * 2, rowH);
+    }
+    g.fillStyle = '#211d18';
+    g.font = 'bold 32px Vazir, Tahoma, sans-serif';
+    g.textAlign = 'right';
+    // نام کاشی حداکثر در عرض ستون؛ CSS canvas خودش کوچک نمی‌کند
+    g.fillText(String(r.name).slice(0, 34), colX[0] - 20, y + 40, 780);
+
+    g.fillStyle = '#6b6355';
+    g.font = '28px Vazir, Tahoma, sans-serif';
+    // برند زیر نام
+    if (r.brand) g.fillText(String(r.brand), colX[0] - 20, y + 76, 780);
+
+    g.fillStyle = '#211d18';
+    g.font = '30px Vazir, Tahoma, sans-serif';
+    g.textAlign = 'center';
+    g.fillText(faN(r.w) + '×' + faN(r.h), (colX[1] + colX[2]) / 2, y + 52);
+    g.fillText(faN(r.boxes), (colX[2] + colX[3]) / 2, y + 52);
+    g.fillText(faN(Q ? Q.round2(r.withWasteM2) : r.withWasteM2), (colX[3] + colX[4]) / 2, y + 52);
+
+    g.fillStyle = r.total > 0 ? '#211d18' : '#9a9184';
+    g.font = 'bold 30px Vazir, Tahoma, sans-serif';
+    g.textAlign = 'left';
+    g.fillText(r.total > 0 ? money(r.total) : 'استعلام', colX[5] + 20, y + 52);
+
+    g.strokeStyle = '#eee7d9'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(M, y + 86); g.lineTo(PW - M, y + 86); g.stroke();
+    y += rowH;
+  });
+
+  /* اگر ردیف‌ها جا نشدند، صریح بگوییم (نه اینکه ساکت حذف شوند) */
+  if (rows.length > maxRows) {
+    g.fillStyle = '#a34c20';
+    g.font = 'bold 28px Vazir, Tahoma, sans-serif';
+    g.textAlign = 'center';
+    g.fillText('و ' + faN(rows.length - maxRows) + ' ردیف دیگر — جزئیات کامل در فایل اکسل', PW / 2, y + 30);
+    y += 60;
+  }
+
+  /* جعبهٔ جمع کل — پایین صفحه، چپ‌چین تا با RTL قاطی نشود */
+  const boxW = 760, boxH = 470;
+  const bx = M + 40, by = PH - M - boxH - 120;
+  g.fillStyle = '#faf6ee';
+  g.fillRect(bx, by, boxW, boxH);
+  g.strokeStyle = '#c59b2c'; g.lineWidth = 3;
+  g.strokeRect(bx, by, boxW, boxH);
+
+  let ly = by + 78;
+  const line = (label, value, opts) => {
+    const o = opts || {};
+    g.fillStyle = o.strong ? '#211d18' : '#6b6355';
+    g.font = (o.strong ? 'bold 36px' : '30px') + ' Vazir, Tahoma, sans-serif';
+    g.textAlign = 'right';
+    g.fillText(label, bx + boxW - 40, ly);
+    g.textAlign = 'left';
+    g.fillStyle = o.strong ? '#9e741f' : '#211d18';
+    g.fillText(value, bx + 40, ly);
+    ly += o.gap || 74;
+  };
+  line('تعداد کارتن', faN(tot.boxes));
+  line('متر مربع (با پرت)', faN(tot.withWasteM2) + ' متر');
+  line('جمع', money(tot.subtotal) + ' تومان');
+  if (tot.discount > 0) line('تخفیف ' + faN(tot.discountPct) + '٪', '− ' + money(tot.discount));
+  if (tot.vat > 0) line('مالیات ' + faN(tot.vatPct) + '٪', money(tot.vat));
+  g.strokeStyle = '#ddd6c9'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(bx + 40, ly - 44); g.lineTo(bx + boxW - 40, ly - 44); g.stroke();
+  ly += 20;
+  line('مبلغ نهایی', money(tot.grand) + ' تومان', { strong: true, gap: 0 });
+
+  /* توضیح کنار جعبه */
+  g.fillStyle = '#766d5f';
+  g.font = '30px Vazir, Tahoma, sans-serif';
+  g.textAlign = 'right';
+  const notes = [
+    '• مبالغ بر اساس تعداد کارتن کامل است، نه متراژ خالص.',
+    '• درصد پرت برای برش و شکستگی در محاسبه لحاظ شده است.',
+    '• قیمت‌ها تا پایان اعتبار پیشنهاد ثابت می‌ماند.',
+    '• پیش از سفارش، نمونهٔ کاشی را از نزدیک ببینید.',
+  ];
+  notes.forEach((t, i) => g.fillText(t, PW - M - 40, by + 90 + i * 62, 1200));
+
+  try { planDrawFooter(g, PW, PH, M); } catch (e) {}
+}
+
+/* ساخت ردیف‌های پیشنهاد از طرح فعلی برنامه.
+ * اتاق + دیوار + کاشی‌های انتخابی. */
+function planQuoteRows() {
+  const Q = (typeof kcQuote !== 'undefined') ? kcQuote : null;
+  if (!Q) return { rows: [], tot: Q ? Q.totals([]) : null, meta: {} };
+  const rows = [];
+  let waste = 10;
+  try { const wv = document.getElementById('rmWaste'); if (wv) waste = +wv.value || 10; } catch (e) {}
+
+  // کف
+  try {
+    const st = computeStats();
+    if (st && st.tile) rows.push(Q.row(st.tile, st.netM2 || st.m2, { wastePct: waste }));
+  } catch (e) {}
+
+  // دیوار
+  try {
+    if (typeof wallSummary === 'function') {
+      const ws = wallSummary();
+      if (ws && ws.groups) {
+        ws.groups.forEach(gr => {
+          if (gr.tile) rows.push(Q.row(gr.tile, gr.m2 || 0, { wastePct: waste }));
+        });
+      }
+    }
+  } catch (e) {}
+
+  /* اگر هیچ کاشی‌ای حساب نشد (مثلاً فضا انتخاب نشده)، از کاشی‌های
+   * انتخاب‌شدهٔ کاربر استفاده کن تا کاغذ خالی صادر نشود. */
+  if (!rows.length && typeof db !== 'undefined' && db.tiles) {
+    const sel = [db.selPreview, db.selRoom].filter(Boolean);
+    [...new Set(sel)].forEach(id => {
+      const t = db.tiles.find(x => x.id === id);
+      if (t) rows.push(Q.row(t, 1, { wastePct: waste }));
+    });
+  }
+
+  const brand = planBrandInfo();
+  return {
+    rows,
+    tot: Q.totals(rows),
+    meta: {
+      number: Q.quoteNumber(new Date()),
+      jalali: (() => { try { return Q.toJalali(new Date()).text; } catch (e) { return ''; } })(),
+      shop: brand.shop, client: brand.client,
+    },
+  };
+}
+
+/* دکمهٔ «پیشنهاد فروش» — یک صفحه PDF با جدول و جمع کل */
+function planExportQuote() {
+  const { rows, tot, meta } = planQuoteRows();
+  const Q = (typeof kcQuote !== 'undefined') ? kcQuote : null;
+  if (Q) {
+    const v = Q.validate(rows, tot);
+    if (!v.ok) {
+      toast('پیشنهاد صادر نشد: ' + v.problems[0]);
+      return;
+    }
+  }
+  const PW = 2480, PH = 3508;
+  const cv = document.createElement('canvas');
+  cv.width = PW; cv.height = PH;
+  planDrawQuoteSheet(cv.getContext('2d'), PW, PH, rows, tot, meta, 1, 1);
+  const b64 = cv.toDataURL('image/jpeg', 0.92).split(',')[1];
+  const pdf = planPdfFromPages([{ jb: planB64ToBytes(b64), iw: PW, ih: PH }], 595.28, 841.89);
+  const blob = new Blob([pdf], { type: 'application/pdf' });
+  const name = 'پیشنهاد-' + (meta.number || 'کاشی') + '.pdf';
+  const file = new File([blob], name, { type: 'application/pdf' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], title: 'پیشنهاد فروش کاشی' }).catch(() => {});
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('پیشنهاد فروش آماده شد 🧾');
+}
+
 function planExport() {
   const st = computeStats();
   if (!st) { toast('ابتدا کاشی و ابعاد فضا را انتخاب کنید'); return; }

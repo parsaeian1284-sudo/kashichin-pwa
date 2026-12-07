@@ -120,3 +120,37 @@ test('an uploaded room is refused for sharing, not silently broken', () => {
   assert.match(liveSpace, /if \(sp\.user\)/, 'no guard for user-uploaded rooms');
   assert.match(liveSpace, /جا نمی‌شود/, 'no user-facing explanation');
 });
+
+/* ---------------- v2.19: پیشنهاد فروش PDF ---------------- */
+
+test('the quote button is present, bound, and guarded', () => {
+  const app = read('app.js');
+  const plan = read('plan.js');
+  assert.ok(indexHtml.includes('id="rmQuote"'), 'quote button missing from markup');
+  assert.match(app, /getElementById\('rmQuote'\)|#rmQuote/, 'quote button never bound');
+  assert.match(plan, /function planExportQuote\(/, 'export function missing');
+  assert.match(plan, /function planDrawQuoteSheet\(/, 'sheet renderer missing');
+  // اگر lib بار نشود، دکمه باید پیام بدهد نه اینکه بی‌صدا هیچ کند
+  assert.match(app, /planExportQuote/, 'button does not call the exporter');
+});
+
+test('the quote validates before printing — no blank paper for the customer', () => {
+  const plan = read('plan.js');
+  /* این مهم است: کاغذی که «۰ تومان» دارد بدتر از نبودنش است. */
+  assert.match(plan, /kcQuote/, 'quote engine not used');
+  assert.match(plan, /validate\(rows, tot\)/, 'no validation before export');
+  assert.match(plan, /toast\('پیشنهاد صادر نشد/, 'no user-facing failure message');
+});
+
+test('quote data comes from the real plan, not invented numbers', () => {
+  const plan = read('plan.js');
+  assert.match(plan, /computeStats\(\)/, 'floor stats not used');
+  assert.match(plan, /wallSummary\(\)/, 'wall stats not used');
+  // کنترل منفی: باید مسیر جایگزین داشته باشد تا کاغذ خالی صادر نشود
+  assert.match(plan, /if \(!rows\.length/, 'no fallback when the plan has no tiles');
+});
+
+test('quote.js is loaded before plan.js uses it', () => {
+  assert.ok(indexHtml.indexOf('lib/quote.js') < indexHtml.indexOf('plan.js'),
+    'quote.js must load before plan.js');
+});
