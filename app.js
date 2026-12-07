@@ -1836,6 +1836,15 @@ function init() {
   }
   $('#rmExport').onclick = () => exportScene('room');
   /* v2.19: پیشنهاد فروش برای مشتری (کاغذی جدا از نقشهٔ اجرایی) */
+  const rmQuoteCsvBtn = $('#rmQuoteCsv');
+  if (rmQuoteCsvBtn) rmQuoteCsvBtn.onclick = () => {
+    try {
+      if (typeof planExportQuoteCsv === 'function') planExportQuoteCsv();
+      else toast('ساخت اکسل در دسترس نیست');
+    } catch (e) {
+      toast('خطا در ساخت اکسل: ' + (e && e.message ? e.message : 'نامشخص'));
+    }
+  };
   const rmQuoteBtn = $('#rmQuote');
   if (rmQuoteBtn) rmQuoteBtn.onclick = () => {
     try {

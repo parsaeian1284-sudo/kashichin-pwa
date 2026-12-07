@@ -541,7 +541,7 @@ function planDrawQuoteSheet(g, PW, PH, rows, tot, meta, pageNum, totalPages) {
     g.fillStyle = '#a34c20';
     g.font = 'bold 28px Vazir, Tahoma, sans-serif';
     g.textAlign = 'center';
-    g.fillText('و ' + faN(rows.length - maxRows) + ' ردیف دیگر — جزئیات کامل در فایل اکسل', PW / 2, y + 30);
+    g.fillText('و ' + faN(rows.length - maxRows) + ' ردیف دیگر — فایل اکسل همراه این پیشنهاد را ببینید', PW / 2, y + 30);
     y += 60;
   }
 
@@ -668,6 +668,29 @@ function planExportQuote() {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast('پیشنهاد فروش آماده شد 🧾');
+}
+
+/* خروجی CSV پیشنهاد — همان ارجاعی که در PDF داده می‌شود.
+ * اکسل جای بیشتری از کاغذ دارد، پس ستون‌هایی که در PDF جا نشدند
+ * (قیمت متری، درصد پرت) هم این‌جا می‌آیند. */
+function planExportQuoteCsv() {
+  const C = (typeof kcCsv !== 'undefined') ? kcCsv : null;
+  if (!C) { toast('ساخت اکسل در دسترس نیست'); return; }
+  const { rows, tot, meta } = planQuoteRows();
+  const Q = (typeof kcQuote !== 'undefined') ? kcQuote : null;
+  if (Q) {
+    const v = Q.validate(rows, tot);
+    if (!v.ok) { toast('اکسل صادر نشد: ' + v.problems[0]); return; }
+  }
+  const text = C.build(C.quoteRows(rows, tot, meta));
+  /* نوع MIME: text/csv با charset تا مرورگر انکودینگ را اشتباه نگیرد */
+  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+  const name = C.safeFileName('پیشنهاد-' + (meta.number || 'کاشی'), 'csv');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('فایل اکسل آماده شد — در اکسل باز کنید 📊');
 }
 
 function planExport() {
