@@ -288,6 +288,7 @@
         part: S.partsFor(spaceId)[0],
         name: (file.name || '').replace(/\.[a-z0-9]+$/i, '').slice(0, 40),
         quads: [], cur: [],
+        tileId: null,
         editing: null,
       };
       openEncode();
@@ -302,6 +303,7 @@
     fillSpaceSelect();
     fillPartSelect();
     $('spzName').value = SPZ.pending.name || '';
+    fillTileSelect();
     $('spzSave').disabled = true;
     m.classList.add('show');
     drawEncode();
@@ -339,6 +341,27 @@
         $('spzSave').disabled = true;
       }
     };
+  }
+
+  /* فهرست کاشی‌های سایت، برای وصل‌کردن محیط به یک کاشی مشخص.
+   * همین است که «استخر با کاشی حیاط» را در رندر سه‌بعدی یک‌کلیک می‌کند. */
+  function fillTileSelect() {
+    const sel = $('spzTile');
+    if (!sel) return;
+    sel.textContent = '';
+    const none = document.createElement('option');
+    none.value = '';
+    none.textContent = '— بدون کاشی —';
+    sel.appendChild(none);
+    const tiles = (window.db && Array.isArray(window.db.tiles)) ? window.db.tiles : [];
+    tiles.forEach(t => {
+      const o = document.createElement('option');
+      o.value = t.id;
+      o.textContent = (t.brand ? t.brand + ' · ' : '') + (t.name || 'بی‌نام') + ' — ' + fa(t.w) + '×' + fa(t.h);
+      sel.appendChild(o);
+    });
+    sel.value = (SPZ.pending && SPZ.pending.tileId) || '';
+    sel.onchange = () => { if (SPZ.pending) SPZ.pending.tileId = sel.value || null; };
   }
 
   function fillPartSelect() {
@@ -466,6 +489,7 @@
       title: title,
       quads: P.part === 'wall' ? (P.quads && P.quads.length ? P.quads : []) : list,
       wallQuads: P.part === 'wall' ? list : (P.wallQuads || null),
+      tileId: P.tileId || null,
       added: Date.now(),
     };
     const clean = S.makeRecord(rec);
@@ -490,6 +514,8 @@
     if (!saveMeta()) { /* پیام داده شد */ }
     closeEncode();
     render();
+    /* پنل رندر سه‌بعدی فهرست پریست‌هایش را تازه کند */
+    if (window.kcRoom3d && window.kcRoom3d.refreshPresets) window.kcRoom3d.refreshPresets();
     toastMsg('در «' + S.spaceById(clean.spaceId).fa + '» ذخیره شد — کد ' + S.codeFor(clean));
   }
 
@@ -501,6 +527,7 @@
     await dbDel(id);
     saveMeta();
     render();
+    if (window.kcRoom3d && window.kcRoom3d.refreshPresets) window.kcRoom3d.refreshPresets();
     toastMsg('عکس حذف شد');
   }
 
@@ -515,6 +542,7 @@
       name: rec.title,
       quads: (rec.quads || []).slice(),
       wallQuads: (rec.wallQuads || []).slice(),
+      tileId: rec.tileId || null,
       cur: [],
       editing: rec.id,
     };
