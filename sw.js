@@ -6,7 +6,7 @@
  * نمی‌شوند تا نصب سرویس‌ورکر چند صد کیلوبایت ترافیک مصرف نکند؛ بعد از
  * اولین استفاده، همان fetch handler معمولی آن‌ها را کش می‌کند (آفلاینِ
  * بعد از اولین استفاده). */
-const CACHE = 'saman-v2.20-r1';
+const CACHE = 'saman-v2.21-r1';
 const ASSETS = [
   './',
   './index.html',
@@ -42,6 +42,8 @@ const ASSETS = [
   './tiles/img/ali/spaces/g01.jpg',
   './tiles/img/ali/spaces/g03.jpg',
   './tiles/img/ali/spaces/g04.jpg',
+  './tiles/img/ali/spaces/g15.jpg',
+  './tiles/img/ali/spaces/g20.jpg',
   './tiles/img/ali/spaces/g05.jpg',
   './tiles/img/ali/spaces/g23.jpg',
   './tiles/img/ali/spaces/g13.jpg',
@@ -52,13 +54,6 @@ const ASSETS = [
   './tiles/img/ali/spaces/g26.jpg',
   './tiles/img/ali/spaces/g09.jpg',
   './tiles/img/ali/spaces/g10.jpg',
-  './tiles/img/ali/spaces/ls-living-beige-f.png',
-  './tiles/img/ali/spaces/ls-living-beige-w.png',
-  './tiles/img/ali/spaces/ls-living-white-f.png',
-  './tiles/img/ali/spaces/ls-bath-white-f.png',
-  './tiles/img/ali/spaces/ls-bath-white-w.png',
-  './tiles/img/ali/spaces/ls-living-black-f.png',
-  './tiles/img/ali/spaces/ls-living-top-f.png',
   './tiles/img/ali/spaces/ls-bath-dark-w.png',
 ];
 

@@ -1,149 +1,149 @@
 {
- "version":3,
- "updated":"2026-12-07",
- "order":[
+ "version": 3,
+ "updated": "2026-12-07",
+ "order": [
   "goharfam",
   "hafez",
   "setareh",
   "ali",
   "amin"
  ],
- "brands":[
+ "brands": [
   {
-   "slug":"goharfam",
-   "name":"گهرفام",
-   "note":"پرسلان استخری و تک‌رنگ",
-   "albums":[
+   "slug": "ali",
+   "name": "ALI",
+   "note": "سنگ و مرمر — همراه عکس فضاهای اجراشده",
+   "albums": [
     {
-     "id":"default",
-     "title":"گهرفام — آلبوم اصلی",
-     "count":49,
-     "sizeKB":2274,
-     "limit":{
-      "count":150,
-      "sizeKB":5120
+     "id": "default",
+     "title": "ALI — آلبوم اصلی",
+     "count": 0,
+     "sizeKB": 0,
+     "limit": {
+      "count": 150,
+      "sizeKB": 5120
      }
     }
    ],
-   "spaces":null,
-   "totals":{
-    "count":49,
-    "sizeKB":2274
+   "spaces": {
+    "count": 34,
+    "sizeKB": 685,
+    "limit": {
+     "count": 40,
+     "sizeKB": 8192
+    }
    },
-   "limit":{
-    "count":600,
-    "sizeKB":30720
+   "totals": {
+    "count": 0,
+    "sizeKB": 0
+   },
+   "limit": {
+    "count": 600,
+    "sizeKB": 30720
    }
   },
   {
-   "slug":"hafez",
-   "name":"حافظ",
-   "note":"کاشی و سرامیک دیوار و کف",
-   "albums":[
+   "slug": "amin",
+   "name": "امین",
+   "note": "موجودی انبار (طرح تولیدی تا رسیدن عکس واقعی)",
+   "albums": [
     {
-     "id":"default",
-     "title":"حافظ — آلبوم اصلی",
-     "count":112,
-     "sizeKB":4015,
-     "limit":{
-      "count":150,
-      "sizeKB":5120
+     "id": "default",
+     "title": "امین — آلبوم اصلی",
+     "count": 133,
+     "sizeKB": 0,
+     "limit": {
+      "count": 150,
+      "sizeKB": 5120
      }
     }
    ],
-   "spaces":null,
-   "totals":{
-    "count":112,
-    "sizeKB":4015
+   "spaces": null,
+   "totals": {
+    "count": 133,
+    "sizeKB": 0
    },
-   "limit":{
-    "count":600,
-    "sizeKB":30720
+   "limit": {
+    "count": 600,
+    "sizeKB": 30720
    }
   },
   {
-   "slug":"setareh",
-   "name":"ستاره میبد",
-   "note":"طرح‌های منتخب ستاره",
-   "albums":[
+   "slug": "goharfam",
+   "name": "گهرفام",
+   "note": "پرسلان استخری و تک‌رنگ",
+   "albums": [
     {
-     "id":"default",
-     "title":"ستاره میبد — آلبوم اصلی",
-     "count":6,
-     "sizeKB":210,
-     "limit":{
-      "count":150,
-      "sizeKB":5120
+     "id": "default",
+     "title": "گهرفام — آلبوم اصلی",
+     "count": 0,
+     "sizeKB": 0,
+     "limit": {
+      "count": 150,
+      "sizeKB": 5120
      }
     }
    ],
-   "spaces":null,
-   "totals":{
-    "count":6,
-    "sizeKB":210
+   "spaces": null,
+   "totals": {
+    "count": 0,
+    "sizeKB": 0
    },
-   "limit":{
-    "count":600,
-    "sizeKB":30720
+   "limit": {
+    "count": 600,
+    "sizeKB": 30720
    }
   },
   {
-   "slug":"ali",
-   "name":"ALI",
-   "note":"سنگ و مرمر — همراه عکس فضاهای اجراشده",
-   "albums":[
+   "slug": "hafez",
+   "name": "حافظ",
+   "note": "کاشی و سرامیک دیوار و کف",
+   "albums": [
     {
-     "id":"default",
-     "title":"ALI — آلبوم اصلی",
-     "count":7,
-     "sizeKB":24,
-     "limit":{
-      "count":150,
-      "sizeKB":5120
+     "id": "default",
+     "title": "حافظ — آلبوم اصلی",
+     "count": 0,
+     "sizeKB": 0,
+     "limit": {
+      "count": 150,
+      "sizeKB": 5120
      }
     }
    ],
-   "spaces":{
-    "count":34,
-    "sizeKB":685,
-    "limit":{
-     "count":40,
-     "sizeKB":8192
-    }
+   "spaces": null,
+   "totals": {
+    "count": 0,
+    "sizeKB": 0
    },
-   "totals":{
-    "count":7,
-    "sizeKB":24
-   },
-   "limit":{
-    "count":600,
-    "sizeKB":30720
+   "limit": {
+    "count": 600,
+    "sizeKB": 30720
    }
   },
   {
-   "slug":"amin",
-   "name":"امین",
-   "note":"موجودی انبار (طرح تولیدی تا رسیدن عکس واقعی)",
-   "albums":[
+   "slug": "setareh",
+   "name": "ستاره میبد",
+   "note": "طرح‌های منتخب ستاره",
+   "albums": [
     {
-     "id":"default",
-     "title":"امین — آلبوم اصلی",
-     "count":0,
-     "sizeKB":1,
-     "limit":{
-      "count":150,
-      "sizeKB":5120
+     "id": "default",
+     "title": "ستاره میبد — آلبوم اصلی",
+     "count": 0,
+     "sizeKB": 0,
+     "limit": {
+      "count": 150,
+      "sizeKB": 5120
      }
     }
    ],
-   "spaces":null,
-   "totals":{
-    "count":0,
-    "sizeKB":1
+   "spaces": null,
+   "totals": {
+    "count": 0,
+    "sizeKB": 0
    },
-   "limit":{
-    "count":600,
-    "sizeKB":30720
+   "limit": {
+    "count": 600,
+    "sizeKB": 30720
    }
   }
  ]

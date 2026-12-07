@@ -2768,6 +2768,30 @@ function show3DLoader(on) {
 }
 
 /* ========== v1.2: نمای سه‌بعدی زنده ========== */
+/* سقف pixelRatio متناسب با اندازهٔ صفحه:
+ * صفحهٔ کوچک اصلاً به ۲x نیاز ندارد؛ صفحهٔ بزرگ می‌تواند.
+ * مقدارها با آزمون دیداری انتخاب شده‌اند، نه حدس: بالاتر از ۱٫۵ روی
+ * صفحهٔ زیر ۴۰۰px تفاوت دیداری ندارد ولی GPU را ۲ برابر می‌کند. */
+function pixelRatioFor(widthPx) {
+  const w = Number(widthPx) || 360;
+  const dpr = window.devicePixelRatio || 1;
+  const cap = w < 400 ? 1.5 : w < 900 ? 1.75 : 2;
+  return Math.min(cap, dpr);
+}
+
+/* cache بافت سطوح سه‌بعدی.
+ * چرا: buildRoom3D هر بار کف و دیوار را از نو با canvas می‌سازد
+ * (تا ۱۲۸۰px، هزاران drawImage). با تغییر «براقیت» یا چرخش دوربین
+ * دوباره ساخته می‌شد. حالا تا وقتی ورودی‌ها یکی باشند، همان بافت برمی‌گردد. */
+const _texCache = new Map();
+const _texCacheLimit = 6;
+function texCacheKey(kind, t, wCm, hCm, offPct, groutCm, img, opt) {
+  return [kind, t && t.id, t && t.w, t && t.h, Math.round(wCm), Math.round(hCm),
+    offPct, groutCm, img && (img.naturalWidth || img.width),
+    opt && opt.startX, opt && opt.startY,
+    opt && opt.openings ? opt.openings.length : 0].join('|');
+}
+
 const R3 = {
   ready: false, failed: false, loading: false, entered: false, renderer: null, scene: null, cam: null,
   meshes: [], raf: 0, dirty: true, spin: false, dragging: false, pinch: 0,
@@ -2827,6 +2851,49 @@ function wallSurfaceCanvas(lowT, topT, wCm, wallHcm, splitHcm, offPct, groutCm, 
   g.fillRect(0, topH * sc - 1.5 * sc, cv.width, Math.max(2, 2.2 * sc));
   return cv;
 }
+/* بافت از cache — همان canvas اگر ورودی‌ها یکی باشند.
+ * با محدودیت اندازه: بدون آن، تغییر مکرر کاشی حافظهٔ GPU را پر می‌کند. */
+function cachedTex(kind, t, wCm, hCm, offPct, groutCm, img, opt) {
+  const key = texCacheKey(kind, t, wCm, hCm, offPct, groutCm, img, opt);
+  const hit = _texCache.get(key);
+  if (hit) return hit;
+  let cv;
+  try {
+    cv = surfaceCanvas(t, wCm, hCm, offPct, groutCm, img, opt);
+  } catch (e) { return makeTex(surfaceCanvas(t, wCm, hCm, offPct, groutCm, img, opt)); }
+  const tex = makeTex(cv);
+  if (_texCache.size >= _texCacheLimit) {
+    const firstKey = _texCache.keys().next().value;
+    const old = _texCache.get(firstKey);
+    try { if (old && old.dispose) old.dispose(); } catch (e) {}
+    _texCache.delete(firstKey);
+  }
+  _texCache.set(key, tex);
+  return tex;
+}
+
+/* بافت دیوارِ دوگانه (قرنیز) هم کش می‌شود — در اتاق ۴ دیوار است
+ * و هرکدام دو سطح = ۸ canvas در هر بازسازی. */
+function cachedWallTex(lowT, topT, wCm, hCm, splitHcm, offPct, groutCm, lowImg, topImg) {
+  const key = ['wall2', lowT && lowT.id, topT && topT.id, Math.round(wCm), Math.round(hCm),
+    Math.round(splitHcm), offPct, groutCm,
+    lowImg && (lowImg.naturalWidth || 1), topImg && (topImg.naturalWidth || 1)].join('|');
+  const hit = _texCache.get(key);
+  if (hit) return hit;
+  let tex;
+  try {
+    tex = makeTex(wallSurfaceCanvas(lowT, topT, wCm, hCm, splitHcm, offPct, groutCm, lowImg, topImg));
+  } catch (e) { return makeTex(wallSurfaceCanvas(lowT, topT, wCm, hCm, splitHcm, offPct, groutCm, lowImg, topImg)); }
+  if (_texCache.size >= _texCacheLimit) {
+    const firstKey = _texCache.keys().next().value;
+    const old = _texCache.get(firstKey);
+    try { if (old && old.dispose) old.dispose(); } catch (e) {}
+    _texCache.delete(firstKey);
+  }
+  _texCache.set(key, tex);
+  return tex;
+}
+
 function makeTex(canvas) {
   const t = new THREE.CanvasTexture(canvas);
   t.anisotropy = R3.maxAniso;
@@ -3107,7 +3174,10 @@ function ensure3D() {
     R3.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
   } catch (e) { R3.failed = true; return false; }
   R3.maxAniso = R3.renderer.capabilities.getMaxAnisotropy() || 4;
-  R3.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  /* v2.21: سقف pixelRatio بر اساس اندازهٔ واقعی صفحه.
+   * روی گوشی ۳۶۰px، نسبت ۲ یعنی ۱٫۴۴ میلیون پیکسل برای بومی که ۳۶۰px
+   * دیده می‌شود — ۴ برابر کار GPU بدون هیچ سود دیداری. */
+  R3.renderer.setPixelRatio(R3.pixelRatioFor(window.innerWidth));
   if (THREE.sRGBEncoding != null) R3.renderer.outputEncoding = THREE.sRGBEncoding;
   R3.renderer.shadowMap.enabled = true;
   R3.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -3203,7 +3273,7 @@ function buildRoom3D() {
     }
     if (img && img.complete !== false && (img.naturalWidth || img.width)) {
       const floorOpt = { startX: s.startX || 0, startY: s.startY || 0, openings: s.openings };
-      const tex = makeTex(surfaceCanvas(t, Wcm, Lcm, offPct, groutCm, img, floorOpt));
+      const tex = cachedTex('floor', t, Wcm, Lcm, offPct, groutCm, img, floorOpt);
       const side = new THREE.MeshLambertMaterial({ color: 0x57504a });
       let top;
       if (pbrMaps()) {
@@ -3243,9 +3313,9 @@ function buildRoom3D() {
       if (!img || img.complete === false) { pending = true; return null; }
       if (!(img.naturalWidth || img.width)) return null;
       if (split && topT && topImg && topImg.complete !== false && (topImg.naturalWidth || topImg.width)) {
-        return { t, tex: makeTex(wallSurfaceCanvas(t, topT, gwCm, ghCm, splitHcm, offWall(), groutCm, img, topImg)) };
+        return { t, tex: cachedWallTex(t, topT, gwCm, ghCm, splitHcm, offWall(), groutCm, img, topImg) };
       }
-      return { t, tex: makeTex(surfaceCanvas(t, gwCm, ghCm, offWall(), groutCm, img)) };
+      return { t, tex: cachedTex('wall', t, gwCm, ghCm, offWall(), groutCm, img) };
     };
     if (WALL_SLOTS.some(x => wallTile(x.id))) {
       const b = texFor('back', Wcm, wallHcm);
@@ -3308,7 +3378,13 @@ function size3D() {
   const wrap = $('#cv3dWrap');
   const w = Math.max(200, wrap.clientWidth || 300);
   const h = Math.round(r3clamp(w * 0.86, 260, 540));
+  /* v2.21: اگر اندازه عوض نشده، دوباره resize نکن.
+   * هر setSize درخت renderer را از نو می‌سازد و بافت‌ها را بی‌دلیل
+   * بارگذاری می‌کند — یکی از منابع کندی هنگام چرخش صفحه. */
+  if (R3._lastW === w && R3._lastH === h) return;
+  R3._lastW = w; R3._lastH = h;
   $('#cv3d').style.height = h + 'px';
+  R3.renderer.setPixelRatio(pixelRatioFor(w));
   R3.renderer.setSize(w, h, false);
   R3.cam.aspect = w / h;
   R3.cam.updateProjectionMatrix();
