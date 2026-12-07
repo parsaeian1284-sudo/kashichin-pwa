@@ -178,6 +178,34 @@ function lsApply(H, x, y) {
 }
 
 /* --- الگوی کاشی در فضای اتاق (سانتی‌متر) روی canvas آف‌اسکرین --- */
+/* --- v2.15: نشانه‌های عمق روی هر کاشی (نوسان رنگ + پخ + سایهٔ بندکشی) ---
+ * منطق عددی در lib/relief.js است؛ این‌جا فقط روی canvas اجرا می‌شود.
+ * چرا مهم است: کاشیِ تخت شبیه کاغذ دیواری می‌شود. چشم عمق را از اختلاف
+ * ظریف رنگ بین کاشی‌ها و لبهٔ پخ می‌خواند، نه از خودِ تصویر. */
+function lsReliefTile(g, x, y, w, h, tile, i, j) {
+  const R = (typeof kcRelief !== 'undefined') ? kcRelief : null;
+  if (!R || !(w > 2 && h > 2)) return;
+  const r = R.rng(R.hashStr((tile.id || 't') + ':' + i + ':' + j));
+  // ۱) نوسان رنگ هر کاشی
+  if (R.shouldVaryTone(tile.pattern)) {
+    const f = R.toneFactor(r, R.DEFAULT_RELIEF.toneAmount);
+    if (Math.abs(f - 1) > 0.002) {
+      g.fillStyle = f > 1 ? '#ffffff' : '#000000';
+      g.globalAlpha = Math.min(0.05, Math.abs(f - 1));
+      g.fillRect(x, y, w, h);
+      g.globalAlpha = 1;
+    }
+  }
+  // ۲) پخ رویه: قاب روشن باریک داخل کاشی → حس برجستگی
+  const bw = Math.max(0.7, Math.min(2.2, Math.min(w, h) * 0.018));
+  if (bw < Math.min(w, h) * 0.4) {
+    g.strokeStyle = '#ffffff'; g.globalAlpha = 0.10; g.lineWidth = bw;
+    g.strokeRect(x + bw / 2, y + bw / 2, w - bw, h - bw);
+    g.strokeStyle = '#000000'; g.globalAlpha = 0.13;
+    g.strokeRect(x + bw * 1.5, y + bw * 1.5, w - bw * 3, h - bw * 3);
+    g.globalAlpha = 1;
+  }
+}
 function lsPattern(tile, wCm, hCm, groutMm, offPct, img, outW) {
   const scale = outW / wCm;
   const cv = document.createElement('canvas');
@@ -210,6 +238,8 @@ function lsPattern(tile, wCm, hCm, groutMm, offPct, img, outW) {
       g.fillStyle = tile.base || '#cfc8ba';
       g.fillRect(x, y, cw, ch);
     }
+    /* v2.15: نشانه‌های عمق روی همین کاشی */
+    lsReliefTile(g, x, y, cw, ch, tile, x | 0, y | 0);
   };
   if (offStr === 'herr' && typeof forEachHerringbone === 'function') {
     forEachHerringbone({ x: 0, y: 0, w: wCm, h: hCm }, tile, groutMm / 10, 0, 0, 9000, cell => {
