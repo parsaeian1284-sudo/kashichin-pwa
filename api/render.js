@@ -1,4 +1,4 @@
-/* Vercel Serverless Function — رندر فوتورئال Gemini + Flux رایگان Cloudflare (v2.36)
+/* Vercel Serverless Function — رندر فوتورئال Gemini + Flux رایگان Cloudflare (v2.38)
  *
  * چرا سرور: کلید API هرگز نباید در app.js یا index.html باشد؛ هر کسی
  * می‌تواند آن را از مرورگر بخواند و به هزینهٔ شما استفاده کند.
@@ -26,6 +26,11 @@
 const { check: rlCheck, prune: rlPrune } = require('../lib/ratelimit.js');
 const P = require('../lib/providers.js');
 const DP = require('../lib/design-params.js');
+const CF = require('../lib/cf-ai.js');
+const Q = require('../lib/cf-quota.js');
+/* نگهبان سهمیهٔ طراحی: بودجهٔ Flux ‏۸٬۹۰۰ از ۱۰٬۰۰۰ نورون روزانه؛
+ * کیفیت نهایی klein-9b داخل همان بودجه، حداکثر ۲ بار در روز. */
+const quotaState = Q.createState();
 
 /* تصویر گران است: سقف‌ها عمداً سخت‌گیرانه‌اند */
 const RL_SHORT = { limit: 3, windowMs: 60 * 1000 };          // ۳ تصویر در دقیقه
@@ -243,11 +248,11 @@ function openAIMultipart(spec, imgB64) {
 }
 
 /* یک گام از زنجیره را اجرا می‌کند؛ خروجی {b64,mime} یا null (خطا لاگ می‌شود) */
-async function runStep(provider, role, body, img, tileImg, env) {
+async function runStep(provider, role, body, img, tileImg, env, modelOverride) {
   const spec = P.build(provider, {
     key: P.keyOf(provider, env),
     accountId: env.CLOUDFLARE_ACCOUNT_ID,
-    model: P.defaultModel(provider, env),
+    model: modelOverride || P.defaultModel(provider, env),
     prompt: role === 'decor' ? buildDecorPrompt(body) : buildPrompt(body),
     mime: img.mime,
     b64: img.b64,
@@ -316,6 +321,18 @@ async function pollFlux(sub, spec, env) {
   return null;
 }
 
+/* گام Cloudflare معمولی با رزرو بودجهٔ طراحی؛ اگر سقف پر است null و
+ * پرچم quota تا صدا زننده بداند سهمیه تمام شده، نه خطای مدل. */
+async function runCloudflareDesignStep(role, body, img, tileImg, env) {
+  const est = Q.estimate.design();
+  const gate = Q.reserve(quotaState, 'design', est);
+  if (!gate.ok) return { out: null, quotaBlocked: true, neurons: 0 };
+  const out = await runStep('cloudflare', role, body, img, tileImg, env)
+    .catch(e => { console.error('render step error', 'cloudflare', e && e.message); return null; });
+  if (!out) Q.refund(quotaState, 'design', est);
+  return { out, quotaBlocked: false, neurons: out ? est : 0 };
+}
+
 module.exports = async function handler(req, res) {
   const env = process.env;
 
@@ -331,7 +348,10 @@ module.exports = async function handler(req, res) {
         model: P.defaultModel(s.provider, env) })),
       missingEnv: P.missingEnvNames(env), /* فقط نام‌ها؛ مقدار کلید هرگز برنمی‌گردد */
       cloudflareConfigured: Boolean(P.keyOf('cloudflare', env)),
-      freeQuotaFa: 'Flux رایگان Cloudflare: سهمیهٔ روزانهٔ رایگان (۱۰٬۰۰۰ نورون ≈ ۹۱ ویرایش در روز)؛ ورودی عکس خودکار زیر 512×512 کوچک می‌شود.',
+      roomFallback: (P.keyOf('gemini', env) && P.keyOf('cloudflare', env)) ? 'cloudflare:room+decor' : null,
+      freeQuotaFa: 'Flux رایگان Cloudflare: از ۱۰٬۰۰۰ نورون روزانه دست‌کم ۸٬۹۰۰ برای طراحی رزرو است (هر ساخت klein-4b حدود ۱۳۰ نورون)؛ کیفیت نهایی klein-9b حدود ۱٬۴۵۰ نورون و حداکثر ۲ بار در روز.',
+      finalModel: CF.modelFor('final', env),
+      quota: Q.snapshot(quotaState),
       free: chain.some(s => s.provider === 'gemini' || s.provider === 'cloudflare'),
     });
     return;
@@ -361,7 +381,7 @@ module.exports = async function handler(req, res) {
   // حتی بدون کلید هم محدود می‌کنیم تا این endpoint probe رایگان نشود
   if (rateLimitHit(req, res, chain.length ? chain[0].provider : null)) return;
 
-  if (!chain.length) {
+  if (!chain.length && !(body.quality === 'final' && CF.configured(env))) {
     res.status(200).json({ ok: false, mode: 'offline', missingEnv: P.missingEnvNames(env) });
     return;
   }
@@ -372,32 +392,95 @@ module.exports = async function handler(req, res) {
   const img = splitDataUrl(body.image);
   const tileImg = isImageDataUrl(body.tileImage) ? splitDataUrl(body.tileImage) : null;
 
+  /* کیفیت نهایی: یک گام klein-9b اتاق+دکور، سقف سخت ۲ بار/روز */
+  if (body.quality === 'final') {
+    if (!CF.configured(env)) {
+      res.status(200).json({ ok: false, mode: 'offline', missingEnv: CF.missingEnvNames(env) });
+      return;
+    }
+    const est = Q.estimate.final();
+    const gate = Q.reserve(quotaState, 'final', est);
+    if (!gate.ok) {
+      res.status(200).json({ ok: false, mode: 'quota', feature: 'final',
+        messageFa: 'سقف کیفیت نهایی امروز پر شد (۲ بار در روز) تا سهمیهٔ طراحی بماند؛ ساخت معمولی Flux هنوز کار می‌کند.',
+        quota: gate.quota });
+      return;
+    }
+    const out = await runStep('cloudflare', 'room', body, img, tileImg, env,
+      CF.modelFor('final', env)).catch(e => {
+        console.error('final render error', e && e.message); return null; });
+    if (!out) {
+      Q.refund(quotaState, 'final', est);
+      res.status(200).json({ ok: false, mode: 'upstream', chain: ['cloudflare-final'] });
+      return;
+    }
+    res.status(200).json({ ok: true, mode: 'online', provider: 'cloudflare',
+      used: ['cloudflare-final:room+decor'], design, quality: 'final',
+      neurons: est, quota: Q.snapshot(quotaState),
+      image: 'data:' + out.mime + ';base64,' + out.b64 });
+    return;
+  }
+
   try {
-    const used = [];
-    let current = img, result = null;
+    const used = []; let quotaBlocked = false, neuronsUsed = 0;
+    let current = img, result = null, roomDoneBy = null;
     for (const step of chain) {
-      const out = await runStep(step.provider, step.role, body, current, tileImg, env).catch(e => {
-        console.error('render step error', step.provider, e && e.message); return null;
-      });
+      /* اگر پشتیبانِ اتاق همان Flux بود، پرامپت اتاق دکور را هم چیده است؛
+       * گام دکور جدا تکرار نمی‌شود تا سهمیهٔ رایگان هدر نرود. */
+      if (step.role === 'decor' && roomDoneBy === step.provider) continue;
+      let out, stepNeurons = 0;
+      if (step.provider === 'cloudflare') {
+        const r = await runCloudflareDesignStep(step.role, body, current, tileImg, env);
+        out = r.out; stepNeurons = r.neurons;
+        if (r.quotaBlocked) quotaBlocked = true;
+      } else {
+        out = await runStep(step.provider, step.role, body, current, tileImg, env).catch(e => {
+          console.error('render step error', step.provider, e && e.message); return null;
+        });
+      }
+      neuronsUsed += stepNeurons;
       if (out) {
         result = out; used.push(step.provider + ':' + step.role);
+        if (step.role === 'room') roomDoneBy = step.provider;
         current = { mime: out.mime, b64: out.b64 }; /* گام بعدی روی نتیجهٔ قبلی */
       } else if (step.role === 'room' && !result) {
-        const fb = P.fallbackFor(env, chain.map(s => s.provider).concat(used.map(u => u.split(':')[0])));
+        /* v2.37: Gemini برای عکس سهمیهٔ رایگان ندارد و 429 می‌دهد؛ آن‌وقت
+         * Flux رایگان Cloudflare اتاق+دکور را با هم می‌سازد (پرامپت اتاق
+         * چیدمان دکور را هم دارد). پشتیبان از گام دکورِ بعدی زنجیره هم
+         * می‌تواند بیاید، پس فقط اجراشده‌ها کنار گذاشته می‌شوند. */
+        const fb = P.fallbackFor(env, [step.provider].concat(used.map(u => u.split(':')[0])));
         if (fb) {
-          const out2 = await runStep(fb, 'room', body, current, tileImg, env).catch(() => null);
-          if (out2) { result = out2; used.push(fb + ':room'); current = { mime: out2.mime, b64: out2.b64 }; }
+          let out2;
+          if (fb === 'cloudflare') {
+            const r = await runCloudflareDesignStep('room', body, current, tileImg, env);
+            out2 = r.out; neuronsUsed += r.neurons;
+            if (r.quotaBlocked) quotaBlocked = true;
+          } else {
+            out2 = await runStep(fb, 'room', body, current, tileImg, env).catch(() => null);
+          }
+          if (out2) {
+            result = out2; roomDoneBy = fb;
+            used.push(fb + (hasDecor ? ':room+decor' : ':room'));
+            current = { mime: out2.mime, b64: out2.b64 };
+          }
         }
       }
       /* گام دکور اگر خطا داد، نتیجهٔ اتاق همان‌طور برمی‌گردد */
     }
     if (!result) {
+      if (quotaBlocked) {
+        res.status(200).json({ ok: false, mode: 'quota', feature: 'design',
+          messageFa: 'بودجهٔ طراحی امروز پر شد؛ سهمیه فردا ۰۰:۰۰ UTC برمی‌گردد. چیدمان آفلاین کامل کار می‌کند.',
+          quota: Q.snapshot(quotaState) });
+        return;
+      }
       res.status(200).json({ ok: false, mode: 'upstream', chain: chain.map(s => s.provider) });
       return;
     }
     const mime = result.mime;
     res.status(200).json({ ok: true, mode: 'online', provider: used[0].split(':')[0],
-      used, design, image: `data:${mime};base64,${result.b64}` });
+      used, design, neurons: neuronsUsed, quota: Q.snapshot(quotaState),
+      image: `data:${mime};base64,${result.b64}` });
   } catch (e) {
     console.error('render handler error', e && e.message);
     res.status(200).json({ ok: false, mode: 'offline' });
@@ -409,5 +492,5 @@ module.exports._internals = {
   clientIp, cleanLabel, isImageDataUrl, splitDataUrl, buildPrompt, buildDecorPrompt,
   decorEnList, placeWords, imageSize, resizeForCloudflare, CF_MAX,
   limitsFor, RL_SHORT, RL_DAY, MAX_BODY_BYTES, MAX_LABEL,
-  rlShortState, rlDayState,
+  rlShortState, rlDayState, quotaState,
 };

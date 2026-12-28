@@ -1,12 +1,22 @@
-/* Vercel Serverless Function — لایهٔ اختیاری آنلاین دستیار
- * اگر در Vercel متغیر محیطی AI_API_KEY یا OPENAI_API_KEY تنظیم شده باشد،
- * پاسخ طبیعی فارسی می‌سازد؛ در غیر این صورت بدون خطا به حالت آفلاین برمی‌گردد.
+/* Vercel Serverless Function — چت آنلاین MOBO (v2.38: Groq اول، چت Cloudflare پشتیبان)
+ * متغیرهای Vercel (Production) که کاربر خودش می‌گذارد؛ مقدارها هرگز در چت/کد:
+ *   AI_API_KEY    = کلید Groq (یا OpenAI)
+ *   AI_BASE_URL   = https://api.groq.com/openai/v1
+ *   AI_MODEL      = llama-3.3-70b-versatile
+ * GROQ_API_KEY هم به‌جای AI_API_KEY پذیرفته می‌شود. اگر Groq نبود یا خطا
+ * داد، چت Cloudflare Workers AI (@cf/zai-org/glm-4.7-flash با همان
+ * CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN) پشتیبان است؛ نگهبان
+ * سهمیه سقفش را ۳۰۰ نورون و ۱۵ پاسخ در روز نگه می‌دارد تا سهمیهٔ
+ * طراحی Flux گرسنه نشود. بدون هیچ کلیدی MOBO آفلاین/محلی جواب می‌دهد.
  *
  * حفاظت v2.13: محدودساز نرخ per-IP (پنجرهٔ لغزان، حافظهٔ هر نمونهٔ سرورلس —
  * best-effort)، سقف اندازهٔ بدنه، و برگرداندن 429 با Retry-After تا این
  * endpoint به‌عنوان پروکسی رایگان مدل زبانی قابل سوءاستفاده نباشد.
  */
 const { check: rlCheck, prune: rlPrune } = require('../lib/ratelimit.js');
+const CF = require('../lib/cf-ai.js');
+const Q = require('../lib/cf-quota.js');
+const quotaState = Q.createState();
 
 const RL_SHORT = { limit: 10, windowMs: 60 * 1000 };        // ۱۰ درخواست در دقیقه
 const RL_DAY = { limit: 150, windowMs: 24 * 60 * 60 * 1000 }; // ۱۵۰ درخواست در روز
@@ -42,9 +52,22 @@ function rateLimitHit(req, res) {
 }
 
 module.exports = async function handler(req, res) {
-  const apiKey = process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '';
+  const apiKey = process.env.AI_API_KEY || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || '';
+  const baseUrl0 = String(process.env.AI_BASE_URL ||
+    (process.env.GROQ_API_KEY && !process.env.AI_API_KEY ? 'https://api.groq.com/openai/v1' : 'https://api.openai.com/v1')).replace(/\/+$/, '');
+  const isGroq = /groq\.com/i.test(baseUrl0);
+  const model0 = String(process.env.AI_MODEL || (isGroq ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini'));
+  const cfReady = CF.configured(process.env);
   if (req.method === 'GET') {
-    res.status(200).json({ ok: true, configured: Boolean(apiKey) });
+    res.status(200).json({ ok: true, configured: Boolean(apiKey) || cfReady,
+      provider: apiKey ? (isGroq ? 'groq' : 'openai-compatible') : (cfReady ? 'cloudflare' : null),
+      providerLabel: apiKey ? (isGroq ? 'Groq رایگان' : 'AI آنلاین') : (cfReady ? 'چت Cloudflare' : null),
+      model: apiKey ? model0 : (cfReady ? CF.modelFor('chat', process.env) : null),
+      cloudflareFallback: cfReady,
+      missingEnv: apiKey ? [] : ['AI_API_KEY', 'AI_BASE_URL', 'AI_MODEL'],
+      cloudflareMissingEnv: CF.missingEnvNames(process.env),
+      quota: Q.snapshot(quotaState),
+      groqVars: { AI_API_KEY: 'کلید Groq', AI_BASE_URL: 'https://api.groq.com/openai/v1', AI_MODEL: 'llama-3.3-70b-versatile' } });
     return;
   }
   if (req.method !== 'POST') {
@@ -58,17 +81,13 @@ module.exports = async function handler(req, res) {
   }
   // حتی وقتی کلیدی تنظیم نشده هم محدود می‌کنیم تا endpoint نشود probe رایگان
   if (rateLimitHit(req, res)) return;
-  if (!apiKey) {
-    res.status(200).json({ ok: false, mode: 'offline' });
-    return;
-  }
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const query = String(body.query || '').slice(0, 600);
     const ctx = body.context || {};
     const candidates = Array.isArray(body.candidates) ? body.candidates.slice(0, 10) : [];
-    const baseUrl = String(process.env.AI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
-    const model = String(process.env.AI_MODEL || 'gpt-4o-mini');
+    const baseUrl = baseUrl0;
+    const model = model0;
 
     const sys = [
       'تو دستیار حرفه‌ای طراحی و چیدمان کاشی و سرامیک هستی و به فارسی روان، کوتاه و کاربردی جواب می‌دهی.',
@@ -77,6 +96,11 @@ module.exports = async function handler(req, res) {
     ].join('\n');
 
     const userMsg = JSON.stringify({ query, space: ctx, candidates });
+    const messages = [
+      { role: 'system', content: sys },
+      { role: 'user', content: userMsg },
+    ];
+    if (apiKey) { try {
     const r = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
@@ -87,25 +111,44 @@ module.exports = async function handler(req, res) {
         model,
         temperature: 0.4,
         max_tokens: 320,
-        messages: [
-          { role: 'system', content: sys },
-          { role: 'user', content: userMsg },
-        ],
+        messages,
       }),
     });
-    if (!r.ok) {
-      res.status(200).json({ ok: false, mode: 'offline' });
-      return;
+    if (r.ok) {
+      const data = await r.json().catch(() => null);
+      const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content
+        ? String(data.choices[0].message.content).trim()
+        : '';
+      if (text) {
+        res.status(200).json({ ok: true, mode: 'online', provider: isGroq ? 'groq' : 'openai-compatible', model, text });
+        return;
+      }
+    } else {
+      console.error('assist upstream failed', r.status);
     }
-    const data = await r.json();
-    const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content
-      ? String(data.choices[0].message.content).trim()
-      : '';
-    if (!text) {
-      res.status(200).json({ ok: false, mode: 'offline' });
-      return;
+    } catch (e) { console.error('assist upstream error', e && e.message); } }
+    /* پشتیبان Cloudflare — فقط وقتی Groq نیست یا جواب نداد، با سقف سخت */
+    if (cfReady) {
+      const est = Q.estimate.chat();
+      const gate = Q.reserve(quotaState, 'chat', est);
+      if (!gate.ok) {
+        res.status(200).json({ ok: false, mode: 'quota', feature: 'chat',
+          messageFa: 'سقف چت Cloudflare امروز پر شد تا سهمیهٔ طراحی بماند؛ دستیار آفلاین جواب می‌دهد.',
+          quota: gate.quota });
+        return;
+      }
+      const spec = CF.buildChat(process.env, messages);
+      const r2 = await fetch(spec.url, { method: 'POST', headers: spec.headers,
+        body: JSON.stringify(spec.body) }).catch(() => null);
+      const text2 = r2 && r2.ok ? CF.parseChat(await r2.json().catch(() => null)) : '';
+      if (text2) {
+        res.status(200).json({ ok: true, mode: 'online', provider: 'cloudflare',
+          model: spec.model, text: text2, neurons: est, quota: Q.snapshot(quotaState) });
+        return;
+      }
+      Q.refund(quotaState, 'chat', est);
     }
-    res.status(200).json({ ok: true, mode: 'online', text });
+    res.status(200).json({ ok: false, mode: 'offline' });
   } catch (e) {
     res.status(200).json({ ok: false, mode: 'offline' });
   }
@@ -113,7 +156,7 @@ module.exports = async function handler(req, res) {
 
 /* برای تست‌ها: stateها و تنظیمات تا بدون اجرای handler قابل بررسی باشند */
 module.exports._internals = {
-  clientIp,
+  clientIp, quotaState,
   RL_SHORT,
   RL_DAY,
   MAX_BODY_BYTES,

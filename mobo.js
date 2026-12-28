@@ -144,12 +144,74 @@
     speakOffline(clean);
   }
 
-  /* ---------- میکروفن پیوسته ---------- */
+  /* ---------- میکروفن پیوسته ----------
+   * اول SpeechRecognition مرورگر (رایگان، بدون سهمیه)؛ اگر نبود یا شبکه‌اش
+   * خطا داد، ضبط تکه‌ای و رونویسی Whisper رایگان Cloudflare از api/transcribe
+   * با سقف سخت سهمیه تا طراحی گرسنه نشود. */
+  let whisperStream = null, whisperRec = null, whisperTimer = null;
+  async function sendWhisperChunk(blob, seconds) {
+    try {
+      const dataUrl = await new Promise((res, rej) => {
+        const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej;
+        fr.readAsDataURL(blob);
+      });
+      const r = await fetch('/api/transcribe', { method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ audio: dataUrl, durationSec: Math.max(1, Math.round(seconds)) }) });
+      const j = await r.json().catch(() => ({}));
+      if (j.ok && j.text) {
+        if (window.kcRecordQuota) window.kcRecordQuota('whisper', j.neurons);
+        setStatus('🔴 شنیدم: «' + j.text + '» — ادامه بده، آخرش «تمام شد»');
+        handle(j.text);
+      } else if (j.mode === 'quota') {
+        stopListening();
+        setStatus(j.messageFa || 'سقف دیکتهٔ امروز پر شد؛ با تایپ ادامه بده عزیزم.');
+        bar.hidden = false;
+      } else if (j.mode === 'offline') {
+        stopListening();
+        setStatus('دیکتهٔ Whisper هنوز روشن نیست؛ کلیدهای Cloudflare در Vercel لازم است. با تایپ ادامه بده عزیزم.');
+        bar.hidden = false;
+      }
+    } catch (e) { /* تکهٔ بعدی دوباره تلاش می‌کند */ }
+  }
+  async function startWhisper() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+        typeof MediaRecorder === 'undefined') {
+      setStatus('میکروفن این مرورگر پشتیبانی نمی‌شود؛ با تایپ در فرم ادامه بده عزیزم.');
+      return;
+    }
+    try {
+      whisperStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      listening = false; setStatus('اجازهٔ میکروفن داده نشد عزیزم.'); return;
+    }
+    listening = true;
+    setStatus('🔴 با Whisper گوش می‌دم… بگو: «حمام سه در چهار، کاشی پرادو» و آخرش «تمام شد»');
+    const recordChunk = () => {
+      if (!listening || !whisperStream) return;
+      const chunks = [], started = Date.now();
+      try { whisperRec = new MediaRecorder(whisperStream); }
+      catch (e) { setStatus('ضبط صدا در این مرورگر نشد؛ با تایپ ادامه بده عزیزم.'); return; }
+      whisperRec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      whisperRec.onstop = () => {
+        const seconds = (Date.now() - started) / 1000;
+        if (chunks.length && seconds > 0.7) {
+          sendWhisperChunk(new Blob(chunks, { type: whisperRec.mimeType || 'audio/webm' }), seconds);
+        }
+        if (listening) recordChunk();
+      };
+      whisperRec.start();
+      whisperTimer = setTimeout(() => {
+        if (whisperRec && whisperRec.state === 'recording') whisperRec.stop();
+      }, 8000);
+    };
+    recordChunk();
+  }
   function startListening() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     bar.hidden = false;
     document.querySelector('[data-tab="env"]')?.click();
-    if (!SR) { setStatus('میکروفن این مرورگر پشتیبانی نمی‌شود؛ با تایپ در فرم ادامه بده عزیزم.'); return; }
+    if (!SR) { startWhisper(); loadOffline().catch(() => {}); return; }
     listening = true; backoff = 300;
     setStatus('🔴 گوش می‌دم… بگو: «حمام سه در چهار، کاشی پرادو، چیدمان آجری» و آخرش «تمام شد»');
     const open = () => {
@@ -163,8 +225,14 @@
         }
       };
       rec.onerror = e => {
-        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        if (e.error === 'not-allowed') {
           listening = false; setStatus('اجازهٔ میکروفن داده نشد عزیزم.');
+        } else if (e.error === 'network' || e.error === 'service-not-allowed' ||
+                   e.error === 'audio-capture') {
+          /* موتور مرورگر نشد؛ Whisper پشتیبان، بدون قطع‌کردن گفت‌وگو */
+          try { rec.stop(); } catch (_) {}
+          rec = null;
+          if (listening) startWhisper();
         }
       };
       rec.onend = () => {
@@ -180,7 +248,16 @@
   function stopListening() {
     listening = false;
     clearTimeout(restartTimer);
+    clearTimeout(whisperTimer);
     if (rec) { try { rec.stop(); } catch (e) {} rec = null; }
+    if (whisperRec && whisperRec.state === 'recording') {
+      try { whisperRec.stop(); } catch (e) {} /* تکهٔ آخر هم رونویسی می‌شود */
+    }
+    whisperRec = null;
+    if (whisperStream) {
+      const stream = whisperStream; whisperStream = null;
+      setTimeout(() => stream.getTracks().forEach(t => t.stop()), 1200);
+    }
   }
   btn.addEventListener('click', () => { if (listening) finish(); else startListening(); });
   $('#moboDone').addEventListener('click', finish);

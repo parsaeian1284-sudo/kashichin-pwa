@@ -357,6 +357,9 @@ async function assistAsk(query) {
         if (j && j.ok && j.text) {
           rec.mode = 'online';
           rec.reply = j.text;
+          if (j.provider === 'cloudflare' && window.kcRecordQuota) {
+            window.kcRecordQuota('chat', j.neurons);
+          }
         }
       }
     } catch (e) {

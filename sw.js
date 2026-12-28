@@ -6,7 +6,7 @@
  * نمی‌شوند تا نصب سرویس‌ورکر چند صد کیلوبایت ترافیک مصرف نکند؛ بعد از
  * اولین استفاده، همان fetch handler معمولی آن‌ها را کش می‌کند (آفلاینِ
  * بعد از اولین استفاده). */
-const CACHE = 'saman-v2.36-r1';
+const CACHE = 'saman-v2.38-r1';
 const ASSETS = [
   './',
   './index.html',
@@ -27,6 +27,9 @@ const ASSETS = [
   './lib/setareh-catalog.js',
   './lib/design-gen.js',
   './lib/design-params.js',
+  './lib/design-tools.js',
+  './lib/cf-quota.js',
+  './lib/semantic.js',
   './mobo.css',
   './mobo-face.svg',
   './lib/mobo-parse.js',
@@ -110,7 +113,7 @@ self.addEventListener('fetch', e => {
     p.endsWith('/index.html') || p.endsWith('/') ||
     p.endsWith('/app.js') || p.endsWith('/liveSpace.js') ||
     p.endsWith('/designer.js') || p.endsWith('/plan.js') ||
-    p.endsWith('/assist.js') || p.endsWith('/mobo.js') || p.endsWith('/env.js') || p.endsWith('/env.css') || p.endsWith('/lib/env-core.js') || p.endsWith('/lib/real-core.js') || p.endsWith('/lib/setareh-catalog.js') || p.endsWith('/lib/design-gen.js') || p.endsWith('/lib/design-params.js') || p.endsWith('/lib/mobo-parse.js') || p.endsWith('/mobo.css') || p.endsWith('/lib/backup.js') ||
+    p.endsWith('/assist.js') || p.endsWith('/mobo.js') || p.endsWith('/env.js') || p.endsWith('/env.css') || p.endsWith('/lib/env-core.js') || p.endsWith('/lib/real-core.js') || p.endsWith('/lib/setareh-catalog.js') || p.endsWith('/lib/design-gen.js') || p.endsWith('/lib/design-params.js') || p.endsWith('/lib/cf-quota.js') || p.endsWith('/lib/semantic.js') || p.endsWith('/lib/design-tools.js') || p.endsWith('/lib/mobo-parse.js') || p.endsWith('/mobo.css') || p.endsWith('/lib/backup.js') ||
     p.endsWith('/styles.css');
   if (netFirst) {
     e.respondWith(
