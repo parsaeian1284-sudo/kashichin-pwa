@@ -1,4 +1,4 @@
-/* ===== کاشی‌چین v1.0 — استودیوی زندهٔ چیدمان کاشی =====
+/* ===== هلدینگ سامان v1.0 — استودیوی زندهٔ چیدمان کاشی =====
    همه‌چیز روی گوشی: localStorage + canvas. بدون سرور کار می‌کند. */
 'use strict';
 
@@ -958,6 +958,7 @@ function stat(v, k, gold) { return `<div class="stat"><div class="v${gold ? ' go
 /* ---------- خروجی عکس ---------- */
 async function shareOrDownload(blob, name) {
   if (!blob) { toast('ساخت عکس ناموفق بود'); return; }
+  if (window.kcWatermark) { try { blob = await kcWatermark.stampBlob(blob); } catch (e) {} }
   const file = new File([blob], name, { type: 'image/png' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1659,7 +1660,7 @@ function init() {
       const blob = new Blob([bytes], { type: 'application/zip' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'kashichin-' + slug + '-photos.zip';
+      a.download = 'saman-' + slug + '-photos.zip';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       toast(fa(good.length) + ' عکس در ZIP — آن را باز کنید و با tools/add_company.js --images اضافه کنید');

@@ -1,4 +1,4 @@
-/* env.js — محیط عکس واقعی کاشی‌چین v2.38 (Gemini + Flux، نگهبان سهمیهٔ Cloudflare)
+/* env.js — محیط عکس واقعی هلدینگ سامان v2.38 (Gemini + Flux، نگهبان سهمیهٔ Cloudflare)
  * صفحهٔ اول = عکس واقعی فضا (فضاهای اجراشده ALI) تمام‌صفحه؛ عکس کاشی با
  * هموگرافی پرسپکتیو و نور/سایه/براقیتِ خودِ عکس روی کف و دیوار می‌نشیند
  * (همان موتور فضای زنده). هیچ صحنهٔ کارتونی در کار نیست.
@@ -23,7 +23,7 @@
     const old = JSON.parse(localStorage.getItem('kcEnv231') || '{}');
     ['company', 'tileData', 'logoData', 'tileName', 'grout', 'cols', 'crop', 'rotate', 'layout']
       .forEach(k => { if (old[k] != null) state[k] = old[k]; });
-    Object.assign(state, JSON.parse(localStorage.getItem('kcEnv232') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv233') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv234') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv235') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv237') || '{}')); if (DP) state.design = DP.normalize(state.design); if (!Array.isArray(state.decor)) state.decor = []; if (!localStorage.getItem('kcEnv234') && state.sceneId === 'ls-living-rattan') state.sceneId = 'ls-living-cream';
+    Object.assign(state, JSON.parse(localStorage.getItem('kcEnv232') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv233') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv234') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv235') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv237') || '{}')); if (DP) state.design = DP.normalize(state.design); if (!Array.isArray(state.decor)) state.decor = []; if (!localStorage.getItem('kcEnv234') && state.sceneId === 'ls-living-rattan') state.sceneId = 'ls-living-cream'; if (['گروه امپارس','امپارس','EMPARS','کاشی‌چین'].includes(state.company)) state.company = 'هلدینگ سامان';
   } catch (e) {}
   let texture = null, logoImg = null, aiImg = null, sceneImg = null, proposals = [], proposalIdx = 0;
   let designSeed = Date.now() % 100000;
@@ -652,7 +652,7 @@
         el.textContent = '✅ هوش مصنوعی روشن است: ' + names +
           (j.cloudflareConfigured ? ' — دست‌کم ۸٬۹۰۰ از ۱۰٬۰۰۰ نورون روزانه برای طراحی رزرو است.' : '');
       } else {
-        el.textContent = '⚠️ کلید هوش مصنوعی هنوز نیست؛ در Vercel کاشی‌چین این‌ها را خودت بگذار: ' +
+        el.textContent = '⚠️ کلید هوش مصنوعی هنوز نیست؛ در Vercel هلدینگ سامان این‌ها را خودت بگذار: ' +
           ((j.missingEnv || ['GEMINI_API_KEY', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']).join(' و ')) +
           ' — تا آن وقت چیدمان آفلاین کامل کار می‌کند.';
       }
@@ -742,15 +742,10 @@
   async function compositeCanvas() {
     await draw();
     const W = cv.width, H = cv.height;
-    const c = document.createElement('canvas'); c.width = W; c.height = H + 110;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d');
     x.drawImage(cv, 0, 0);
-    x.fillStyle = '#0d0d10'; x.fillRect(0, H, W, 110);
-    if (logoImg) x.drawImage(logoImg, W - 100, H + 15, 80, 80);
-    x.fillStyle = '#f3e5bd'; x.font = '700 40px Vazirmatn, sans-serif'; x.textAlign = 'right';
-    x.fillText(state.company || '', W - 120, H + 68);
-    x.fillStyle = '#cbb98d'; x.font = '28px Vazirmatn, sans-serif'; x.textAlign = 'left';
-    x.fillText((state.tileName || scene().title) + ' · ' + R.LAYOUT_FA[state.layout], 36, H + 68);
+    if (window.kcWatermark) kcWatermark.drawCorner(x, W, H, await kcWatermark.loadLogo());
     return c;
   }
   async function shareWhatsApp() {
@@ -761,14 +756,14 @@
     try {
       const c = await compositeCanvas();
       const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-      const file = new File([blob], 'kashichin-design.png', { type: 'image/png' });
+      const file = new File([blob], 'saman-design.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: state.company || 'طرح کاشی', text });
         toastSafe('از منوی اشتراک، واتساپ را انتخاب کن 💬');
         return;
       }
       const a = document.createElement('a');
-      a.download = 'kashichin-design.png'; a.href = c.toDataURL('image/png'); a.click();
+      a.download = 'saman-design.png'; a.href = c.toDataURL('image/png'); a.click();
       window.open(DT ? DT.whatsappUrl(text) : 'https://wa.me/?text=' + encodeURIComponent(text), '_blank');
       toastSafe('عکس ذخیره شد و واتساپ باز شد؛ عکس را همان‌جا پیوست کن 💬');
     } catch (e) { /* کاربر اشتراک را بست؛ چیزی ارسال نشد */ }
@@ -791,7 +786,7 @@
       } else if (j.mode === 'rate-limited') toastSafe('کمی صبر کن عزیزم؛ سقف حذف پس‌زمینه پر شده.');
       else {
         toastSafe('حذف پس‌زمینه هنوز روشن نیست؛ کلید Poof رایگان را در Vercel بگذار: POOF_API_KEY');
-        if (hint) hint.textContent = 'برای روشن‌شدن: در poof.bg حساب رایگان بساز و POOF_API_KEY را خودت در Vercel کاشی‌چین (Production) بگذار؛ ماهی ۱۰۰ عکس رایگان.';
+        if (hint) hint.textContent = 'برای روشن‌شدن: در poof.bg حساب رایگان بساز و POOF_API_KEY را خودت در Vercel هلدینگ سامان (Production) بگذار؛ ماهی ۱۰۰ عکس رایگان.';
       }
     } catch (e) { toastSafe('حذف پس‌زمینه در دسترس نیست؛ چیدمان آفلاین کامل کار می‌کند.'); }
   }
@@ -989,7 +984,7 @@
   if (nameEl) { nameEl.value = state.company; nameEl.addEventListener('input', () => { state.company = nameEl.value; save(); draw(); syncBrand(); }); }
   function syncBrand() {
     const h = document.querySelector('.brand-txt h1');
-    if (h && state.company.trim()) h.textContent = state.company.trim();
+    if (h && state.company.trim()) { const c = state.company.trim(); h.textContent = c; }
   }
   $('#envTileBtn').addEventListener('click', () => tileInput.click());
   const sheet = $('#envSheet'), handle = $('#envHandle');
@@ -1013,7 +1008,7 @@
   async function exportImage() {
     const c = await compositeCanvas();
     const a = document.createElement('a');
-    a.download = 'kashichin-real.png'; a.href = c.toDataURL('image/png'); a.click();
+    a.download = 'saman-real.png'; a.href = c.toDataURL('image/png'); a.click();
     toastSafe('عکس فضای واقعی با اسم شرکت ذخیره شد ✅');
   }
 
@@ -1049,7 +1044,7 @@
       } else if (j.mode === 'rate-limited') {
         toastSafe('کمی صبر کن عزیزم؛ سقف ساخت عکس در دقیقه پر شده.');
       } else {
-        toastSafe('AI هنوز روشن نیست؛ در Vercel کاشی‌چین خودت بگذار: ' +
+        toastSafe('AI هنوز روشن نیست؛ در Vercel هلدینگ سامان خودت بگذار: ' +
           ((j.missingEnv || ['GEMINI_API_KEY', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']).join(' و ')) +
           '. چیدمان روی عکس واقعی آفلاین کامل کار می‌کند.');
         checkAiState();

@@ -1,4 +1,4 @@
-/* MOBO کاشی‌چین — دکمه شناور شیشه‌ای + نوار گوش‌دادن */
+/* MOBO هلدینگ سامان — دکمه شناور شیشه‌ای + نوار گوش‌دادن */
 #moboBtn {
   position: fixed; z-index: 80;
   inset-inline-start: 14px; bottom: calc(212px + env(safe-area-inset-bottom, 0px));

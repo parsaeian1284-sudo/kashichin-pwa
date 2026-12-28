@@ -16,10 +16,10 @@ const pkg = JSON.parse(read('package.json'));
 const v239 = css.slice(css.indexOf('v2.39'));
 
 test('v2.39 version is consistent in package, shell and service worker', () => {
-  assert.equal(pkg.version, '2.39.0');
-  assert.match(html, /id="appVer">v2\.39</);
-  assert.match(sw, /saman-v2\.39-r1/);
-  assert.ok(!html.includes('v2.38</span>'), 'old version label must be gone');
+  assert.equal(pkg.version, '2.42.0');
+  assert.match(html, /id="appVer">v2\.42</);
+  assert.match(sw, /saman-v2\.42-r3/);
+  assert.ok(!html.includes('v2.39</span>'), 'old version label must be gone');
 });
 
 test('v2.39 identity is tile-grout mosaic, not a diamond galaxy copy', () => {
@@ -47,6 +47,6 @@ test('v2.39 motion respects prefers-reduced-motion everywhere', () => {
 test('v2.39 keeps v2.38 quota panel and tools in the shell', () => {
   assert.match(html, /id="envQuota"/);
   assert.match(html, /id="envFinalBtn"/);
-  assert.match(html, /ابزار طراحی v2\.39/);
+  assert.match(html, /ابزار طراحی v2\.42/);
   assert.match(envCss, /\.env-quota\{/);
 });

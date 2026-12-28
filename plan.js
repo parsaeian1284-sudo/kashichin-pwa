@@ -1,5 +1,5 @@
 /* ============================================================
-   کاشی‌چین v2.11 — «نقشه اجرایی»
+   هلدینگ سامان v2.11 — «نقشه اجرایی»
    الهام از Tilelook Planner Pro و EasyTile: برگهٔ A4 با پلان
    چیدمان، ابعاد، جدول متریال و برچسب برند — خروجی PDF (و JPG).
    همه روی دستگاه: بدون سرور، بدون کتابخانهٔ خارجی.
@@ -59,12 +59,13 @@ try {
   if (typeof Image !== 'undefined') {
     planLogoImg = new Image();
     planLogoImg.src = 'icon-192.png';
+    window.__planMfsImg = new Image(); window.__planMfsImg.src = window.MFS_LOGO_BLACK || 'assets/mfs-logo-black.png';
   }
 } catch (e) {}
 
 function planBrandInfo() {
   let shop = '', client = '';
-  try { shop = (localStorage.getItem('kcShopName_v1') || '').trim(); } catch (e) {}
+  try { shop = (localStorage.getItem('kcShopName_v1') || '').trim(); if (['گروه امپارس','امپارس','EMPARS','کاشی‌چین'].includes(shop)) shop = 'هلدینگ سامان'; } catch (e) {}
   try { client = (localStorage.getItem('kcClientName_v1') || '').trim(); } catch (e) {}
   return { shop, client };
 }
@@ -115,8 +116,9 @@ function planDrawFooter(g, PW, PH, M) {
   g.fillStyle = '#766d5f';
   g.font = '36px Vazir, Tahoma, sans-serif';
   g.textAlign = 'center';
-  const tail = brand.shop ? brand.shop : 'هلدینگ سامان';
-  g.fillText(tail + ' · مقادیر تقریبی است — پیش از نصب، برداشت میدانی کنید', PW / 2, PH - M * 0.5 - 60);
+  g.fillText('مقادیر تقریبی است — پیش از نصب، برداشت میدانی کنید', PW / 2, PH - M * 0.5 - 60);
+  const mfs = window.__planMfsImg;
+  if (mfs && mfs.complete && mfs.naturalWidth) { const mw = 184, mh = Math.round(mw * 179 / 460); g.save(); g.globalAlpha = 1; try { g.drawImage(mfs, M, PH - mh - 22, mw, mh); } catch (e) {} g.restore(); }
 }
 
 /* --- برگهٔ ۱: نقشه کف روی canvas --- */

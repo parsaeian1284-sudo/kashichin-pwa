@@ -1,7 +1,7 @@
 /* Vercel Serverless — تحلیل عکس اتاق مشتری (v2.38)
  * اول OpenRouter رایگان (nvidia/nemotron-3.5-super-vl:free با
  * OPENROUTER_API_KEY؛ سقف رایگان تقریبی ۲۰/دقیقه و ۵۰/روز) تا هیچ
- * نورون Cloudflare مصرف نشود و سهمیهٔ طراحی کاشی‌چین بماند؛ اگر نشد،
+ * نورون Cloudflare مصرف نشود و سهمیهٔ طراحی هلدینگ سامان بماند؛ اگر نشد،
  * Moondream روی Cloudflare Workers AI پشتیبان است با سقف سخت ۴ تحلیل
  * و ۴۰۰ نورون در روز (lib/cf-quota.js).
  * ⚠️ endpoint رایگان OpenRouter برای دادهٔ محرمانه/شخصی نیست؛ عکس

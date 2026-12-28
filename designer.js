@@ -1,5 +1,5 @@
 /* ============================================================
-   کاشی‌چین v2.11 — «اتاق فکر طراحی» (طراح هوشمند)
+   هلدینگ سامان v2.11 — «اتاق فکر طراحی» (طراح هوشمند)
    عکس فضا تحلیل رنگی می‌شود (k-means روی LAB)، کاشی‌های کاتالوگ
    با پالِت + سبک انتخابی + قواعد فرمت/روشنی نمره می‌گیرند و سه
    پیشنهاد کامل (هم‌آوا / تضاد / امضا) با دلیل و آمار کارتن ساخته
@@ -597,9 +597,7 @@ async function dsCard(p) {
   g.fillStyle = '#211d18'; dsRound(g, 60, 1150, 960, 92, 20); g.fill();
   g.fillStyle = '#f3e9d8'; g.font = '700 27px Vazir, sans-serif'; g.textAlign = 'center';
   g.fillText((stats.join('   ·   ') || 'انتخاب کاشی') + '  —  هماهنگی ' + fa(p.match) + '٪', W / 2, 1208);
-  // پاورقی
-  g.fillStyle = '#a2937d'; g.font = '500 23px Vazir, sans-serif';
-  g.fillText('طراحی‌شده با استودیوی هوشمند هلدینگ سامان', W / 2, 1300);
+  if (window.kcWatermark && imgPhoto) kcWatermark.drawAt(g, 76, 524, await kcWatermark.loadLogo(), 960);
   cv.toBlob(b => {
     if (!b) { toast('ساخت عکس ناموفق بود'); return; }
     const file = new File([b], 'کارت-پیشنهاد-' + sp.title + '.png', { type: 'image/png' });
@@ -934,7 +932,7 @@ function dsBackupDownload() {
   const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'kashichin-designs-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.download = 'saman-designs-' + new Date().toISOString().slice(0, 10) + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast('پشتیبان طرح‌ها ساخته شد ⬇');

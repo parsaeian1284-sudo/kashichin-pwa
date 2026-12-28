@@ -6,7 +6,7 @@
  * نمی‌شوند تا نصب سرویس‌ورکر چند صد کیلوبایت ترافیک مصرف نکند؛ بعد از
  * اولین استفاده، همان fetch handler معمولی آن‌ها را کش می‌کند (آفلاینِ
  * بعد از اولین استفاده). */
-const CACHE = 'saman-v2.39-r1';
+const CACHE = 'saman-v2.42-r3';
 const ASSETS = [
   './',
   './index.html',
@@ -50,6 +50,8 @@ const ASSETS = [
   './fonts/Vazirmatn-Medium.woff2',
   './fonts/Vazirmatn-Bold.woff2',
   './assets/saman-logo.png',
+  './lib/mfs-logo-data.js',
+  './lib/watermark.js',
   './icon-192.png',
   './icon-512.png',
   './maskable-512.png',

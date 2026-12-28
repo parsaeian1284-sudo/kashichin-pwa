@@ -1,4 +1,4 @@
-/* ===== کاشی‌چین v2.11 — فضای زنده: تعویض کاشی روی عکس واقعی =====
+/* ===== هلدینگ سامان v2.11 — فضای زنده: تعویض کاشی روی عکس واقعی =====
  * برای هر فضا ناحیهٔ کف و دیوار به‌صورت چهارگوشه (مختصات ۰..۱ نسبت به عکس)
  * تعریف شده. کاشی انتخابی با هموگرافی پرسپکتیوی درست داخل آن ناحیه کشیده می‌شود،
  * پس پرسپکتیو، بندکشی و آجورگی دقیقاً مثل کف/دیوار واقعی درمی‌آید.
@@ -772,7 +772,7 @@ function lsBind() {
   if (ex) ex.onclick = () => {
     const cv = document.getElementById('lsCanvas');
     if (!cv) return;
-    cv.toBlob(b => {
+    (window.kcWatermark ? kcWatermark.stampCanvas(cv) : Promise.resolve(cv)).then(out => out.toBlob(b => {
       if (!b) { toast('ساخت عکس ناموفق بود'); return; }
       const file = new File([b], 'فضای-زنده-' + ((lsSpaceAt(LS.idx) || {}).title || '') + '.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -784,7 +784,7 @@ function lsBind() {
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       toast('عکس فضای زنده ذخیره شد 📷');
-    }, 'image/png');
+    }, 'image/png'));
   };
   /* استعلام واتساپ (v2.9 — مثل Tilelook: تصویرسازی → استعلام) */
   const wa = document.getElementById('lsWa');

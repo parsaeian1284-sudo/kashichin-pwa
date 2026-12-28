@@ -1,4 +1,4 @@
-/* ===== کاشی‌چین v2.23 — رابط رندر سه‌بعدی اتاق =====
+/* ===== هلدینگ سامان v2.23 — رابط رندر سه‌بعدی اتاق =====
  *
  * کاربر می‌گوید: «کف این طرح، دیوار چپ این، دیوار راست این».
  * این فایل آن خواسته را به موتور lib/render3d.js وصل می‌کند:
@@ -503,7 +503,7 @@
     const cv = cvEl();
     if (!cv) return;
     try {
-      cv.toBlob(b => {
+      (window.kcWatermark ? kcWatermark.stampCanvas(cv) : Promise.resolve(cv)).then(out => out.toBlob(b => {
         if (!b) return;
         const url = URL.createObjectURL(b);
         const a = document.createElement('a');
@@ -514,7 +514,7 @@
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
         if (window.toast) toast('رندر ذخیره شد');
-      }, 'image/png');
+      }, 'image/png'));
     } catch (e) {
       if (window.toast) toast('ذخیره نشد — مرورگر اجازه نداد');
     }
@@ -717,6 +717,13 @@
       if (R3D.realResult) {
         const a = document.createElement('a');
         a.href = R3D.realResult;
+        if (window.kcWatermark) {
+          fetch(R3D.realResult).then(r => r.blob()).then(b => kcWatermark.stampBlob(b)).then(b => {
+            a.href = URL.createObjectURL(b); a.download = 'render-real-' + Date.now() + '.png';
+            document.body.appendChild(a); a.click(); a.remove();
+          }).catch(() => { document.body.appendChild(a); a.click(); a.remove(); });
+          R3D.realResult = null; ex.textContent = 'دانلود این رندر'; return;
+        }
         a.download = 'render-real-' + Date.now() + '.png';
         document.body.appendChild(a); a.click(); a.remove();
         R3D.realResult = null;

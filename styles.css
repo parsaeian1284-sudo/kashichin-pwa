@@ -1,5 +1,5 @@
 /* ================================================================
-   کاشی‌چین v2.0 — استودیو
+   هلدینگ سامان v2.0 — استودیو
    تم روشن چینی با لهجهٔ مسی — مدرن، تمیز، حرفه‌ای
    ================================================================ */
 @font-face { font-family: 'Vazir'; src: url('fonts/Vazirmatn-Regular.woff2') format('woff2'), url('fonts/Vazirmatn-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
@@ -1243,7 +1243,7 @@ html.dark .tile-card .meta .tile-ph { color: #ffd970; background: rgba(242,201,7
 }
 
 /* ================================================================
-   v2.39 — هویت خاص کاشی‌چین: «موزاییکِ نور»
+   v2.39 — هویت خاص هلدینگ سامان: «موزاییکِ نور»
    موتیف اختصاصی: خطوط بندکشی (گروت) + چهار کاشی با یک درز طلایی،
    تایپوگرافی تحریریه‌ای، بوم فضایی اول (الگوی Roomvo/Tilelook:
    صحنه قهرمان است، کنترل‌ها شناور و زمینه‌ای‌اند).
@@ -1534,3 +1534,8 @@ html.dark .tile-card .thumb-gen{background:linear-gradient(115deg,rgba(242,201,7
   .tile-card:hover,.sp-card:hover,.ls-card:hover,.tpl-card:hover,.brand-card:hover,.ds-room:hover{transform:none}
   .tile-card:hover .thumb,.sp-card:hover img,.ls-card:hover img{transform:none}
 }
+
+
+/* v2.42 MFS brand in settings */
+.mfs-settings-brand{display:flex;align-items:center;justify-content:center;margin:14px 0 4px;padding:9px;background:transparent}
+.mfs-settings-brand img{height:34px;width:auto;opacity:1}
