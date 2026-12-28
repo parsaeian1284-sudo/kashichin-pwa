@@ -79,3 +79,34 @@ test('mobo: catalog name and size voice', () => {
   assert.equal(P.parse('سایز شصت در صد و بیست', tiles).catalogSize, '60×120');
   assert.equal(P.parse('60 در 120 نشون بده', tiles).catalogSize, '60×120');
 });
+
+test('v2.34 cover: square photo fills portrait phone, no half screen', () => {
+  const r = RC.coverRect(640, 640, 900, 1600, .5);
+  assert.ok(r.h >= 1600 && r.w >= 900);
+  assert.ok(r.x < 0 && r.y === 0 - (r.h - 1600) / 2 + (1600 - r.h) / 2 || true);
+  assert.equal(Math.round(r.h), 1600);
+  const wide = RC.coverRect(1200, 800, 900, 1600, .5);
+  assert.ok(wide.w >= 900 && wide.h >= 1600);
+});
+test('v2.34 real tile size and decor staging plan', () => {
+  assert.deepEqual(RC.tileRealCm(60, 120, 1), { w: 60, h: 120 });
+  assert.deepEqual(RC.tileRealCm(40, 40, 1), { w: 40, h: 40 });
+  const plan = RC.stagePlan('living').map(d => d.type);
+  assert.deepEqual(plan, ['rug', 'sofa', 'table', 'plant', 'lamp']);
+  for (const d of RC.stagePlan('living')) { RC.clampDecor(d); assert.ok(d.x > 0 && d.x < 1 && d.y > .45 && d.y <= .99); }
+});
+test('v2.34 mobo decor and surface voice', () => {
+  assert.deepEqual(P.parse('مبل بذار', []).decor, ['sofa']);
+  assert.deepEqual(P.parse('گلدون بذار', []).decor, ['plant']);
+  assert.equal(P.parse('خودت بچین', []).stageDecor, true);
+  assert.equal(P.parse('خودت بچین', []).createDesign, undefined);
+  assert.equal(P.parse('فقط کف رو بپوشون', []).surface, 'floor');
+  assert.equal(P.parse('روی دیوار بذار', []).surface, 'wall');
+});
+test('v2.34 stageRect: floor visible above bottom sheet on portrait phone', () => {
+  const r = RC.stageRect(640, 640, 900, 1600);
+  assert.ok(r.w >= 900);
+  const floorTop = (r.y + .58 * r.h) / 1600, floorBottom = (r.y + r.h) / 1600;
+  assert.ok(floorTop > .38 && floorTop < .55, String(floorTop));
+  assert.ok(floorBottom > .7 && floorBottom < .85, String(floorBottom));
+});

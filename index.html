@@ -27,7 +27,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     </span>
     <div class="brand-txt">
       <h1>هلدینگ سامان</h1>
-      <p>استودیوی لوکس طراحی و چیدمان کاشی · <span id="appVer">v2.33</span></p>
+      <p>استودیوی لوکس طراحی و چیدمان کاشی · <span id="appVer">v2.36</span></p>
     </div>
   </div>
   <div class="appbar-actions" style="display:flex;gap:8px;align-items:center">
@@ -72,44 +72,91 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 <div id="updateBar" hidden>نسخهٔ جدید برنامه آماده است <button type="button" id="updateBtn">بروزرسانی</button></div>
 <main id="main">
 
-  <!-- ============ محیط واقعی v2.33 ============ -->
+  <!-- ============ محیط واقعی v2.36: تمام‌صفحه، کف اول، بعد دکور ============ -->
   <section id="tab-env" class="tab active">
-    <div class="sec-head room-head">
-      <h2>فضای واقعی</h2>
-      <span class="sec-sub">عکس کاشی را بده، روی همین فضای واقعی طبیعی بچینم؛ یا بگو «یه طرح زیبا بساز»</span>
+    <div class="env-stage"><canvas id="envCanvas"></canvas>
+      <div class="env-overlay"><b>فضای واقعی</b><span id="envStatus"></span></div>
     </div>
-    <div class="env-stage"><canvas id="envCanvas"></canvas></div>
-    <p id="envStatus"></p>
-    <p class="env-hint">فضا را از نوار عکس‌ها انتخاب کن · قبل/بعد را بکش · MOBO را صدا بزن: «حمام، چیدمان آجری» یا «یه طرح زیبا بساز»</p>
-    <div class="env-big">
-      <button type="button" id="envTileBtn" class="btn primary">📷 عکس کاشی</button>
-      <button type="button" id="envDesignBtn" class="btn gold">✨ یه طرح زیبا بساز</button>
-    </div>
-    <div id="envProposals" class="env-proposals"></div>
-    <div class="panel compact"><div class="panel-title">کاتالوگ ستاره میبد — همه سایزها</div>
-    <div class="env-chips" id="envSizes"></div><div class="env-catalog" id="envCatalog"></div>
-    <p class="env-hint">روی هر طرح بزن تا روی همین فضای واقعی با زاویه درست بنشیند؛ با صدا هم بگو «آرتیام» یا «سایز شصت در صد و بیست»</p></div>
-    <div class="env-strip" id="envScenes"></div>
-    <div class="env-chips" id="envLayouts"></div>
-    <div class="panel compact">
-      <div class="panel-title">شرکت شما</div>
-      <div class="field-row">
-        <div class="field"><label>نام شرکت</label><input type="text" id="envCompany" placeholder="مثلاً هلدینگ سامان"></div>
-        <div class="field"><label>عکس / لوگوی شرکت</label><button type="button" id="envLogoBtn" class="btn ghost" style="width:100%;padding:11px">📷 عکس شرکت</button></div>
+    <div class="env-sheet" id="envSheet">
+      <button type="button" class="env-handle" id="envHandle" aria-label="باز و بسته کردن کنترل‌ها"><i></i><span>کنترل‌ها</span></button>
+      <div class="env-big env-primary">
+        <button type="button" id="envTileBtn" class="btn primary">📷 عکس کاشی</button>
+        <button type="button" id="envStageBtn" class="btn gold">🛋 خودت بچین</button>
+        <button type="button" id="envDesignBtn" class="btn gold">✨ طرح زیبا</button>
       </div>
-      <div class="field-row">
-        <div class="field"><label>بندکشی: <b id="envGroutVal">۲</b> میلی‌متر</label><input type="range" id="envGrout" min="0" max="8" step="0.5" value="2"></div>
+      <div class="env-sheet-body">
+        <p class="env-hint">اول طرح را بده تا کف را بپوشاند، بعد مبل و گلدون رویش می‌نشیند؛ دکورها را با انگشت جابه‌جا کن. MOBO: «مبل بذار»، «گلدون بذار»، «خودت بچین»</p>
+        <div class="env-design">
+          <div class="panel-title">🎨 پارامترهای طراحی — Gemini + Flux رایگان</div>
+          <div class="env-chips" id="envPresets"></div>
+          <div class="env-param"><span>سبک</span><div class="env-chips" id="envStyle"></div></div>
+          <div class="env-param"><span>نور</span><div class="env-chips" id="envLighting"></div></div>
+          <div class="env-param"><span>پالت رنگ</span><div class="env-chips" id="envPalette"></div></div>
+          <div class="env-param"><span>زاویه دوربین</span><div class="env-chips" id="envCamera"></div></div>
+          <div class="env-param"><span>تراکم دکور</span><div class="env-chips" id="envDensity"></div></div>
+          <div class="env-param"><span>موتور هوش مصنوعی</span><div class="env-chips" id="envEngine">
+            <button type="button" class="env-chip active" data-engine="auto">Gemini + Flux با هم</button>
+            <button type="button" class="env-chip" data-engine="gemini">فقط Gemini</button>
+            <button type="button" class="env-chip" data-engine="flux">فقط Flux رایگان</button>
+          </div></div>
+          <p class="env-hint" id="envDesignSummary"></p>
+          <button type="button" id="envAiTop" class="btn env-ai-cta">✨ بسازش — واقعی با Gemini + Flux رایگان</button>
+          <p class="env-hint" id="envAiState">در حال بررسی کلیدهای هوش مصنوعی…</p>
+          <div class="panel-title">🖼 گالری طرح‌های ساخته‌شده</div>
+          <div class="env-strip env-gallery" id="envGallery"></div>
+        </div>
+        <div class="panel-title">کاشی کجا بنشیند؟</div>
+        <div class="env-chips" id="envSurface">
+          <button type="button" class="env-chip active" data-surface="floor">فقط کف</button>
+          <button type="button" class="env-chip" data-surface="wall">فقط دیوار</button>
+          <button type="button" class="env-chip" data-surface="both">کف و دیوار</button>
+        </div>
+        <div class="panel-title">دکور روی کف</div>
+        <div class="env-chips" id="envDecor">
+          <button type="button" class="env-chip" data-decor="sofa">🛋 مبل</button>
+          <button type="button" class="env-chip" data-decor="plant">🪴 گلدون</button>
+          <button type="button" class="env-chip" data-decor="rug">فرش</button>
+          <button type="button" class="env-chip" data-decor="lamp">چراغ</button>
+          <button type="button" class="env-chip" data-decor="table">میز</button>
+          <button type="button" class="env-chip" data-decor="chair">صندلی</button>
+          <button type="button" class="env-chip" id="envDecorClear">بردار همه</button>
+        </div>
+        <div id="envProposals" class="env-proposals"></div>
+        <div class="panel compact"><div class="panel-title">کاتالوگ ستاره میبد — همه سایزها</div>
+        <div class="env-chips" id="envSizes"></div><div class="env-catalog" id="envCatalog"></div>
+        <p class="env-hint">هر طرح با سایز واقعی خودش روی کف می‌نشیند؛ با صدا: «آرتیام» یا «سایز شصت در صد و بیست»</p></div>
+        <div class="panel-title">فضای واقعی</div>
+        <div class="env-strip" id="envScenes"></div>
+        <div class="panel-title">چیدمان کاشی</div>
+        <div class="env-chips" id="envLayouts"></div>
+        <div class="env-chips">
+          <button type="button" class="env-chip" id="envRotateTile">⟳ چرخش ۹۰° کاشی</button>
+          <button type="button" class="env-chip" data-grout="#d8d2c4">بند روشن</button>
+          <button type="button" class="env-chip" data-grout="#8b8578">بند خاکستری</button>
+          <button type="button" class="env-chip" data-grout="#2e2c28">بند تیره</button>
+        </div>
+        <p class="env-hint">رنگ روی صفحه تقریبی است؛ نمونهٔ واقعی کاشی را در فروشگاه ببینید.</p>
+        <div class="panel compact">
+          <div class="panel-title">شرکت شما</div>
+          <div class="field-row">
+            <div class="field"><label>نام شرکت</label><input type="text" id="envCompany" placeholder="مثلاً هلدینگ سامان"></div>
+            <div class="field"><label>عکس / لوگوی شرکت</label><button type="button" id="envLogoBtn" class="btn ghost" style="width:100%;padding:11px">📷 عکس شرکت</button></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>بندکشی: <b id="envGroutVal">۲</b> میلی‌متر</label><input type="range" id="envGrout" min="0" max="8" step="0.5" value="2"></div>
+            <div class="field"><label>بزرگی کاشی: <b id="envTileScaleVal">۱۰۰٪</b></label><input type="range" id="envTileScale" min="60" max="150" step="5" value="100"></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>برش لبه عکس: <b id="envCropVal">۶٪</b></label><input type="range" id="envCrop" min="0" max="30" step="1" value="6"></div>
+            <div class="field"><label>صاف‌کردن عکس: <b id="envRotateVal">۰°</b></label><input type="range" id="envRotate" min="-15" max="15" step="0.5" value="0"></div>
+          </div>
+          <div class="field-row"><div class="field"><label class="check"><input type="checkbox" id="envCompare"> مقایسه قبل / بعد</label></div><div class="field"><label>اسلایدر قبل/بعد</label><input type="range" id="envSplit" min="5" max="95" step="1" value="50"></div></div>
+        </div>
+        <div class="env-big">
+          <button type="button" id="envAi" class="btn gold">✨ واقعی‌تر با AI</button>
+          <button type="button" id="envExport" class="btn primary">ذخیره عکس محیط</button>
+        </div>
       </div>
-      <div class="field-row">
-        <div class="field"><label>اندازه کاشی (تعداد در عرض): <b id="envColsVal">۵</b></label><input type="range" id="envCols" min="3" max="10" step="1" value="5"></div>
-        <div class="field"><label>برش لبه عکس: <b id="envCropVal">۶٪</b></label><input type="range" id="envCrop" min="0" max="30" step="1" value="6"></div>
-      </div>
-      <div class="field-row"><div class="field"><label class="check"><input type="checkbox" id="envCompare"> مقایسه قبل / بعد</label></div><div class="field"><label>اسلایدر قبل/بعد</label><input type="range" id="envSplit" min="5" max="95" step="1" value="50"></div></div>
-      <div class="field"><label>صاف‌کردن عکس (چرخش): <b id="envRotateVal">۰°</b></label><input type="range" id="envRotate" min="-15" max="15" step="0.5" value="0"></div>
-    </div>
-    <div class="env-big">
-      <button type="button" id="envAi" class="btn gold">✨ واقعی‌تر با AI</button>
-      <button type="button" id="envExport" class="btn primary">ذخیره عکس محیط</button>
     </div>
     <input type="file" id="envTileFile" accept="image/*" capture="environment" hidden>
     <input type="file" id="envLogoFile" accept="image/*" hidden>
@@ -892,7 +939,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.33</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. هفت محیط با مبلمان سه‌بعدی، و نمای ساختمان چندطبقه با قاب کاشی‌شماری.</p>
+      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.36</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. هفت محیط با مبلمان سه‌بعدی، و نمای ساختمان چندطبقه با قاب کاشی‌شماری.</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="مثلاً هلدینگ سامان — شعبه مرکزی" maxlength="50">
@@ -1005,6 +1052,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 <script defer src="lib/real-core.js"></script>
 <script defer src="lib/setareh-catalog.js"></script>
 <script defer src="lib/design-gen.js"></script>
+<script defer src="lib/design-params.js"></script>
 <script defer src="env.js"></script>
 <script defer src="lib/mobo-parse.js"></script>
 <script defer src="mobo.js"></script>

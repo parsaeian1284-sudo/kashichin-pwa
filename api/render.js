@@ -1,4 +1,4 @@
-/* Vercel Serverless Function — رندر فوتورئال با هوش مصنوعی تصویری (v2.24)
+/* Vercel Serverless Function — رندر فوتورئال Gemini + Flux رایگان Cloudflare (v2.36)
  *
  * چرا سرور: کلید API هرگز نباید در app.js یا index.html باشد؛ هر کسی
  * می‌تواند آن را از مرورگر بخواند و به هزینهٔ شما استفاده کند.
@@ -8,9 +8,13 @@
  *   ۲) سرور با اولین تأمین‌کنندهٔ تنظیم‌شده تصویر می‌سازد
  *   ۳) عکس به‌صورت dataURL برمی‌گردد؛ جایی ذخیره نمی‌شود
  *
- * ترتیب انتخاب تأمین‌کننده (lib/providers.js):
- *   AI_PROVIDER اگر تنظیم شده باشد، وگرنه اولین کلید موجود از
- *   Gemini (سهمیهٔ رایگان) → OpenAI → DashScope/Qwen.
+ * زنجیره (lib/providers.js chainFor): Gemini Nano Banana اتاق را با حفظ
+ *   طرح کاشی بازطراحی می‌کند، Flux رایگان Cloudflare Workers AI
+ *   (@cf/black-forest-labs/flux-2-klein-4b) دکور را دقیق سر جایش
+ *   می‌نشاند، BFL پولی و OpenAI پشتیبان‌اند. پارامترهای طراحی فقط از
+ *   فهرست سفید lib/design-params.js می‌آیند. کلیدها: GEMINI_API_KEY و
+ *   CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN (کاربر خودش در Vercel
+ *   می‌گذارد؛ مقدارشان هرگز به مرورگر برنمی‌گردد).
  *
  * حفاظت:
  *   - بدون کلید → ۲۰۰ با configured:false، سایت بی‌صدا آفلاین می‌ماند
@@ -21,6 +25,7 @@
  */
 const { check: rlCheck, prune: rlPrune } = require('../lib/ratelimit.js');
 const P = require('../lib/providers.js');
+const DP = require('../lib/design-params.js');
 
 /* تصویر گران است: سقف‌ها عمداً سخت‌گیرانه‌اند */
 const RL_SHORT = { limit: 3, windowMs: 60 * 1000 };          // ۳ تصویر در دقیقه
@@ -41,8 +46,9 @@ function clientIp(req) {
 
 /* سقف‌های مؤثر: اگر مدل رایگان است، سقف روزانه بالاتر می‌رود */
 function limitsFor(provider) {
-  if (provider === 'gemini') {
-    return { short: { limit: 4, windowMs: 60 * 1000 }, day: { limit: 80, windowMs: 24 * 60 * 60 * 1000 } };
+  if (provider === 'gemini' || provider === 'cloudflare') {
+    /* سهمیهٔ رایگان Cloudflare ≈ ۹۱ ویرایش/روز برای کل حساب؛ سقف IP پایین‌تر می‌ماند */
+    return { short: { limit: 4, windowMs: 60 * 1000 }, day: { limit: 60, windowMs: 24 * 60 * 60 * 1000 } };
   }
   return { short: RL_SHORT, day: RL_DAY };
 }
@@ -85,6 +91,37 @@ function splitDataUrl(s) {
   return { mime: m[1] === 'image/jpg' ? 'image/jpeg' : m[1], b64: m[2] };
 }
 
+const DECOR_EN = { sofa: 'a comfortable fabric sofa', plant: 'a potted green plant',
+  rug: 'a patterned area rug', lamp: 'a warm floor lamp', table: 'a wooden coffee table',
+  chair: 'an accent armchair' };
+/* جای دکور روی صحنه (x/y نرمال) → عبارت دقیق برای Flux؛ اعداد clamp می‌شوند */
+function placeWords(x, y) {
+  const cx = Math.min(1, Math.max(0, Number(x) || .5));
+  const cy = Math.min(1, Math.max(0, Number(y) || .8));
+  const horiz = cx < .34 ? 'on the left side' : cx > .66 ? 'on the right side' : 'in the centre';
+  const depth = cy < .62 ? 'near the back wall' : cy > .86 ? 'in the foreground' : 'in the middle ground';
+  return horiz + ', ' + depth;
+}
+function decorEnList(body) {
+  const items = Array.isArray(body.decorItems) && body.decorItems.length
+    ? body.decorItems
+    : (Array.isArray(body.decor) ? body.decor.map(t => ({ type: t })) : []);
+  return items.filter(d => d && DECOR_EN[d.type]).slice(0, 8)
+    .map(d => DECOR_EN[d.type] + (d.x != null ? ' placed ' + placeWords(d.x, d.y) : ''));
+}
+/* پرامپت گام دکور Flux: فقط وسایل را دقیق بنشان، کاشی و اتاق دست نخورد */
+function buildDecorPrompt(body) {
+  const design = DP.normalize(body.design);
+  const list = decorEnList(body);
+  return [
+    'Edit this interior photograph: keep the room, walls, camera angle and the exact floor tiles completely unchanged.',
+    'Place only these items on the tiled floor, exactly where described, with correct perspective scale,',
+    'realistic materials and soft contact shadows on the tiles: ' + (list.join('; ') || 'a potted green plant') + '.',
+    DP.promptFragment(design),
+    'Photorealistic architectural photography, no people, no text, no watermarks.',
+  ].join('\n');
+}
+
 function buildPrompt(body) {
   const tileNote = isImageDataUrl(body.tileImage)
     ? ' The SECOND reference image is the exact tile face the customer chose: reproduce that exact tile pattern, colour and veining on floor and walls, tiled naturally with grout; do not invent a different tile.'
@@ -106,8 +143,18 @@ function buildPrompt(body) {
       : gloss >= 0.2 ? 'satin / honed finish'
         : 'matte, natural stone finish';
 
+  const decorList = decorEnList(body);
+  const staging = decorList.length
+    ? 'Stage the finished floor beautifully with ' + decorList.join(', ') +
+      ', placed naturally with correct perspective scale and soft contact shadows on the new tiles.'
+    : 'no furniture';
+  const design = DP.normalize(body.design);
+  const surface = body.surface === 'wall' ? 'Apply the chosen tile ONLY to the walls; keep the floor as in the reference.'
+    : body.surface === 'both' ? 'Apply the chosen tile to floor and walls.'
+    : 'Apply the chosen tile ONLY to the floor, covering the whole floor; keep walls and everything else as in the reference.';
   return [
     'Photorealistic interior photograph of a small tiled room, ' + w + '×' + l + ' cm floor, ' + h + ' cm walls.',
+    surface, staging,
     'Keep the exact geometry, perspective and surface boundaries of the reference render: same room, same camera angle.',
     'Replace every flat surface with realistic ceramic tiles following the reference layout and colours:',
     '  • FLOOR: ' + floor + ' — ' + finish + ', grout lines ' + grout + ' mm, visible bevel on tile edges.',
@@ -115,8 +162,8 @@ function buildPrompt(body) {
     '  • RIGHT WALL: ' + right + '.',
     '  • FAR WALL: ' + back + '.',
     'Requirements: physically correct perspective and shadows, crisp grout joints of even width, subtle specular highlights,',
-    'realistic natural light from a window on the left, soft contact shadows at the wall-floor junction,',
-    'architectural photography, 35mm lens, sharp focus, no people, no text, no watermarks, no furniture.',
+    'soft contact shadows at the wall-floor junction, no people, no text, no watermarks.',
+    DP.promptFragment(design),
     'The result must look like a finished room photographed by a professional, not like a 3D preview.' + tileNote,
   ].join('\n');
 }
@@ -129,6 +176,57 @@ async function fetchWithTimeout(url, opts, ms) {
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+/* ابعاد عکس از هدر JPEG/PNG (بدون decode کامل) */
+function imageSize(buf) {
+  if (!buf || buf.length < 24) return null;
+  if (buf[0] === 0x89 && buf[1] === 0x50) { /* PNG IHDR */
+    return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+  }
+  if (buf[0] === 0xff && buf[1] === 0xd8) { /* JPEG SOF */
+    let i = 2;
+    while (i + 9 < buf.length) {
+      if (buf[i] !== 0xff) { i++; continue; }
+      const marker = buf[i + 1];
+      const len = buf.readUInt16BE(i + 2);
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+        return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) };
+      }
+      i += 2 + len;
+    }
+  }
+  return null;
+}
+/* Cloudflare: هر ورودی باید کوچک‌تر از 512×512 باشد؛ سمت سرور با sharp
+ * کوچک می‌شود (نسبت حفظ، حداکثر 511). اگر sharp نبود و عکس بزرگ بود،
+ * null برمی‌گردد تا گام رد شود و نتیجهٔ قبلی سالم بماند. */
+const CF_MAX = 511;
+async function resizeForCloudflare(img) {
+  const buf = Buffer.from(img.b64, 'base64');
+  const size = imageSize(buf);
+  if (size && size.w <= CF_MAX && size.h <= CF_MAX) return img;
+  let sharp;
+  try { sharp = require('sharp'); } catch (e) { return size ? null : img; }
+  const out = await sharp(buf)
+    .resize({ width: CF_MAX, height: CF_MAX, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 88 }).toBuffer();
+  return { mime: 'image/jpeg', b64: out.toString('base64') };
+}
+/* multipart کلادفلر: prompt + input_image_0 (صحنه) + input_image_1 (کاشی، فقط گام اتاق) */
+async function cloudflareMultipart(spec, img, tileImg) {
+  const small = await resizeForCloudflare(img);
+  if (!small) return null;
+  const form = new FormData();
+  form.append('prompt', spec.multipart.prompt);
+  form.append('width', String(spec.multipart.width));
+  form.append('height', String(spec.multipart.height));
+  form.append('input_image_0', new Blob([Buffer.from(small.b64, 'base64')], { type: small.mime }), 'room.jpg');
+  if (tileImg) {
+    const t = await resizeForCloudflare(tileImg);
+    if (t) form.append('input_image_1', new Blob([Buffer.from(t.b64, 'base64')], { type: t.mime }), 'tile.jpg');
+  }
+  return form;
 }
 
 /* multipart فقط برای مسیر OpenAI لازم است */
@@ -144,19 +242,97 @@ function openAIMultipart(spec, imgB64) {
   return form;
 }
 
+/* یک گام از زنجیره را اجرا می‌کند؛ خروجی {b64,mime} یا null (خطا لاگ می‌شود) */
+async function runStep(provider, role, body, img, tileImg, env) {
+  const spec = P.build(provider, {
+    key: P.keyOf(provider, env),
+    accountId: env.CLOUDFLARE_ACCOUNT_ID,
+    model: P.defaultModel(provider, env),
+    prompt: role === 'decor' ? buildDecorPrompt(body) : buildPrompt(body),
+    mime: img.mime,
+    b64: img.b64,
+    tileB64: tileImg ? tileImg.b64 : '',
+    tileMime: tileImg ? tileImg.mime : 'image/jpeg',
+    baseUrl: provider === 'gemini' ? env.GEMINI_BASE_URL
+      : provider === 'flux' ? env.BFL_BASE_URL
+        : provider === 'dashscope' ? env.DASHSCOPE_BASE_URL
+          : env.AI_BASE_URL,
+  });
+  if (!spec) return null;
+  let multipartBody = null;
+  if (spec.multipart && spec.multipart.kind === 'cloudflare') {
+    multipartBody = await cloudflareMultipart(spec, img, role === 'room' ? tileImg : null);
+    if (!multipartBody) { console.error('cloudflare resize unavailable'); return null; }
+  } else if (spec.multipart) {
+    multipartBody = openAIMultipart(spec, img.b64);
+  }
+  const r = spec.multipart
+    ? await fetchWithTimeout(spec.url, { method: 'POST', headers: spec.headers, body: multipartBody }, P.timeoutFor(provider))
+    : await fetchWithTimeout(spec.url, { method: 'POST', headers: spec.headers, body: JSON.stringify(spec.body) }, P.timeoutFor(provider));
+  if (!r.ok) {
+    const txt = await r.text().catch(() => '');
+    console.error('render upstream failed', provider, r.status, txt.slice(0, 300));
+    return null;
+  }
+  const ct0 = String((r.headers && r.headers.get && r.headers.get('content-type')) || '');
+  if (/^image\//.test(ct0)) { /* بعضی مسیرها باینری برمی‌گردانند */
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (!buf.length || buf.length > 6 * 1024 * 1024) return null;
+    return { b64: buf.toString('base64'), mime: ct0.split(';')[0] };
+  }
+  const data = await r.json().catch(() => null);
+  let out;
+  if (spec.asyncJob) { /* Flux: ثبت شد، حالا polling تا آماده‌شدن */
+    const sub = P.parseFluxSubmit(data);
+    out = sub ? await pollFlux(sub, spec, env) : null;
+  } else {
+    out = P.parse(provider, data);
+  }
+  if (!out || out.error) return null;
+  if (out.b64) return { b64: out.b64, mime: out.mime || 'image/png' };
+  if (!out.url) return null;
+  // لینک موقت خارجی (Flux/DashScope) را خودمان دانلود می‌کنیم تا در صفحهٔ مشتری نیاید
+  const imgRes = await fetchWithTimeout(out.url, { method: 'GET' }, 30000);
+  if (!imgRes.ok) return null;
+  const buf = Buffer.from(await imgRes.arrayBuffer());
+  if (!buf.length || buf.length > 6 * 1024 * 1024) return null;
+  const ct = String((imgRes.headers && imgRes.headers.get && imgRes.headers.get('content-type')) || 'image/png');
+  return { b64: buf.toString('base64'), mime: /^image\//.test(ct) ? ct.split(';')[0] : 'image/png' };
+}
+
+async function pollFlux(sub, spec, env) {
+  const base = String(env.BFL_BASE_URL || 'https://api.bfl.ai').replace(/\/+$/, '');
+  const url = sub.pollingUrl || (base + '/v1/get_result?id=' + encodeURIComponent(sub.id));
+  const deadline = Date.now() + 100000;
+  while (Date.now() < deadline) {
+    await new Promise(r => setTimeout(r, 2500));
+    const r = await fetchWithTimeout(url, { method: 'GET', headers: { 'x-key': spec.headers['x-key'] } }, 20000)
+      .catch(() => null);
+    if (!r || !r.ok) continue;
+    const out = P.parseFluxPoll(await r.json().catch(() => null));
+    if (out) return out; /* Ready یا خطا */
+  }
+  console.error('flux polling timeout');
+  return null;
+}
+
 module.exports = async function handler(req, res) {
   const env = process.env;
-  const provider = P.pickProvider(env);
-  const model = provider ? P.defaultModel(provider, env) : '';
 
   if (req.method === 'GET') {
+    const chain = P.chainFor(env, 'auto', true);
     res.status(200).json({
       ok: true,
-      configured: Boolean(provider),
-      provider: provider || null,
-      providerLabel: provider ? P.label(provider) : null,
-      model: provider ? model : null,
-      free: provider === 'gemini',
+      configured: chain.length > 0,
+      provider: chain.length ? chain[0].provider : null,
+      providerLabel: chain.length ? P.label(chain[0].provider) : null,
+      model: chain.length ? P.defaultModel(chain[0].provider, env) : null,
+      chain: chain.map(s => ({ provider: s.provider, label: P.label(s.provider), role: s.role,
+        model: P.defaultModel(s.provider, env) })),
+      missingEnv: P.missingEnvNames(env), /* فقط نام‌ها؛ مقدار کلید هرگز برنمی‌گردد */
+      cloudflareConfigured: Boolean(P.keyOf('cloudflare', env)),
+      freeQuotaFa: 'Flux رایگان Cloudflare: سهمیهٔ روزانهٔ رایگان (۱۰٬۰۰۰ نورون ≈ ۹۱ ویرایش در روز)؛ ورودی عکس خودکار زیر 512×512 کوچک می‌شود.',
+      free: chain.some(s => s.provider === 'gemini' || s.provider === 'cloudflare'),
     });
     return;
   }
@@ -171,14 +347,6 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  // حتی بدون کلید هم محدود می‌کنیم تا این endpoint probe رایگان نشود
-  if (rateLimitHit(req, res, provider)) return;
-
-  if (!provider) {
-    res.status(200).json({ ok: false, mode: 'offline' });
-    return;
-  }
-
   let body;
   try {
     body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
@@ -186,94 +354,60 @@ module.exports = async function handler(req, res) {
     res.status(400).json({ ok: false, error: 'Bad JSON' });
     return;
   }
+  const design = DP.normalize(body.design);
+  const hasDecor = decorEnList(body).length > 0;
+  const chain = P.chainFor(env, design.engine, hasDecor);
 
+  // حتی بدون کلید هم محدود می‌کنیم تا این endpoint probe رایگان نشود
+  if (rateLimitHit(req, res, chain.length ? chain[0].provider : null)) return;
+
+  if (!chain.length) {
+    res.status(200).json({ ok: false, mode: 'offline', missingEnv: P.missingEnvNames(env) });
+    return;
+  }
   if (!isImageDataUrl(body.image)) {
     res.status(400).json({ ok: false, error: 'Invalid image' });
     return;
   }
   const img = splitDataUrl(body.image);
-  if (!img) {
-    res.status(400).json({ ok: false, error: 'Invalid image' });
-    return;
-  }
-
   const tileImg = isImageDataUrl(body.tileImage) ? splitDataUrl(body.tileImage) : null;
-  const spec = P.build(provider, {
-    key: P.keyOf(provider, env),
-    model,
-    prompt: buildPrompt(body),
-    mime: img.mime,
-    b64: img.b64,
-    tileB64: tileImg ? tileImg.b64 : '',
-    tileMime: tileImg ? tileImg.mime : 'image/jpeg',
-    baseUrl: provider === 'gemini' ? env.GEMINI_BASE_URL
-      : provider === 'dashscope' ? env.DASHSCOPE_BASE_URL
-        : env.AI_BASE_URL,
-  });
-  if (!spec) {
-    res.status(200).json({ ok: false, mode: 'offline' });
-    return;
-  }
 
   try {
-    let r;
-    if (spec.multipart) {
-      r = await fetchWithTimeout(spec.url, {
-        method: 'POST',
-        headers: spec.headers,
-        body: openAIMultipart(spec, img.b64),
-      }, P.timeoutFor(provider));
-    } else {
-      r = await fetchWithTimeout(spec.url, {
-        method: 'POST',
-        headers: spec.headers,
-        body: JSON.stringify(spec.body),
-      }, P.timeoutFor(provider));
+    const used = [];
+    let current = img, result = null;
+    for (const step of chain) {
+      const out = await runStep(step.provider, step.role, body, current, tileImg, env).catch(e => {
+        console.error('render step error', step.provider, e && e.message); return null;
+      });
+      if (out) {
+        result = out; used.push(step.provider + ':' + step.role);
+        current = { mime: out.mime, b64: out.b64 }; /* گام بعدی روی نتیجهٔ قبلی */
+      } else if (step.role === 'room' && !result) {
+        const fb = P.fallbackFor(env, chain.map(s => s.provider).concat(used.map(u => u.split(':')[0])));
+        if (fb) {
+          const out2 = await runStep(fb, 'room', body, current, tileImg, env).catch(() => null);
+          if (out2) { result = out2; used.push(fb + ':room'); current = { mime: out2.mime, b64: out2.b64 }; }
+        }
+      }
+      /* گام دکور اگر خطا داد، نتیجهٔ اتاق همان‌طور برمی‌گردد */
     }
-
-    if (!r.ok) {
-      const txt = await r.text().catch(() => '');
-      console.error('render upstream failed', provider, r.status, txt.slice(0, 300));
-      res.status(200).json({ ok: false, mode: 'upstream', provider, status: r.status });
+    if (!result) {
+      res.status(200).json({ ok: false, mode: 'upstream', chain: chain.map(s => s.provider) });
       return;
     }
-
-    const data = await r.json();
-    const out = P.parse(provider, data);
-    if (!out) {
-      res.status(200).json({ ok: false, mode: 'empty', provider });
-      return;
-    }
-    if (out.b64) {
-      const mime = out.mime || 'image/png';
-      res.status(200).json({ ok: true, mode: 'online', provider, image: `data:${mime};base64,${out.b64}` });
-      return;
-    }
-
-    // اگر مدل URL برگرداند، خودمان دانلود و به dataURL تبدیل می‌کنیم
-    // تا لینک موقتِ خارجی در صفحهٔ مشتری ظاهر نشود.
-    const imgRes = await fetchWithTimeout(out.url, { method: 'GET' }, 30000);
-    if (!imgRes.ok) {
-      res.status(200).json({ ok: false, mode: 'empty', provider });
-      return;
-    }
-    const buf = Buffer.from(await imgRes.arrayBuffer());
-    if (buf.length > 6 * 1024 * 1024) {
-      res.status(200).json({ ok: false, mode: 'too-large', provider });
-      return;
-    }
-    const ct = String((imgRes.headers && imgRes.headers.get && imgRes.headers.get('content-type')) || 'image/png');
-    const mime = /^image\//.test(ct) ? ct.split(';')[0] : 'image/png';
-    res.status(200).json({ ok: true, mode: 'online', provider, image: `data:${mime};base64,${buf.toString('base64')}` });
+    const mime = result.mime;
+    res.status(200).json({ ok: true, mode: 'online', provider: used[0].split(':')[0],
+      used, design, image: `data:${mime};base64,${result.b64}` });
   } catch (e) {
-    console.error('render handler error', provider, e && e.message);
-    res.status(200).json({ ok: false, mode: 'offline', provider });
+    console.error('render handler error', e && e.message);
+    res.status(200).json({ ok: false, mode: 'offline' });
   }
 };
 
 /* برای تست‌ها */
 module.exports._internals = {
-  clientIp, cleanLabel, isImageDataUrl, splitDataUrl, buildPrompt,
+  clientIp, cleanLabel, isImageDataUrl, splitDataUrl, buildPrompt, buildDecorPrompt,
+  decorEnList, placeWords, imageSize, resizeForCloudflare, CF_MAX,
   limitsFor, RL_SHORT, RL_DAY, MAX_BODY_BYTES, MAX_LABEL,
   rlShortState, rlDayState,
 };

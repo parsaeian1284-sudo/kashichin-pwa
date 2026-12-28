@@ -59,9 +59,15 @@
       if (p.nextDesign) { const d = env.nextDesign(); if (d && d.title) state.tileName = d.title; }
       if (p.uploadTile) env.openTileUpload();
       if (p.uploadCompany) env.openCompanyUpload();
+      if (p.preset && env.applyPreset) { env.applyPreset(p.preset); setStatus('🎨 پیش‌تنظیم نشست؛ بگو «بسازش» تا با Gemini و Flux واقعی شود.'); }
+      if (p.design && env.setDesign) { env.setDesign(p.design); setStatus('🎨 پارامترهای طراحی نشستند؛ بگو «بسازش» تا واقعی شود.'); }
       if (p.aiEnhance) env.aiEnhance();
       if (p.exportImage) env.exportImage();
       if (p.catalogSize) env.setCatalogSize(p.catalogSize);
+      if (p.surface) env.setSurface(p.surface);
+      if (p.stageDecor) { env.stageDecor(); setStatus('🛋 خودم چیدم؛ مبل و گلدون روی کف نشستن.'); }
+      if (p.clearDecor) env.clearDecor();
+      if (p.decor && !p.stageDecor) p.decor.forEach(t => env.addDecor(t));
       if (p.tileId && p.tileId.startsWith('cat:') && env.catalog) {
         env.applyCatalog(env.catalog.find(p.tileId.slice(4)));
         state.tileName = p.tileName;

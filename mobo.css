@@ -1,7 +1,7 @@
 /* MOBO کاشی‌چین — دکمه شناور شیشه‌ای + نوار گوش‌دادن */
 #moboBtn {
   position: fixed; z-index: 80;
-  inset-inline-start: 14px; bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  inset-inline-start: 14px; bottom: calc(212px + env(safe-area-inset-bottom, 0px));
   display: flex; align-items: center; gap: 8px;
   padding: 6px 14px 6px 6px; border-radius: 999px;
   background: linear-gradient(145deg, rgba(255,255,255,.92), rgba(247,239,217,.88));
@@ -20,7 +20,7 @@ html.dark #moboBtn {
 }
 #moboBar {
   position: fixed; z-index: 80;
-  inset-inline: 12px; bottom: calc(146px + env(safe-area-inset-bottom, 0px));
+  inset-inline: 12px; bottom: calc(272px + env(safe-area-inset-bottom, 0px));
   display: flex; align-items: center; gap: 8px;
   padding: 10px 12px; border-radius: 18px;
   background: rgba(20,18,14,.94); color: #fff7e0;
