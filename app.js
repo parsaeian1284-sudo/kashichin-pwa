@@ -1250,7 +1250,7 @@ function renderBrandCards() {
   const tot = $('#brandsTotal');
   if (tot) {
     const c = brands.reduce((n, b) => n + (b.albums || []).reduce((m, a) => m + (+a.count || 0), 0), 0);
-    tot.textContent = brands.length ? fa(brands.length) + ' شرکت · ' + fa(c) + ' عکس در آلبوم‌ها' : '';
+    tot.textContent = brands.length ? fa(brands.length) + ' شرکت · ' + fa(c) + ' طرح در آلبوم‌ها' : '';
   }
   if (!brands.length) {
     box.innerHTML = '<p class="hint">هنوز آلبومی بارگذاری نشده — با آنلاین‌شدن، آلبوم شرکت‌ها می‌آید.</p>';
@@ -1414,7 +1414,9 @@ function renderTiles() {
       `<button type="button" class="fav-btn${favSet.has(t.id) ? ' on' : ''}" aria-label="نشان‌کردن کاشی">★</button>` +
       (t.brand ? `<span class="brandtag">${esc(t.brand)}</span>` : '') +
       `<span class="use">${fa(t.w)}×${fa(t.h)}</span>` +
-      `<div class="meta"><b>${esc(t.name || 'بی‌نام')}</b><span>هر کارتن ≈ ${fmt(t.boxM2 || 0, 2)} متر مربع</span></div>`;
+      `<div class="meta"><b>${esc(t.name || 'بی‌نام')}</b><span>هر کارتن ≈ ${fmt(t.boxM2 || 0, 2)} متر مربع${t.cartonsPerPallet ? ' · پالت ' + fa(t.cartonsPerPallet) + ' کارتن (' + fmt(t.palletM2 || 0, 1) + ' م²)' : ''}</span>` +
+      (t.code || t.use ? `<span class="tile-spec">${esc([t.code, t.use, t.finish].filter(Boolean).join(' · '))}</span>` : '') +
+      (t.placeholder ? '<span class="tile-ph">عکس تولیدی — جای عکس واقعی</span>' : '') + `</div>`;
     const im = card.querySelector('img');
     if (im) im.addEventListener('error', () => { im.style.display = 'none'; card.classList.add('img-missing'); });
     const fav = card.querySelector('.fav-btn');
@@ -2045,7 +2047,18 @@ function init() {
 
   // سرویس‌ورکر
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      const show = () => { const b = $('#updateBar'); if (b) b.hidden = false; };
+      if (reg.waiting && navigator.serviceWorker.controller) show();
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing;
+        if (w) w.addEventListener('statechange', () => {
+          if (w.state === 'installed' && navigator.serviceWorker.controller) show();
+        });
+      });
+      const ub = $('#updateBtn');
+      if (ub) ub.addEventListener('click', () => location.reload());
+    }).catch(() => {});
   }
 }
 

@@ -86,6 +86,9 @@ function splitDataUrl(s) {
 }
 
 function buildPrompt(body) {
+  const tileNote = isImageDataUrl(body.tileImage)
+    ? ' The SECOND reference image is the exact tile face the customer chose: reproduce that exact tile pattern, colour and veining on floor and walls, tiled naturally with grout; do not invent a different tile.'
+    : (body.tileName ? ' Tile design: ' + cleanLabel(body.tileName) + '.' : '');
   const p = body.panels || {};
   const room = body.room || {};
   const floor = cleanLabel(p.floor);
@@ -114,7 +117,7 @@ function buildPrompt(body) {
     'Requirements: physically correct perspective and shadows, crisp grout joints of even width, subtle specular highlights,',
     'realistic natural light from a window on the left, soft contact shadows at the wall-floor junction,',
     'architectural photography, 35mm lens, sharp focus, no people, no text, no watermarks, no furniture.',
-    'The result must look like a finished room photographed by a professional, not like a 3D preview.',
+    'The result must look like a finished room photographed by a professional, not like a 3D preview.' + tileNote,
   ].join('\n');
 }
 
@@ -194,12 +197,15 @@ module.exports = async function handler(req, res) {
     return;
   }
 
+  const tileImg = isImageDataUrl(body.tileImage) ? splitDataUrl(body.tileImage) : null;
   const spec = P.build(provider, {
     key: P.keyOf(provider, env),
     model,
     prompt: buildPrompt(body),
     mime: img.mime,
     b64: img.b64,
+    tileB64: tileImg ? tileImg.b64 : '',
+    tileMime: tileImg ? tileImg.mime : 'image/jpeg',
     baseUrl: provider === 'gemini' ? env.GEMINI_BASE_URL
       : provider === 'dashscope' ? env.DASHSCOPE_BASE_URL
         : env.AI_BASE_URL,

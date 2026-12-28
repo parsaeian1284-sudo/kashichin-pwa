@@ -15,6 +15,8 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="mobo.css">
+<link rel="stylesheet" href="env.css">
 </head>
 <body>
 
@@ -25,7 +27,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     </span>
     <div class="brand-txt">
       <h1>هلدینگ سامان</h1>
-      <p>استودیوی لوکس طراحی و چیدمان کاشی</p>
+      <p>استودیوی لوکس طراحی و چیدمان کاشی · <span id="appVer">v2.33</span></p>
     </div>
   </div>
   <div class="appbar-actions" style="display:flex;gap:8px;align-items:center">
@@ -41,7 +43,11 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 
 <!-- ناوبری -->
 <nav class="tabbar">
-  <button class="tb active" data-tab="room">
+  <button class="tb active" data-tab="env">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8.5L12 3l9 5.5V21"/><path d="M3 21h18M9.5 21v-5.5h5V21"/></svg>
+    <span>محیط</span>
+  </button>
+  <button class="tb" data-tab="room">
     <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8.5L12 3l9 5.5V21"/><path d="M3 21h18M9.5 21v-5.5h5V21"/></svg>
     <span>استودیو</span>
   </button>
@@ -63,10 +69,54 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
   </button>
 </nav>
 
+<div id="updateBar" hidden>نسخهٔ جدید برنامه آماده است <button type="button" id="updateBtn">بروزرسانی</button></div>
 <main id="main">
 
+  <!-- ============ محیط واقعی v2.33 ============ -->
+  <section id="tab-env" class="tab active">
+    <div class="sec-head room-head">
+      <h2>فضای واقعی</h2>
+      <span class="sec-sub">عکس کاشی را بده، روی همین فضای واقعی طبیعی بچینم؛ یا بگو «یه طرح زیبا بساز»</span>
+    </div>
+    <div class="env-stage"><canvas id="envCanvas"></canvas></div>
+    <p id="envStatus"></p>
+    <p class="env-hint">فضا را از نوار عکس‌ها انتخاب کن · قبل/بعد را بکش · MOBO را صدا بزن: «حمام، چیدمان آجری» یا «یه طرح زیبا بساز»</p>
+    <div class="env-big">
+      <button type="button" id="envTileBtn" class="btn primary">📷 عکس کاشی</button>
+      <button type="button" id="envDesignBtn" class="btn gold">✨ یه طرح زیبا بساز</button>
+    </div>
+    <div id="envProposals" class="env-proposals"></div>
+    <div class="panel compact"><div class="panel-title">کاتالوگ ستاره میبد — همه سایزها</div>
+    <div class="env-chips" id="envSizes"></div><div class="env-catalog" id="envCatalog"></div>
+    <p class="env-hint">روی هر طرح بزن تا روی همین فضای واقعی با زاویه درست بنشیند؛ با صدا هم بگو «آرتیام» یا «سایز شصت در صد و بیست»</p></div>
+    <div class="env-strip" id="envScenes"></div>
+    <div class="env-chips" id="envLayouts"></div>
+    <div class="panel compact">
+      <div class="panel-title">شرکت شما</div>
+      <div class="field-row">
+        <div class="field"><label>نام شرکت</label><input type="text" id="envCompany" placeholder="مثلاً هلدینگ سامان"></div>
+        <div class="field"><label>عکس / لوگوی شرکت</label><button type="button" id="envLogoBtn" class="btn ghost" style="width:100%;padding:11px">📷 عکس شرکت</button></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>بندکشی: <b id="envGroutVal">۲</b> میلی‌متر</label><input type="range" id="envGrout" min="0" max="8" step="0.5" value="2"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>اندازه کاشی (تعداد در عرض): <b id="envColsVal">۵</b></label><input type="range" id="envCols" min="3" max="10" step="1" value="5"></div>
+        <div class="field"><label>برش لبه عکس: <b id="envCropVal">۶٪</b></label><input type="range" id="envCrop" min="0" max="30" step="1" value="6"></div>
+      </div>
+      <div class="field-row"><div class="field"><label class="check"><input type="checkbox" id="envCompare"> مقایسه قبل / بعد</label></div><div class="field"><label>اسلایدر قبل/بعد</label><input type="range" id="envSplit" min="5" max="95" step="1" value="50"></div></div>
+      <div class="field"><label>صاف‌کردن عکس (چرخش): <b id="envRotateVal">۰°</b></label><input type="range" id="envRotate" min="-15" max="15" step="0.5" value="0"></div>
+    </div>
+    <div class="env-big">
+      <button type="button" id="envAi" class="btn gold">✨ واقعی‌تر با AI</button>
+      <button type="button" id="envExport" class="btn primary">ذخیره عکس محیط</button>
+    </div>
+    <input type="file" id="envTileFile" accept="image/*" capture="environment" hidden>
+    <input type="file" id="envLogoFile" accept="image/*" hidden>
+  </section>
+
   <!-- ============ استودیوی فضا ============ -->
-  <section id="tab-room" class="tab active">
+  <section id="tab-room" class="tab">
     <div class="sec-head room-head">
       <h2>فضای خودت را بچین</h2>
       <span class="sec-sub">الگو را انتخاب کن، ابعاد را عوض کن، نتیجه را زنده ببین</span>
@@ -842,7 +892,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.29</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. هفت محیط با مبلمان سه‌بعدی، و نمای ساختمان چندطبقه با قاب کاشی‌شماری.</p>
+      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.33</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. هفت محیط با مبلمان سه‌بعدی، و نمای ساختمان چندطبقه با قاب کاشی‌شماری.</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="مثلاً هلدینگ سامان — شعبه مرکزی" maxlength="50">
@@ -951,5 +1001,12 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 <script defer src="spaces.js"></script>
 <script defer src="room3d.js"></script>
 <script defer src="assist.js"></script>
+<script defer src="lib/env-core.js"></script>
+<script defer src="lib/real-core.js"></script>
+<script defer src="lib/setareh-catalog.js"></script>
+<script defer src="lib/design-gen.js"></script>
+<script defer src="env.js"></script>
+<script defer src="lib/mobo-parse.js"></script>
+<script defer src="mobo.js"></script>
 </body>
 </html>

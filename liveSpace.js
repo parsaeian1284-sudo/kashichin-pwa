@@ -76,6 +76,14 @@ const LIVE_SPACES = [
     wall: [[[0.000, 0.000], [0.765, 0.000], [0.790, 0.775], [0.000, 0.795]], [[0.765, 0.000], [1.000, 0.000], [1.000, 0.865], [0.790, 0.775]]],
     maskW: 'tiles/img/ali/spaces/ls-bath-dark-w.png',
   },
+  /* v2.32: صحنه‌های واقعی بیشتر برای صفحهٔ اول — کفِ خالی زیر پای مبلمان */
+  { id:'ls-living-bright', img:'tiles/img/ali/spaces/g07.jpg', title:'پذیرایی روشن با پنجره', room:'living', dims:{W:460,L:520,wallH:280}, floor:[[0,.60],[1,.58],[1,1],[0,1]], maskF:null, wall:null, maskW:null },
+  { id:'ls-living-mustard', img:'tiles/img/ali/spaces/g12.jpg', title:'نشیمن با مبل خردلی', room:'living', dims:{W:420,L:480,wallH:270}, floor:[[0,.52],[1,.50],[1,1],[0,1]], maskF:null, wall:null, maskW:null },
+  { id:'ls-living-marble', img:'tiles/img/ali/spaces/g14.jpg', title:'سالن مرمر روشن', room:'living', dims:{W:440,L:500,wallH:270}, floor:[[0,.56],[1,.54],[1,1],[0,1]], maskF:null, wall:null, maskW:null },
+  { id:'ls-living-window', img:'tiles/img/ali/spaces/g18.jpg', title:'پذیرایی با نور پنجره', room:'living', dims:{W:400,L:520,wallH:280}, floor:[[0,.58],[1,.56],[1,1],[0,1]], maskF:null, wall:null, maskW:null },
+  { id:'ls-living-cream', img:'tiles/img/ali/spaces/g21.jpg', title:'پذیرایی کرم', room:'living', dims:{W:440,L:500,wallH:270}, floor:[[0,.60],[1,.58],[1,1],[0,1]], maskF:null, wall:null, maskW:null },
+  { id:'ls-bath-garden', img:'tiles/img/ali/spaces/g26.jpg', title:'حمام با دیوار سبز', room:'bath', dims:{W:280,L:340,wallH:280}, floor:[[0,.80],[1,.80],[1,1],[0,1]], maskF:null, wall:null, maskW:null },
+  { id:'ls-bath-oval', img:'tiles/img/ali/spaces/g22.jpg', title:'حمام وان بیضی', room:'bath', dims:{W:300,L:360,wallH:270}, floor:[[0,.82],[1,.82],[1,1],[0,1]], maskF:null, wall:null, maskW:null },
 ];
 
 

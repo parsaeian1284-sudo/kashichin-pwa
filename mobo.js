@@ -1,0 +1,183 @@
+/* MOBO کاشی‌چین — یک لمس، میکروفن پیوسته و ساکت؛ فرم استودیو جلوی چشم پر می‌شود.
+ * صدا: سروری (Gemini/OpenAI با کلید Vercel) ← آفلاین داخل اپ (eSpeak NG فارسی).
+ * MOBO هیچ‌وقت خودش چیزی ارسال/ثبت نمی‌کند؛ تأیید نهایی با کاربر است. */
+'use strict';
+(function () {
+  const $ = s => document.querySelector(s);
+  const P = window.kcMoboParse;
+  if (!P) return;
+  const state = {};
+  let listening = false, rec = null, restartTimer = null, backoff = 300, audioEl = null;
+
+  const btn = document.createElement('button');
+  btn.id = 'moboBtn'; btn.type = 'button'; btn.setAttribute('aria-label', 'باز کردن MOBO');
+  btn.innerHTML = '<img src="mobo-face.svg" alt=""><span>MOBO</span>';
+  const bar = document.createElement('div');
+  bar.id = 'moboBar'; bar.hidden = true;
+  bar.innerHTML = '<span id="moboStatus">🔴 گوش می‌دم… بگو: «حمام سه در چهار، کاشی پرادو، چیدمان آجری»</span>' +
+    '<button type="button" id="moboDone">تمام شد</button><button type="button" id="moboStop">توقف</button>';
+  document.body.append(btn, bar);
+
+  function setStatus(t) { const el = $('#moboStatus'); if (el) el.textContent = t; }
+  function flash(el) { if (!el) return; el.classList.remove('mobo-flash'); void el.offsetWidth; el.classList.add('mobo-flash'); }
+  function fire(el) { if (!el) return; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); flash(el); }
+
+  function applyParsed(p) {
+    if (p.room) {
+      const chip = document.querySelector('#roomTypes [data-t="' + p.room + '"]');
+      if (chip) { chip.click(); state.roomName = chip.textContent.trim(); flash(chip); }
+    }
+    if (p.widthCm) { const el = $('#rmW'); el.value = p.widthCm; state.widthCm = p.widthCm; fire(el); }
+    if (p.lengthCm) { const el = $('#rmL'); el.value = p.lengthCm; state.lengthCm = p.lengthCm; fire(el); }
+    if (p.tileId) {
+      const el = $('#rmTile');
+      if ([...el.options].some(o => o.value === p.tileId)) { el.value = p.tileId; state.tileName = p.tileName; fire(el); }
+    }
+    if (p.layout) {
+      const el = $('#rmOffset'); el.value = p.layout;
+      state.layoutName = el.options[el.selectedIndex] ? el.options[el.selectedIndex].textContent.trim() : '';
+      fire(el);
+    }
+    if (p.groutMm != null) { const el = $('#rmGrout'); el.value = p.groutMm; fire(el); }
+    if (p.wastePct != null) { const el = $('#rmWaste'); el.value = p.wastePct; fire(el); }
+  }
+  function tiles() {
+    const el = $('#rmTile');
+    const studio = el ? [...el.options].map(o => ({ id: o.value, name: o.textContent.split('—')[0].trim() })) : [];
+    const cat = (window.kcSetarehCatalog ? window.kcSetarehCatalog.ITEMS : [])
+      .map(i => ({ id: 'cat:' + i.id, name: i.name.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)) }));
+    return cat.concat(studio);
+  }
+  function handle(text) {
+    const p = P.parse(text, tiles());
+    if (p.stop) { stopListening(); return; }
+    const env = window.kcEnv;
+    if (env) {
+      if (p.scene) { env.setScene(p.scene); state.roomName = { bath: 'حمام', living: 'پذیرایی', kitchen: 'آشپزخانه', pool: 'استخر' }[p.scene]; }
+      if (p.layout) env.setLayout(p.layout);
+      if (p.createDesign) { const ds = env.createDesigns(); state.tileName = ds[0].title; setStatus('✨ سه طرح زیبا ساختم؛ اولی رو نشوندم. بگو «بعدی» تا بعدی رو ببینی.'); }
+      if (p.nextDesign) { const d = env.nextDesign(); if (d && d.title) state.tileName = d.title; }
+      if (p.uploadTile) env.openTileUpload();
+      if (p.uploadCompany) env.openCompanyUpload();
+      if (p.aiEnhance) env.aiEnhance();
+      if (p.exportImage) env.exportImage();
+      if (p.catalogSize) env.setCatalogSize(p.catalogSize);
+      if (p.tileId && p.tileId.startsWith('cat:') && env.catalog) {
+        env.applyCatalog(env.catalog.find(p.tileId.slice(4)));
+        state.tileName = p.tileName;
+      }
+    }
+    applyParsed(p);
+    if (p.finish) finish();
+  }
+  function finish() {
+    stopListening();
+    const summary = P.summarize(state);
+    setStatus(summary); bar.hidden = false;
+    speak(summary);
+  }
+
+  /* ---------- صدا ---------- */
+  function playBlob(blob) {
+    if (!audioEl) audioEl = new Audio();
+    audioEl.src = URL.createObjectURL(blob);
+    return audioEl.play();
+  }
+  let offlineTts = null, offlinePromise = null;
+  function fetchB64(url) {
+    return fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(txt => {
+      const bin = atob(txt.replace(/\s+/g, '')); const b = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+      return b;
+    });
+  }
+  function loadOffline() {
+    if (offlineTts) return Promise.resolve(offlineTts);
+    if (offlinePromise) return offlinePromise;
+    const base = window.location.href;
+    const dataFetch = url => /\.gz$/.test(String(url))
+      ? fetchB64(String(url) + '.b64.txt').then(b => new Response(b, { status: 200, headers: { 'Content-Type': 'application/gzip' } }))
+      : fetch(url);
+    offlinePromise = Promise.all([
+      import(new URL('vendor/spellophone/dist/browser.js', base).href),
+      fetchB64(new URL('vendor/spellophone/wasm/espeak-ng.wasm.b64.txt', base).href),
+    ]).then(([mod, wasm]) => mod.createEspeak({
+      dataUrl: new URL('vendor/spellophone/espeak-ng-data/', base).href,
+      languages: ['fa'],
+      wasmUrl: URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' })),
+      fetch: dataFetch,
+    }).then(es => es.loadVoice('fa').then(() => (offlineTts = { es, encodeWav: mod.encodeWav }))))
+      .catch(e => { offlinePromise = null; throw e; });
+    return offlinePromise;
+  }
+  async function speakOffline(text) {
+    try {
+      const t = await loadOffline();
+      const r = t.es.synthesize(text, { voice: 'fa', rate: 130, pitch: 50 });
+      if (r && r.samples && r.samples.length) await playBlob(new Blob([t.encodeWav(r.samples, r.sampleRate)], { type: 'audio/wav' }));
+    } catch (e) {
+      try {
+        const u = new SpeechSynthesisUtterance(text); u.lang = 'fa-IR';
+        speechSynthesis.speak(u);
+      } catch (_) {}
+    }
+  }
+  async function speak(text) {
+    const clean = String(text || '').slice(0, 240);
+    if (!clean) return;
+    if (navigator.onLine !== false) {
+      try {
+        const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 20000);
+        const res = await fetch('/api/mobo-tts', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: clean }), signal: ctl.signal,
+        }).finally(() => clearTimeout(timer));
+        if (res.ok) { const blob = await res.blob(); if (blob.size) { await playBlob(blob); return; } }
+      } catch (e) {}
+    }
+    speakOffline(clean);
+  }
+
+  /* ---------- میکروفن پیوسته ---------- */
+  function startListening() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    bar.hidden = false;
+    document.querySelector('[data-tab="env"]')?.click();
+    if (!SR) { setStatus('میکروفن این مرورگر پشتیبانی نمی‌شود؛ با تایپ در فرم ادامه بده عزیزم.'); return; }
+    listening = true; backoff = 300;
+    setStatus('🔴 گوش می‌دم… بگو: «حمام سه در چهار، کاشی پرادو، چیدمان آجری» و آخرش «تمام شد»');
+    const open = () => {
+      if (!listening) return;
+      rec = new SR();
+      rec.lang = 'fa-IR'; rec.continuous = true; rec.interimResults = false;
+      rec.onresult = e => {
+        backoff = 300;
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) handle(e.results[i][0].transcript);
+        }
+      };
+      rec.onerror = e => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          listening = false; setStatus('اجازهٔ میکروفن داده نشد عزیزم.');
+        }
+      };
+      rec.onend = () => {
+        if (!listening) return;
+        restartTimer = setTimeout(open, backoff);
+        backoff = Math.min(backoff * 2, 3000);
+      };
+      try { rec.start(); } catch (e) { restartTimer = setTimeout(open, backoff); }
+    };
+    open();
+    loadOffline().catch(() => {}); // آماده‌سازی صدای آفلاین در پس‌زمینه
+  }
+  function stopListening() {
+    listening = false;
+    clearTimeout(restartTimer);
+    if (rec) { try { rec.stop(); } catch (e) {} rec = null; }
+  }
+  btn.addEventListener('click', () => { if (listening) finish(); else startListening(); });
+  $('#moboDone').addEventListener('click', finish);
+  $('#moboStop').addEventListener('click', () => { stopListening(); bar.hidden = true; });
+  window.kcMobo = { handle, state, speak };
+})();

@@ -6,7 +6,7 @@
  * نمی‌شوند تا نصب سرویس‌ورکر چند صد کیلوبایت ترافیک مصرف نکند؛ بعد از
  * اولین استفاده، همان fetch handler معمولی آن‌ها را کش می‌کند (آفلاینِ
  * بعد از اولین استفاده). */
-const CACHE = 'saman-v2.29-r1';
+const CACHE = 'saman-v2.33-r1';
 const ASSETS = [
   './',
   './index.html',
@@ -19,6 +19,16 @@ const ASSETS = [
   './designer.js',
   './plan.js',
   './assist.js',
+  './mobo.js',
+  './env.js',
+  './env.css',
+  './lib/env-core.js',
+  './lib/real-core.js',
+  './lib/setareh-catalog.js',
+  './lib/design-gen.js',
+  './mobo.css',
+  './mobo-face.svg',
+  './lib/mobo-parse.js',
   './lib/backup.js',
   './lib/albums.js',
   './lib/relief.js',
@@ -46,6 +56,15 @@ const ASSETS = [
   './tiles/img/ali/albums/default/album.json',
   './tiles/img/amin/albums/default/album.json',
   './tiles/img/ali/spaces/g01.jpg',
+  './tiles/img/ali/spaces/g02.jpg',
+  './tiles/img/ali/spaces/g06.jpg',
+  './tiles/img/ali/spaces/g07.jpg',
+  './tiles/img/ali/spaces/g11.jpg',
+  './tiles/img/ali/spaces/g12.jpg',
+  './tiles/img/ali/spaces/g14.jpg',
+  './tiles/img/ali/spaces/g16.jpg',
+  './tiles/img/ali/spaces/g17.jpg',
+  './tiles/img/ali/spaces/g18.jpg',
   './tiles/img/ali/spaces/g03.jpg',
   './tiles/img/ali/spaces/g04.jpg',
   './tiles/img/ali/spaces/g08.jpg',
@@ -90,7 +109,7 @@ self.addEventListener('fetch', e => {
     p.endsWith('/index.html') || p.endsWith('/') ||
     p.endsWith('/app.js') || p.endsWith('/liveSpace.js') ||
     p.endsWith('/designer.js') || p.endsWith('/plan.js') ||
-    p.endsWith('/assist.js') || p.endsWith('/lib/backup.js') ||
+    p.endsWith('/assist.js') || p.endsWith('/mobo.js') || p.endsWith('/env.js') || p.endsWith('/env.css') || p.endsWith('/lib/env-core.js') || p.endsWith('/lib/real-core.js') || p.endsWith('/lib/setareh-catalog.js') || p.endsWith('/lib/design-gen.js') || p.endsWith('/lib/mobo-parse.js') || p.endsWith('/mobo.css') || p.endsWith('/lib/backup.js') ||
     p.endsWith('/styles.css');
   if (netFirst) {
     e.respondWith(
