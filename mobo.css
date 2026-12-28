@@ -47,3 +47,20 @@ html.dark #moboBtn {
   #moboBtn, #moboBar button { transition: none; }
   .mobo-flash { animation: none; outline: 2px solid #f2c94c; }
 }
+
+/* v2.39: MOBO روی یک کاشی نورانی شناور است — آرام، بدون مزاحمت */
+@keyframes kcMoboFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#moboBtn{border:1.5px solid rgba(201,147,15,.8);color:#3d2f10;
+  background:linear-gradient(150deg,rgba(255,253,247,.97),rgba(253,240,205,.94));
+  box-shadow:0 16px 38px rgba(60,42,4,.32),0 0 0 4px rgba(233,185,60,.16),inset 0 1px 0 #fff;
+  animation:kcMoboFloat 4.5s ease-in-out infinite}
+#moboBtn:active{animation:none;transform:scale(.92,1.06)}
+#moboBtn img{border:2px solid rgba(201,147,15,.75)}
+html.dark #moboBtn{color:#ffd970;border-color:rgba(242,201,76,.85);
+  background:linear-gradient(150deg,rgba(36,33,26,.97),rgba(14,13,11,.96));
+  box-shadow:0 16px 40px rgba(0,0,0,.65),0 0 26px rgba(242,201,76,.24),inset 0 1px 0 rgba(255,233,168,.25)}
+#moboBar{background:rgba(16,13,8,.97);color:#fff6df;border:1.5px solid rgba(242,201,76,.65);
+  border-radius:22px;box-shadow:0 20px 48px rgba(0,0,0,.5);font-weight:700}
+#moboBar button{background:linear-gradient(150deg,#ffe9a8,#d9a91f);color:#171204;font-weight:900;min-height:42px}
+#moboStop{background:rgba(255,255,255,.16)!important;color:#fff6df!important;border:1px solid rgba(255,233,168,.5)}
+@media (prefers-reduced-motion:reduce){#moboBtn{animation:none}}

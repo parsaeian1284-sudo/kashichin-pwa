@@ -1241,3 +1241,296 @@ html.dark .tile-card .meta .tile-ph { color: #ffd970; background: rgba(242,201,7
   .btn:active, .type-chip:active, .chip:active, .tb:active, .icon-btn:active,
   .tile-card:active, .sp-card:active, .tpl-card:active { transform: none; }
 }
+
+/* ================================================================
+   v2.39 — هویت خاص کاشی‌چین: «موزاییکِ نور»
+   موتیف اختصاصی: خطوط بندکشی (گروت) + چهار کاشی با یک درز طلایی،
+   تایپوگرافی تحریریه‌ای، بوم فضایی اول (الگوی Roomvo/Tilelook:
+   صحنه قهرمان است، کنترل‌ها شناور و زمینه‌ای‌اند).
+   نه الماس/کهکشان ستاره و امین؛ این‌جا خودِ کاشی و بندش قهرمان است.
+   ================================================================ */
+:root{
+  --bg:#f7f1e3; --card:#fffdf7; --ink:#171208; --ink2:#463a26; --ink3:#5d4c30;
+  --line:#e2d3ae; --line2:#c9ae72; --acc:#8a5f00; --acc-deep:#6b4900;
+  --acc-soft:#fdf0cd; --acc-solid:#8a5f00; --lapis:#1a3fae; --lapis-deep:#122c7d;
+  --gold:#e9b93c; --gold-hi:#ffe9a8; --danger:#b42318;
+  --glass:linear-gradient(155deg,rgba(255,255,255,.96),rgba(253,240,205,.88) 58%,rgba(255,255,255,.94));
+  --glass-line:rgba(138,95,0,.38);
+  --sh-sm:0 2px 6px rgba(84,60,8,.08),0 10px 26px rgba(84,60,8,.10);
+  --sh-md:0 8px 20px rgba(84,60,8,.12),0 24px 54px rgba(84,60,8,.16);
+  --sh-acc:0 10px 26px rgba(138,95,0,.34);
+  --ease-spring:cubic-bezier(.34,1.45,.5,1); --ease-out:cubic-bezier(.22,.9,.28,1);
+}
+html.dark{
+  --bg:#08080a; --card:#141419; --ink:#fff6df; --ink2:#eadcb6; --ink3:#d3bf92;
+  --line:#3a3220; --line2:#5c4d28; --acc:#f2c94c; --acc-deep:#ffd970;
+  --acc-soft:rgba(242,201,76,.18); --acc-solid:#d9a91f; --lapis:#7fb2ff;
+  --gold:#f2c94c; --gold-hi:#ffe9a8; --danger:#ff9d8a;
+  --glass:linear-gradient(155deg,rgba(38,36,30,.97),rgba(16,15,13,.96) 58%,rgba(28,26,20,.97));
+  --glass-line:rgba(242,201,76,.42);
+  --sh-sm:0 2px 8px rgba(0,0,0,.55),0 12px 30px rgba(0,0,0,.45);
+  --sh-md:0 10px 24px rgba(0,0,0,.6),0 28px 60px rgba(0,0,0,.65);
+  --sh-acc:0 10px 30px rgba(242,201,76,.30);
+}
+/* پس‌زمینه: شبکهٔ بندکشی بسیار ظریف + نور موزاییکی (ثابت، بدون هزینهٔ رندر) */
+body{background:
+  repeating-linear-gradient(0deg,transparent 0 55px,rgba(138,95,0,.055) 55px 56px),
+  repeating-linear-gradient(90deg,transparent 0 55px,rgba(138,95,0,.055) 55px 56px),
+  radial-gradient(85% 42% at 88% -6%,rgba(233,185,60,.30),rgba(233,185,60,0) 62%),
+  radial-gradient(62% 38% at 6% 2%,rgba(26,63,174,.13),rgba(26,63,174,0) 58%),
+  var(--bg);color:var(--ink)}
+html.dark body{background:
+  repeating-linear-gradient(0deg,transparent 0 55px,rgba(242,201,76,.05) 55px 56px),
+  repeating-linear-gradient(90deg,transparent 0 55px,rgba(242,201,76,.05) 55px 56px),
+  radial-gradient(85% 42% at 88% -6%,rgba(242,201,76,.17),rgba(242,201,76,0) 62%),
+  radial-gradient(62% 38% at 6% 2%,rgba(26,63,174,.20),rgba(26,63,174,0) 58%),
+  var(--bg)}
+::selection{background:var(--gold);color:#171204}
+*{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+
+/* هدر شیشه‌ای با درز طلایی موزاییکی در لبهٔ پایین */
+.appbar{background:linear-gradient(180deg,rgba(255,253,247,.94),rgba(253,240,205,.86));
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  border-bottom:1px solid var(--glass-line);
+  box-shadow:0 1px 0 rgba(255,255,255,.85) inset,0 12px 32px rgba(84,60,8,.12)}
+html.dark .appbar{background:linear-gradient(180deg,rgba(24,23,20,.94),rgba(10,10,12,.9));
+  border-bottom-color:rgba(242,201,76,.4);box-shadow:0 1px 0 rgba(255,233,168,.14) inset,0 14px 36px rgba(0,0,0,.6)}
+.brand-mark{border-radius:14px;border:1.5px solid rgba(233,185,60,.75);
+  background:linear-gradient(145deg,#232028,#0d0d10);
+  box-shadow:0 8px 22px rgba(84,60,8,.30),inset 0 1px 0 rgba(255,233,168,.5)}
+.brand-txt h1{font-size:18px;font-weight:900;letter-spacing:-.3px}
+html:not(.dark) .brand-txt h1{background:linear-gradient(120deg,#122c7d,#1a3fae 45%,#8a5f00);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-txt p{font-size:11.5px;font-weight:700;color:var(--ink2)}
+#appVer{color:var(--acc-deep);font-weight:900}
+.icon-btn{width:42px;height:42px;border-radius:14px;background:var(--glass);
+  border:1.5px solid var(--glass-line);color:var(--ink);box-shadow:var(--sh-sm)}
+.icon-btn:hover{color:var(--acc-deep);border-color:var(--acc)}
+
+/* ناوبری شناور شیشهٔ مایع؛ تب فعال = یک کاشی نورانی */
+.tabbar{background:var(--glass);border:1.5px solid var(--glass-line);border-radius:26px;
+  -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
+  box-shadow:var(--sh-md),inset 0 1px 0 rgba(255,255,255,.85)}
+html.dark .tabbar{background:var(--glass);border-color:rgba(242,201,76,.45);
+  box-shadow:0 18px 44px rgba(0,0,0,.7),0 0 30px rgba(242,201,76,.13),inset 0 1px 0 rgba(255,233,168,.18)}
+.tb{color:var(--ink2);font-weight:800;border-radius:20px;
+  transition:transform .28s var(--ease-spring),background .25s ease,color .25s ease,box-shadow .25s ease}
+.tb svg{transition:transform .28s var(--ease-spring)}
+.tb.active{color:#fff;background:linear-gradient(150deg,#2a55d6,#1a3fae 60%,#122c7d);
+  box-shadow:0 8px 22px rgba(26,63,174,.42),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -8px 16px rgba(0,0,0,.22)}
+.tb.active svg{transform:translateY(-1.5px) scale(1.12)}
+html.dark .tb.active{color:#171204;background:linear-gradient(150deg,#ffe9a8,#f2c94c 55%,#c9930f);
+  box-shadow:0 8px 24px rgba(242,201,76,.45),inset 0 1px 0 rgba(255,255,255,.7),inset 0 -8px 16px rgba(122,82,0,.35)}
+.tb:not(.active):hover{color:var(--ink);background:rgba(138,95,0,.10)}
+html.dark .tb:not(.active):hover{color:var(--ink);background:rgba(242,201,76,.12)}
+
+/* تایپوگرافی تحریریه‌ای + موتیف درز طلایی زیر تیتر بخش */
+.sec-head h2{font-size:27px;font-weight:900;letter-spacing:-.5px;line-height:1.35}
+.sec-head h2::after{content:'';display:block;width:92px;height:5px;margin-top:9px;border-radius:3px;
+  background:repeating-linear-gradient(90deg,var(--gold) 0 20px,transparent 20px 23px,var(--lapis) 23px 43px,transparent 43px 46px,var(--gold) 46px 66px,transparent 66px 69px,var(--acc) 69px 92px)}
+html.dark .sec-head h2{background:linear-gradient(120deg,#fff6df,#ffd970 60%,#f2c94c);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.sec-sub{font-size:13px;font-weight:600;color:var(--ink2);line-height:1.9}
+
+/* پنل‌ها و کارت‌ها: شیشهٔ مایع با برق لبهٔ بالا */
+.panel,.canvas-card,.stat,.tile-card,.sp-card,.ls-card,.tpl-card,.ds-prop,.ds-think,
+.brand-card,.album-panel,.ds-saved-row,.spz-card,.wall-line,.pick-card{
+  background:var(--glass);border:1.5px solid var(--glass-line);border-radius:22px;
+  box-shadow:var(--sh-sm),inset 0 1px 0 rgba(255,255,255,.75)}
+html.dark .panel,html.dark .canvas-card,html.dark .stat,html.dark .tile-card,
+html.dark .sp-card,html.dark .ls-card,html.dark .tpl-card,html.dark .ds-prop,
+html.dark .ds-think,html.dark .brand-card,html.dark .album-panel,
+html.dark .ds-saved-row,html.dark .spz-card,html.dark .wall-line,html.dark .pick-card{
+  background:var(--glass);border-color:rgba(242,201,76,.34);
+  box-shadow:var(--sh-sm),inset 0 1px 0 rgba(255,233,168,.16)}
+.panel-title{font-size:14.5px;font-weight:900;color:var(--ink)}
+/* موتیف چهار کاشی: مربع با درز صلیبی طلایی، به‌جای نوار ساده */
+.panel-title::before{width:15px;height:15px;border-radius:4px;flex:none;
+  background:
+   linear-gradient(90deg,transparent 6.5px,var(--gold-hi) 6.5px 8.5px,transparent 8.5px),
+   linear-gradient(0deg,transparent 6.5px,var(--gold-hi) 6.5px 8.5px,transparent 8.5px),
+   linear-gradient(145deg,var(--lapis),#122c7d);
+  box-shadow:0 3px 9px rgba(26,63,174,.4),inset 0 1px 0 rgba(255,255,255,.6)}
+html.dark .panel-title::before{background:
+   linear-gradient(90deg,transparent 6.5px,#171204 6.5px 8.5px,transparent 8.5px),
+   linear-gradient(0deg,transparent 6.5px,#171204 6.5px 8.5px,transparent 8.5px),
+   linear-gradient(145deg,#ffe9a8,#d9a91f);
+  box-shadow:0 3px 10px rgba(242,201,76,.45),inset 0 1px 0 rgba(255,255,255,.7)}
+
+/* ورود پلکانی آرام کارت‌ها هنگام باز شدن بخش (فقط transform/opacity) */
+@keyframes kcRise{from{opacity:0;transform:translateY(14px) scale(.99)}to{opacity:1;transform:none}}
+.tab.active{animation:kcRise .38s var(--ease-out) both}
+.tab.active .panel,.tab.active .canvas-card,.tab.active .ds-prop{animation:kcRise .45s var(--ease-out) both}
+.tab.active .tile-card,.tab.active .sp-card,.tab.active .ls-card,.tab.active .brand-card{animation:kcRise .45s var(--ease-out) both}
+.tab.active .tile-card:nth-child(2),.tab.active .sp-card:nth-child(2),.tab.active .brand-card:nth-child(2){animation-delay:.05s}
+.tab.active .tile-card:nth-child(3),.tab.active .sp-card:nth-child(3),.tab.active .brand-card:nth-child(3){animation-delay:.1s}
+.tab.active .tile-card:nth-child(4),.tab.active .sp-card:nth-child(4),.tab.active .brand-card:nth-child(4){animation-delay:.15s}
+.tile-card,.sp-card,.ls-card,.tpl-card,.brand-card,.ds-room{
+  transition:transform .3s var(--ease-spring),box-shadow .3s ease,border-color .3s ease}
+.tile-card:hover,.sp-card:hover,.ls-card:hover,.tpl-card:hover,.brand-card:hover,.ds-room:hover{
+  transform:translateY(-3px);box-shadow:var(--sh-md);border-color:var(--acc)}
+.tile-card .thumb,.sp-card img,.ls-card img,.ds-room img{transition:transform .5s var(--ease-out)}
+.tile-card:hover .thumb,.sp-card:hover img,.ls-card:hover img{transform:scale(1.045)}
+.tile-card{overflow:hidden}.sp-card{overflow:hidden}.ls-card{overflow:hidden}
+
+/* دکمه‌ها: اصلی لاجوردی روز / طلایی شب؛ «gold» واقعاً طلایی با متن تیره */
+.btn{position:relative;overflow:hidden;border-radius:17px;font-weight:900;min-height:50px;
+  transition:transform .24s var(--ease-spring),box-shadow .24s ease,filter .24s ease}
+.btn::after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);
+  transform:translateX(130%);transition:transform .65s var(--ease-out)}
+.btn:hover::after,.btn:active::after{transform:translateX(-130%)}
+.btn:active{transform:scale(.965,1.02)}
+.btn.primary{background:linear-gradient(150deg,#2a55d6,#1a3fae 60%,#122c7d);color:#fff;
+  box-shadow:0 10px 26px rgba(26,63,174,.4),inset 0 1px 0 rgba(255,255,255,.55)}
+html.dark .btn.primary{background:linear-gradient(150deg,#ffe9a8,#f2c94c 55%,#c9930f);color:#171204;
+  box-shadow:0 10px 28px rgba(242,201,76,.4),inset 0 1px 0 rgba(255,255,255,.7)}
+.btn.gold{background:linear-gradient(150deg,#ffe9a8,#e9b93c 55%,#c9930f);color:#171204;
+  box-shadow:0 10px 26px rgba(201,147,15,.42),inset 0 1px 0 rgba(255,255,255,.75)}
+.btn.ghost{background:var(--glass);border:1.5px solid var(--glass-line);color:var(--ink);box-shadow:var(--sh-sm)}
+.btn.ghost:hover{border-color:var(--acc);color:var(--acc-deep)}
+.btn.danger{background:#fdecea;color:#8f1d12;border:1.5px solid #f0b8ae}
+html.dark .btn.danger{background:rgba(255,120,95,.16);color:#ffb3a3;border-color:rgba(255,140,115,.55)}
+.btn:disabled{opacity:.62;filter:none;cursor:wait}
+.btn-ghost{background:var(--glass);border:1.5px solid var(--glass-line);color:var(--ink);font-weight:800;min-height:42px}
+html.dark .btn-ghost{background:var(--glass);color:var(--ink);border-color:rgba(242,201,76,.4)}
+.btn-ghost.is-cta,html.dark .btn-ghost.is-cta{background:linear-gradient(150deg,#ffe9a8,#e9b93c 55%,#c9930f);color:#171204;border-color:transparent}
+
+/* چیپ‌ها و سگمنت‌ها */
+.type-chip,.chip,.slot-chip,.wall-face-chip,.brand-row .chip{
+  background:var(--glass);border:1.5px solid var(--glass-line);color:var(--ink);
+  font-weight:800;box-shadow:var(--sh-sm);
+  transition:transform .24s var(--ease-spring),background .22s ease,color .22s ease,border-color .22s ease}
+.type-chip:active,.chip:active,.slot-chip:active{transform:scale(.94,1.05)}
+.type-chip.active,.chip.active,.brand-row .chip.on,.wall-face-chip.active,.seg.active,.hud3 .chip3.active{
+  background:linear-gradient(150deg,#2a55d6,#1a3fae);color:#fff;border-color:transparent;
+  box-shadow:0 7px 20px rgba(26,63,174,.4),inset 0 1px 0 rgba(255,255,255,.5)}
+html.dark .type-chip.active,html.dark .chip.active,html.dark .brand-row .chip.on,
+html.dark .wall-face-chip.active,html.dark .seg.active,html.dark .hud3 .chip3.active{
+  background:linear-gradient(150deg,#ffe9a8,#f2c94c 55%,#c9930f);color:#171204;
+  box-shadow:0 7px 20px rgba(242,201,76,.42),inset 0 1px 0 rgba(255,255,255,.65)}
+html.dark .type-chip,html.dark .chip,html.dark .slot-chip,html.dark .wall-face-chip,html.dark .brand-row .chip{
+  background:var(--glass);border-color:rgba(242,201,76,.34);color:var(--ink)}
+#viewToggle,.canvas-tools,.hud3 .chip3{background:var(--glass);border:1.5px solid var(--glass-line);
+  -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
+.seg{color:var(--ink2);font-weight:900}
+.tool{background:var(--acc-soft);color:var(--ink);border:1px solid var(--glass-line)}
+
+/* فیلدها: لمس‌پذیر، خوانا، فوکوس طلایی/لاجوردی */
+.field label{font-size:12.5px;font-weight:800;color:var(--ink2)}
+.field input[type=number],.field input[type=text],.field input[type=tel],.field select,.tile-search,.tile-select{
+  min-height:48px;font-size:14.5px;font-weight:700;color:var(--ink);
+  background:rgba(255,255,255,.92);border:1.5px solid var(--line2);border-radius:15px}
+html.dark .field input[type=number],html.dark .field input[type=text],html.dark .field input[type=tel],
+html.dark .field select,html.dark .tile-search,html.dark .tile-select{
+  background:rgba(255,255,255,.07);border-color:rgba(242,201,76,.42);color:var(--ink)}
+.field input:focus,.field select:focus,.tile-search:focus{
+  border-color:var(--lapis);box-shadow:0 0 0 4px rgba(26,63,174,.18);background:#fff}
+html.dark .field input:focus,html.dark .field select:focus,html.dark .tile-search:focus{
+  border-color:var(--gold);box-shadow:0 0 0 4px rgba(242,201,76,.22);background:rgba(255,255,255,.1)}
+::placeholder{color:var(--ink3);opacity:1}
+.check{font-size:13px;font-weight:700;color:var(--ink2)}
+input[type=range]{accent-color:var(--acc)}
+
+/* ممیزی خوانایی: هیچ متن کم‌رنگ/opacity‌دار/ریز نمی‌ماند */
+.hint,.tpl-head span,.tpl-card .sz,.stat .k,.tile-card .meta span,.brand-note,
+.ds-pair figcaption i,.ds-only-in i,.ds-pal-label,.spz-count,.spz-hint,.tile-shown,
+.ru-tool-label,#ruPieceInfo,.album-tile-name,.store-meter-txt,.hint3,.load3 small{
+  opacity:1;color:var(--ink2);font-weight:700}
+.hint{font-size:12.5px;line-height:1.95}
+.tpl-card .sz{font-size:11px}.stat .k{font-size:11.5px}
+.tile-card .meta span{font-size:11.5px}.brand-note{font-size:12px;line-height:1.8}
+.ds-pair figcaption i,.ds-only-in i{font-size:11.5px}
+.album-tile-name{font-size:11.5px;color:var(--ink)}
+.spz-empty{color:var(--ink2);font-weight:700;background:rgba(138,95,0,.09)}
+html.dark .spz-empty{background:rgba(242,201,76,.1)}
+.spz-thumb{color:var(--ink2);background:var(--acc-soft)}
+.brand-stats{color:var(--ink2);font-weight:700;font-size:11.5px}
+.brand-badge{background:var(--acc-soft);color:var(--acc-deep);border:1px solid var(--glass-line);font-weight:900}
+.brand-new{color:#0f6b2e}html.dark .brand-new{color:#6fe39a}
+.stat .v{color:var(--ink)}.stat .v.gold{color:var(--acc-deep)}
+.stat-group-h{color:var(--acc-deep);font-size:12.5px}
+.about-txt{color:var(--ink2);font-size:13.5px}.about-txt b{color:var(--acc-deep)}
+.ds-step{color:var(--ink2);font-weight:700}.ds-step.done{color:var(--ink)}
+.ds-match{color:#5c3f00;background:#fdf0cd;border:1.5px solid #d9b44a;font-weight:900}
+html.dark .ds-match{color:#ffd970;background:rgba(242,201,76,.16);border-color:rgba(242,201,76,.55)}
+.ds-stats{color:var(--ink);font-weight:800;background:rgba(138,95,0,.09);border:1px solid var(--glass-line)}
+html.dark .ds-stats{background:rgba(242,201,76,.1);color:var(--ink)}
+.ds-prog{background:rgba(138,95,0,.16)}
+.ds-prog i{background:linear-gradient(90deg,var(--lapis),var(--gold))}
+.ls-stats{background:rgba(26,63,174,.09);border:1.5px solid rgba(26,63,174,.35);color:var(--ink);font-weight:800}
+html.dark .ls-stats{background:rgba(242,201,76,.1);border-color:rgba(242,201,76,.45)}
+.spz-drop{border:2px dashed var(--line2);color:var(--ink2);font-weight:800;background:rgba(138,95,0,.06)}
+html.dark .spz-drop{border-color:rgba(242,201,76,.5);background:rgba(242,201,76,.07);color:var(--ink2)}
+.spz-drop.is-over{border-color:var(--lapis);background:rgba(26,63,174,.12)}
+html.dark .spz-drop.is-over{border-color:var(--gold);background:rgba(242,201,76,.16)}
+.tile-card .use{background:rgba(255,253,247,.94);color:var(--ink);border:1px solid var(--glass-line);font-weight:900}
+html.dark .tile-card .use{background:rgba(16,15,13,.92);color:var(--ink);border-color:rgba(242,201,76,.45)}
+.fav-btn{background:rgba(16,13,6,.72);color:#fff;border:1px solid rgba(255,233,168,.5)}
+.fav-btn.on{background:linear-gradient(150deg,#ffe9a8,#d9a91f);color:#171204}
+.ls-badge{background:linear-gradient(150deg,#ffe9a8,#d9a91f);color:#171204}
+.brandtag{background:rgba(16,13,6,.85);color:#ffe9a8;border:1px solid rgba(242,201,76,.5)}
+.tile-card .meta .tile-ph{color:#5c3f00;background:#fdf0cd;border:1.5px solid #d9b44a;font-size:11px}
+html.dark .tile-card .meta .tile-ph{color:#ffd970;background:rgba(242,201,76,.16);border-color:rgba(242,201,76,.55)}
+.store-meter-txt b{color:var(--ink)}
+.ru-tools{border:1.5px solid var(--glass-line);background:rgba(138,95,0,.06)}
+html.dark .ru-tools{border-color:rgba(242,201,76,.4);background:rgba(242,201,76,.07)}
+.ru-tool.is-on{background:linear-gradient(150deg,#ffe9a8,#d9a91f)!important;color:#171204!important}
+#ruStatus{color:var(--acc-deep)}
+.ls-card.ls-add{border:2px dashed var(--line2);background:rgba(138,95,0,.06);color:var(--ink)}
+html.dark .ls-card.ls-add{border-color:rgba(242,201,76,.55);background:rgba(242,201,76,.08);color:var(--ink)}
+.ls-add-ico{color:var(--acc-deep)}
+.ls-card.ls-add .ls-meta i{opacity:1;color:var(--ink2);font-weight:700}
+
+/* دستیار و مودال و تست */
+.assist-fab{background:linear-gradient(150deg,#2a55d6,#1a3fae);color:#fff;font-weight:900;
+  border:1.5px solid rgba(255,233,168,.65);
+  box-shadow:0 12px 30px rgba(26,63,174,.42),inset 0 1px 0 rgba(255,255,255,.5)}
+html.dark .assist-fab{background:linear-gradient(150deg,#ffe9a8,#f2c94c 55%,#c9930f);color:#171204}
+.assist-badge{background:var(--acc-soft);color:var(--acc-deep);border:1.5px solid var(--glass-line);font-weight:900}
+.assist-badge.online{background:#dff5e6;color:#0f5c2a;border-color:#7cc79a}
+html.dark .assist-badge.online{background:rgba(60,200,110,.18);color:#8ff0b3;border-color:rgba(110,230,160,.5)}
+.assist-msg.bot{background:rgba(255,255,255,.85);border:1.5px solid var(--glass-line);color:var(--ink)}
+html.dark .assist-msg.bot{background:rgba(255,255,255,.06);border-color:rgba(242,201,76,.35)}
+.assist-msg.user{background:linear-gradient(150deg,#2a55d6,#1a3fae);color:#fff}
+html.dark .assist-msg.user{background:linear-gradient(150deg,#ffe9a8,#d9a91f);color:#171204}
+.assist-msg.bot ul{color:var(--ink2);font-weight:600}
+.assist-tag{background:var(--acc-soft);color:var(--acc-deep);font-weight:900}
+.modal{background:rgba(18,13,4,.52);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html.dark .modal{background:rgba(0,0,0,.74)}
+.modal-sheet{background:var(--glass);border:1.5px solid var(--glass-line);border-bottom:none;
+  box-shadow:0 -18px 60px rgba(60,42,4,.35),inset 0 1px 0 rgba(255,255,255,.85)}
+html.dark .modal-sheet{background:var(--glass);border-color:rgba(242,201,76,.4)}
+.modal-head h3{font-size:16.5px;font-weight:900}
+.tm-src-toggle{background:rgba(138,95,0,.12);border:1px solid var(--glass-line)}
+html.dark .tm-src-toggle{background:rgba(242,201,76,.12)}
+.tm-src-toggle .seg.active{background:#fff;color:var(--acc-deep);box-shadow:var(--sh-sm)}
+html.dark .tm-src-toggle .seg.active{background:#26241e;color:#ffd970}
+.toast{background:rgba(20,16,8,.96);color:#fff6df;border:1.5px solid rgba(242,201,76,.6);
+  font-weight:800;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+#updateBar{background:linear-gradient(150deg,#ffe9a8,#e9b93c 55%,#c9930f);color:#171204;
+  border:1.5px solid rgba(122,82,0,.45)}
+.load3{background:linear-gradient(160deg,rgba(14,12,9,.92),rgba(28,22,10,.94));color:#fff6df}
+.load3 small{color:#eadcb6}
+
+/* موزاییک در حال بارگذاری: برق آرام روی جای‌نگین */
+@keyframes kcShimmer{from{background-position:130% 0}to{background-position:-30% 0}}
+.tile-card .thumb-gen,.album-tile .thumb-gen{
+  background:linear-gradient(115deg,rgba(138,95,0,.14) 40%,rgba(255,233,168,.55) 50%,rgba(138,95,0,.14) 60%),
+   repeating-linear-gradient(0deg,transparent 0 23px,rgba(138,95,0,.22) 23px 24px),
+   repeating-linear-gradient(90deg,transparent 0 23px,rgba(138,95,0,.22) 23px 24px),#f3e8cd;
+  background-size:220% 100%,auto,auto,auto;animation:kcShimmer 2.2s ease-in-out infinite}
+html.dark .tile-card .thumb-gen{background:linear-gradient(115deg,rgba(242,201,76,.12) 40%,rgba(255,233,168,.34) 50%,rgba(242,201,76,.12) 60%),
+   repeating-linear-gradient(0deg,transparent 0 23px,rgba(242,201,76,.2) 23px 24px),
+   repeating-linear-gradient(90deg,transparent 0 23px,rgba(242,201,76,.2) 23px 24px),#1c1a15;
+  background-size:220% 100%,auto,auto,auto}
+
+/* احترام کامل به کاهش حرکت + سرعت انبار: هیچ انیمیشنی نمی‌ماند */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;
+    transition-duration:.001s!important;scroll-behavior:auto!important}
+  .btn::after{display:none}
+  .tile-card:hover,.sp-card:hover,.ls-card:hover,.tpl-card:hover,.brand-card:hover,.ds-room:hover{transform:none}
+  .tile-card:hover .thumb,.sp-card:hover img,.ls-card:hover img{transform:none}
+}
