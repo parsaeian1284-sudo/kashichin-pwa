@@ -5,10 +5,10 @@ const require = createRequire(import.meta.url);
 const F = require('../lib/tilefilter.js');
 
 const TILES = [
-  { id: 'a', name: 'مرمر کرم شاهان', brand: 'گهرفام', w: 60, h: 60, pattern: 'marble', added: 100 },
-  { id: 'b', name: 'گرانیت مشکی یزد', brand: 'گهرفام', w: 80, h: 80, pattern: 'speckle', added: 300 },
-  { id: 'c', name: 'چوب بلوط روشن', brand: 'حافظ', w: 20, h: 120, pattern: 'wood', added: 200 },
-  { id: 'd', name: 'مرمر سفید کلاکاتا', brand: 'حافظ', w: 60, h: 60, pattern: 'marble', added: 400 },
+  { id: 'a', name: 'مرمر کرم شاهان', brand: 'حافظ', w: 60, h: 60, pattern: 'marble', added: 100 },
+  { id: 'b', name: 'گرانیت مشکی یزد', brand: 'حافظ', w: 80, h: 80, pattern: 'speckle', added: 300 },
+  { id: 'c', name: 'چوب بلوط روشن', brand: 'امین', w: 20, h: 120, pattern: 'wood', added: 200 },
+  { id: 'd', name: 'مرمر سفید کلاکاتا', brand: 'امین', w: 60, h: 60, pattern: 'marble', added: 400 },
   { id: 'e', name: 'سفید مات', brand: 'ستاره', w: 30, h: 60, pattern: 'solid', added: 50 },
 ];
 
@@ -64,7 +64,7 @@ test('matchesQuery with no tokens matches everything', () => {
 });
 
 test('matchesQuery searches brand and pattern too', () => {
-  assert.equal(F.matchesQuery(TILES[2], F.tokenize('حافظ')), true);
+  assert.equal(F.matchesQuery(TILES[2], F.tokenize('امین')), true);
   assert.equal(F.matchesQuery(TILES[2], F.tokenize('wood')), true);
 });
 
@@ -87,9 +87,9 @@ test('listSizes ignores junk tiles — negative control', () => {
 /* ---------------- فیلتر ---------------- */
 
 test('filterTiles by brand', () => {
-  const r = F.filterTiles(TILES, { brand: 'گهرفام' });
+  const r = F.filterTiles(TILES, { brand: 'حافظ' });
   assert.equal(r.length, 2);
-  assert.ok(r.every(t => t.brand === 'گهرفام'));
+  assert.ok(r.every(t => t.brand === 'حافظ'));
 });
 
 test('filterTiles by size excludes near-misses', () => {
@@ -108,7 +108,7 @@ test('filterTiles by favourites uses the id set', () => {
 });
 
 test('filterTiles combines every criterion (AND across filters)', () => {
-  const r = F.filterTiles(TILES, { brand: 'حافظ', size: '60x60', query: 'مرمر' });
+  const r = F.filterTiles(TILES, { brand: 'امین', size: '60x60', query: 'مرمر' });
   assert.equal(r.length, 1);
   assert.equal(r[0].id, 'd');
   // کنترل منفی: برند نادرست نباید نتیجه بدهد

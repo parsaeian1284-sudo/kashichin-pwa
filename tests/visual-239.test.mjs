@@ -16,9 +16,9 @@ const pkg = JSON.parse(read('package.json'));
 const v239 = css.slice(css.indexOf('v2.39'));
 
 test('v2.39 version is consistent in package, shell and service worker', () => {
-  assert.equal(pkg.version, '2.63.0');
-  assert.match(html, /id="appVer">v2.63</);
-  assert.match(sw, /empars-v2.63-r1/);
+  assert.equal(pkg.version, '2.64.0');
+  assert.match(html, /id="appVer">v2.64</);
+  assert.match(sw, /empars-v2.64-r1/);
   assert.ok(!html.includes('v2.39</span>'), 'old version label must be gone');
 });
 

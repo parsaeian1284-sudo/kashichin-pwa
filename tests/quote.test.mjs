@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const Q = require('../lib/quote.js');
 
-const TILE = { id: 't1', name: 'مرمر کرم', brand: 'گهرفام', w: 60, h: 60, perBox: 4, boxM2: 1.44, priceM2: 350000 };
+const TILE = { id: 't1', name: 'مرمر کرم', brand: 'حافظ', w: 60, h: 60, perBox: 4, boxM2: 1.44, priceM2: 350000 };
 
 /* ---------------- ردیف ---------------- */
 

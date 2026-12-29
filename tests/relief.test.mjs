@@ -198,7 +198,7 @@ test('lightFromNormal leaves flat surfaces untouched — negative control', () =
 /* ---------------- ترکیب واقع‌گرایی ---------------- */
 
 test('a full tile pass stays within safe limits and varies — end to end', () => {
-  const r = R.rng(R.hashStr('goharfam/marble-03'));
+  const r = R.rng(R.hashStr('hafez/marble-03'));
   const tones = [], lights = [];
   for (let i = 0; i < 200; i++) {
     tones.push(R.toneFactor(r, R.DEFAULT_RELIEF.toneAmount));

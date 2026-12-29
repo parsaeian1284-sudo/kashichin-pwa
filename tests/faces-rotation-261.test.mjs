@@ -9,10 +9,10 @@ test('v2.63 each face adjustable: own photo, company and rotation kept', () => {
   a = SA.assign(a, 'floor', { name: 'پرادو ۲۰۱', size: '60×60', w: 60, h: 60,
     companyId: 'setareh', companyName: 'ستاره', rot: 90, tileData: 'data:image/jpeg;base64,xx' });
   a = SA.assign(a, 'facing', { name: 'موزاییک', size: '30×30', w: 30, h: 30,
-    companyId: 'goharfam', companyName: 'گهرفام', rot: 270 });
+    companyId: 'hafez', companyName: 'حافظ', rot: 270 });
   const n = SA.normalize(a);
   assert.equal(n.floor.rot, 90); assert.equal(n.floor.companyName, 'ستاره');
-  assert.equal(n.facing.rot, 270); assert.equal(n.facing.companyId, 'goharfam');
+  assert.equal(n.facing.rot, 270); assert.equal(n.facing.companyId, 'hafez');
   assert.equal(SA.normalize({ floor: { name: 'x', rot: 45 } }).floor.rot, 0);
   const panels = SA.panels(a, 'plain');
   assert.match(panels.floor, /rotated 90 degrees/);
@@ -36,6 +36,6 @@ test('v2.63 wiring: wizard rotation per face incl. floor, offline draw rotates',
   assert.match(env, /rotateTex\(t, rot \|\| 0\)/);
   assert.match(env, /texForLayoutOf\(surfTexture\(a\), a\.rot\)/);
   assert.match(mobo, /p\.rotateSurface && env\.rotateSurface/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.63.0');
-  assert.match(read('sw.js'), /empars-v2\.63-r1/);
+  assert.equal(JSON.parse(read('package.json')).version, '2.64.0');
+  assert.match(read('sw.js'), /empars-v2\.64-r1/);
 });

@@ -16,7 +16,6 @@
 - `lib/ratelimit.js` — محدودساز نرخ درخواست (پنجرهٔ لغزان) برای `api/assist.js`
 - `api/assist.js` — تابع سرورلس Vercel برای دستیار آنلاین (با rate limit و سقف بدنه)
 - `sw.js` — سرویس‌ورکر برای کش آفلاین (فقط پوسته precache می‌شود)
-- `tiles/brands.json` و `tiles/img/<brand>/albums/default/album.json` — کاتالوگ برندها (ستاره، امین، حافظ، گهرفام، ALI) و فضاهای آماده
 - `assets/models/` و `assets/pbr/` — مدل‌های GLB و تکسچرهای PBR/HDRI برای نمای سه‌بعدی (کش در حال اجرا)
 - `tools/build_masks.py` — ابزار تولید ماسک مبلمان برای فضاهای زنده (خروجی بررسی در `tools/out/`)
 

@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import CE from '../lib/company-env.js';
-test('five companies, three main', () => {
-  assert.deepEqual(CE.COMPANIES.map(c=>c.id), ['setareh','amin','hafez','goharfam','nano']);
+test('four companies, three main', () => {
+  assert.deepEqual(CE.COMPANIES.map(c=>c.id), ['setareh','amin','hafez','nano']);
   assert.deepEqual(CE.COMPANIES.filter(c=>c.main).map(c=>c.id), ['setareh','amin','hafez']);
 });
 test('all ten environments and mapping', () => {
   assert.equal(CE.ENVS.length, 10);
-  assert.ok(CE.envsFor('goharfam').some(e=>e.id==='pool-inside'));
+  assert.ok(CE.envsFor('nano').some(e=>e.id==='traditional'));
   assert.ok(CE.envsFor('nano').some(e=>e.id==='traditional'));
   assert.ok(!CE.envsFor('setareh').some(e=>e.id==='pool-inside'));
 });

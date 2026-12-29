@@ -2,7 +2,6 @@
  "version": 4,
  "updated": "2026-12-28",
  "order": [
-  "goharfam",
   "hafez",
   "setareh",
   "ali",
@@ -61,32 +60,6 @@
    "spaces": null,
    "totals": {
     "count": 8,
-    "sizeKB": 0
-   },
-   "limit": {
-    "count": 600,
-    "sizeKB": 30720
-   }
-  },
-  {
-   "slug": "goharfam",
-   "name": "گهرفام",
-   "note": "پرسلان استخری و تک‌رنگ — عکس‌ها فعلاً طرح تولیدی‌اند تا عکس واقعی برسد",
-   "albums": [
-    {
-     "id": "default",
-     "title": "آلبوم گهرفام — پرسلان و استخری",
-     "count": 6,
-     "sizeKB": 0,
-     "limit": {
-      "count": 150,
-      "sizeKB": 5120
-     }
-    }
-   ],
-   "spaces": null,
-   "totals": {
-    "count": 6,
     "sizeKB": 0
    },
    "limit": {

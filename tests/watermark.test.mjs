@@ -23,13 +23,13 @@ test('MFS black logo: transparent, a bit smaller, on photo bottom corner', () =>
   assert.match(src, /drawCorner/);
 });
 
-test('no brand text under exported photos; EMPARS stays at app top', () => {
+test('no brand text under exported photos; Holding Saman at app top', () => {
   const env = read('env.js');
   assert.doesNotMatch(env, /H \+ 110/); // no bar under the photo
   assert.match(env, /drawCorner\(x, W, H/);
   assert.doesNotMatch(read('designer.js'), /طراحی‌شده با استودیوی هوشمند هلدینگ سامان/);
   assert.doesNotMatch(read('plan.js'), /tail \+ ' · مقادیر/);
-  assert.match(read('index.html'), /brand-mark[\s\S]*?empars-mark[\s\S]*?<h1 dir=\"ltr\">EMPARS<\/h1>/);
+  assert.match(read('index.html'), /brand-mark[\s\S]*?saman-logo\.png[\s\S]*?<h1>هلدینگ سامان<\/h1>/);
 });
 
 test('MFS alone, transparent, in settings bottom and every image export path', () => {

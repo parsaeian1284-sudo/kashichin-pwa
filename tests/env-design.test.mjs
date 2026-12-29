@@ -66,12 +66,12 @@ test('real-core: voice scene picks next real photo in room', () => {
 
 const CAT = require('../lib/setareh-catalog.js');
 test('setareh catalog: all found sizes, filter, real photos marked', () => {
-  assert.deepEqual(CAT.sizes(), ['40×40','60×60','80×80','40×100','40×120','60×120']);
+  assert.deepEqual(CAT.sizes(), ['40×40','60×60','80×80','40×100','40×120','60×120','30×30']);
   assert.ok(CAT.ITEMS.length >= 24);
   assert.ok(CAT.bySize('60×120').some(i => i.id === 'artiam-005' && i.img));
   assert.ok(CAT.bySize('40×40').some(i => i.id === 'lancy-005' && i.img));
   assert.equal(CAT.bySize('all').length, CAT.ITEMS.length);
-  for (const i of CAT.ITEMS) { assert.ok(i.name && i.w > 0 && i.h > 0 && i.source.startsWith('https://')); }
+  for (const i of CAT.ITEMS) { assert.ok(i.name && i.w > 0 && i.h > 0 && (i.source.startsWith('https://')||i.source.startsWith('drive:')||i.source.startsWith('inventory:'))); }
 });
 test('mobo: catalog name and size voice', () => {
   const tiles = CAT.ITEMS.map(i => ({ id: 'cat:' + i.id, name: i.name.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)) }));

@@ -8,7 +8,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('tiles/brands.json + album.json are valid and every image exists', () => {
   const brands = JSON.parse(fs.readFileSync(path.join(ROOT, 'tiles/brands.json'), 'utf8'));
-  assert.ok(Array.isArray(brands.brands) && brands.brands.length >= 5, 'brands.json should list >= 5 companies');
+  assert.ok(Array.isArray(brands.brands) && brands.brands.length >= 4, 'brands.json should list >= 4 companies');
   assert.ok(Array.isArray(brands.order) && brands.order.length, 'brands.json must define order');
 
   // هر slug در order باید در brands باشد، و برعکس (بدون شرکت یتیم)
@@ -57,7 +57,7 @@ test('tiles/brands.json + album.json are valid and every image exists', () => {
   /* v2.22: کاربر کاتالوگ را خالی کرد تا عکس خودش را بگذارد؛ قاعده عوض شد:
    * هر ۵ شرکت باید دست‌کم یک نمونه داشته باشند (ساختار نمرده) ولی دیگر
    * صدها کاشی‌ای که عکسشان اشتباه بود وجود ندارد. */
-  assert.equal(brands.brands.length, 5, `expected 5 brands, found ${brands.brands.length}`);
+  assert.equal(brands.brands.length, 4, `expected 4 brands, found ${brands.brands.length}`);
   for (const b of brands.brands) {
     const n = b.albums.reduce((m, a) => m + (+a.count || 0), 0);
     assert.ok(n >= 1, `brand ${b.slug} has no tiles — the upload entry point needs one row to exist`);

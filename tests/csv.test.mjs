@@ -90,7 +90,7 @@ test('build survives junk input without throwing', () => {
 /* ---------------- جدول پیشنهاد ---------------- */
 
 const ROWS = [
-  { name: 'مرمر کرم', brand: 'گهرفام', w: 60, h: 60, areaM2: 19.2, wastePct: 10, withWasteM2: 21.12,
+  { name: 'مرمر کرم', brand: 'حافظ', w: 60, h: 60, areaM2: 19.2, wastePct: 10, withWasteM2: 21.12,
     boxes: 15, tiles: 60, pricePerM2: 350000, pricePerBox: 504000, total: 7560000 },
   { name: 'سنگ طوسی', brand: 'حافظ', w: 60, h: 120, areaM2: 12, wastePct: 10, withWasteM2: 13.2,
     boxes: 10, tiles: 60, pricePerM2: 420000, pricePerBox: 604800, total: 6048000 },
