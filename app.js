@@ -1319,7 +1319,7 @@ function closeAlbumPanel() {
 }
 
 /* ---------- گالری کاشی‌ها ---------- */
-const BRAND_ORDER = ['گهرفام', 'حافظ', 'ستاره میبد', 'امین'];
+const BRAND_ORDER = ['حافظ', 'ستاره میبد', 'امین'];
 function tileBrands() {
   const set = [];
   (db.tiles || []).forEach(t => { const b = t.brand || 'سایر'; if (!set.includes(b)) set.push(b); });

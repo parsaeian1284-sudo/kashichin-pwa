@@ -17,7 +17,7 @@
   const state = {
     sceneId: 'ls-living-cream', room: 'living', layout: 'brick', grout: 2,
     cols: 5, crop: 6, rotate: 0, compare: false, split: .5,
-    company: 'EMPARS', tileName: '', tileData: '', logoData: '', groutColor: '#d8d2c4', catalogId: '', catalogSize: 'all', tileW: 60, tileH: 60, surface: 'floor', decor: [], tileScale: 1, tileRot: false, design: DP ? DP.normalize(null) : {}, customImg: '', customQuad: null, cornerEdit: false, calc: { roomW: 350, roomL: 400, waste: 10, perCarton: 0 }, cmpA: 0, cmpB: 1, companyId: 'all', envId: 'living-floor', assignments: SA ? SA.empty() : {}, activeSurface: 'floor',
+    company: 'EMPARS', tileName: '', tileData: '', logoData: '', groutColor: '#d8d2c4', catalogId: '', catalogSize: 'all', catalogCompany: 'all', tileW: 60, tileH: 60, surface: 'floor', decor: [], tileScale: 1, tileRot: false, design: DP ? DP.normalize(null) : {}, customImg: '', customQuad: null, cornerEdit: false, calc: { roomW: 350, roomL: 400, waste: 10, perCarton: 0 }, cmpA: 0, cmpB: 1, companyId: 'all', envId: 'living-floor', assignments: SA ? SA.empty() : {}, activeSurface: 'floor',
   };
   try {
     const old = JSON.parse(localStorage.getItem('kcEnv231') || '{}');
@@ -504,7 +504,7 @@
   let assignReturnPicker = false;
   function companyInfo() {
     if (!CE || !CE.designerInfo) return null;
-    return CE.designerInfo(state.catalogId ? 'setareh' : state.companyId);
+    const ci = state.catalogId && CAT ? CAT.find(state.catalogId) : null; return CE.designerInfo(ci ? ci.company : state.companyId);
   }
   function currentSnapshot() {
     const co = companyInfo();
@@ -557,7 +557,7 @@
   }
   async function assignCatalogTo(surface, item, opts) {
     if (!item) return null;
-    state.catalogId = item.id; state.companyId = 'setareh'; state.tileName = item.name + ' · ' + item.size;
+    state.catalogId = item.id; state.companyId = item.company || 'setareh'; state.tileName = item.name + ' · ' + item.size;
     state.tileW = item.w; state.tileH = item.h; state.tileScale = 1; state.groutColor = '#d8d2c4';
     if (item.img) {
       try { const im = await loadImg(item.img); const c = document.createElement('canvas');
@@ -567,7 +567,7 @@
     } else texture = catalogTexture(item);
     surfTex[item.id] = texture;
     state.tileData = texture.toDataURL('image/jpeg', .86);
-    assignSurface(surface, { catalogId: item.id, companyId: 'setareh', companyName: 'ستاره', name: item.name, size: item.size,
+    assignSurface(surface, { catalogId: item.id, companyId: item.company || 'setareh', companyName: item.companyFa || 'ستاره', name: item.name, size: item.size,
       w: item.w, h: item.h, base: item.base, vein: item.vein, tileData: '' }, opts);
     syncCatalog();
     if (assignReturnPicker) { assignReturnPicker = false; setMore(false); enterPicker(); }
@@ -691,10 +691,14 @@
   function syncCatalog() {
     if (!CAT) return;
     const sz = $('#envSizes'), box = $('#envCatalog'); if (!sz || !box) return;
-    sz.innerHTML = ['all', ...CAT.sizes()].map(v =>
+    const coBox = $('#envCatalogCompanies');
+    if (coBox) { coBox.innerHTML = [{id:'all',name:'همه شرکت‌ها'}, ...CAT.companies()].map(c =>
+      `<button type="button" class="env-chip${(state.catalogCompany||'all') === c.id ? ' active' : ''}" data-company="${c.id}">${c.name}</button>`).join('');
+      coBox.querySelectorAll('[data-company]').forEach(b => b.addEventListener('click', () => { state.catalogCompany = b.dataset.company; state.catalogSize = 'all'; save(); syncCatalog(); })); }
+    sz.innerHTML = ['all', ...CAT.sizes(state.catalogCompany)].map(v =>
       `<button type="button" class="env-chip${state.catalogSize === v ? ' active' : ''}" data-size="${v}">${v === 'all' ? 'همه سایزها' : v.replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d])}</button>`).join('');
     sz.querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => { state.catalogSize = b.dataset.size; save(); syncCatalog(); }));
-    const catItems = CAT.bySize(state.catalogSize).slice().sort((a, b) =>
+    const catItems = CAT.bySize(state.catalogSize, state.catalogCompany).slice().sort((a, b) =>
       (a.w * a.h) - (b.w * b.h) || a.w - b.w || a.name.localeCompare(b.name, 'fa'));
     let lastSize = '';
     box.innerHTML = catItems.map(it => {
@@ -704,7 +708,7 @@
       return head +
       `<button type="button" class="env-cat${state.catalogId === it.id ? ' active' : ''}" data-id="${it.id}">
         ${it.img ? `<img src="${it.img}" alt="${it.name}" loading="lazy">` : `<span class="env-cat-sw" style="background:linear-gradient(135deg,${it.base} 55%,${it.vein})"></span>`}
-        <b>${it.name}</b><small>${it.size.replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d])}${it.finish ? ' · ' + it.finish : ''}${it.img ? '' : ' · عکس در راه'}</small></button>`; }).join('');
+        <b>${it.name}</b><small>${it.companyFa || ''} · ${it.size.replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d])}${it.faces && it.faces.length > 1 ? ' · ' + fa(it.faces.length) + ' فیس' : ''}${it.finish ? ' · ' + it.finish : ''}${it.img ? '' : ' · عکس در راه'}</small></button>`; }).join('');
     box.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', () => applyCatalog(CAT.find(b.dataset.id))));
   }
 
@@ -1170,7 +1174,7 @@
     }
     const c = CE.company(state.companyId);
     const note = $('#envCompanyNote');
-    if (note) note.textContent = c ? c.name + ' — ' + c.note : 'ستاره، امین و حافظ اصلی‌اند؛ گهرفام استخری و نانو سرامیک تزئینی است.';
+    if (note) note.textContent = c ? c.name + ' — ' + c.note : 'ستاره، امین و حافظ اصلی‌اند؛ نانو سرامیک تزئینی است.';
     if (grid) {
       grid.innerHTML = CE.envsFor(state.companyId).map(e =>
         `<button type="button" class="env-envcard${state.envId===e.id?' active':''}" data-env="${e.id}">
@@ -1302,7 +1306,7 @@
   if (nameEl) { nameEl.value = state.company; nameEl.addEventListener('input', () => { state.company = nameEl.value; save(); draw(); syncBrand(); }); }
   function syncBrand() {
     const h = document.querySelector('.brand-txt h1');
-    if (h && state.company.trim()) { const c = state.company.trim(); h.textContent = c; }
+    if (h) h.textContent = 'هلدینگ سامان'; /* سربرگ ثابت است؛ نام شرکت برای خروجی است */
   }
   $('#envTileBtn').addEventListener('click', () => { assignReturnPicker = true; tileInput.click(); });
   const sheet = $('#envSheet'), handle = $('#envHandle');
@@ -1361,7 +1365,7 @@
   function wzCatalogOptions(selectedId) {
     if (!CAT) return '';
     const bySize = {};
-    for (const it of CAT.ITEMS) (bySize[it.size] = bySize[it.size] || []).push(it);
+    for (const it of CAT.ITEMS.filter(i => !state.companyId || state.companyId === 'all' || i.company === state.companyId)) (bySize[it.size] = bySize[it.size] || []).push(it);
     const sizes = Object.keys(bySize).sort((a, b) => {
       const pa = a.split('×').map(Number), pb = b.split('×').map(Number);
       return (pa[0] * pa[1]) - (pb[0] * pb[1]) || pa[0] - pb[0];

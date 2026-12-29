@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f4ef">
 <script>
-(function(){try{localStorage.setItem('kcDark','0');}catch(e){}document.documentElement.classList.remove('dark');})();/* v2.63 فقط یک تم روز شیک */
+(function(){try{localStorage.setItem('kcDark','0');}catch(e){}document.documentElement.classList.remove('dark');})();/* v2.64 فقط یک تم روز شیک */
 </script>
 <meta name="description" content="EMPARS — استودیوی لوکس طراحی، چیدمان و پیش‌نمایش سه‌بعدی کاشی و سرامیک">
 <title>EMPARS — استودیوی طراحی کاشی و سرامیک</title>
@@ -22,11 +22,11 @@
 </head>
 <body class="kc-simple kc-studio kc-locked">
 
-<!-- قفل ورود v2.63: حساب EMPARS (empars؛ holding هم پذیرفته می‌شود) برای گوشی شرکت + مدیر اصلی جدا -->
+<!-- قفل ورود v2.64: حساب EMPARS (empars؛ holding هم پذیرفته می‌شود) برای گوشی شرکت + مدیر اصلی جدا -->
 <div class="kc-auth-gate" id="kcAuthGate" role="dialog" aria-modal="true" aria-label="ورود به EMPARS">
   <div class="kc-auth-card">
     <div class="kc-auth-brand">
-      <span class="empars-mark" aria-hidden="true">E</span>
+      <img src="assets/saman-logo.png" alt="لوگوی هلدینگ سامان">
       <div><b dir="ltr">EMPARS</b><span>استودیوی طراحی کاشی · MOBO</span></div>
     </div>
     <h2 class="kc-auth-title">ورود به <span dir="ltr">EMPARS</span></h2>
@@ -63,11 +63,11 @@
 <header class="appbar">
   <div class="brand">
     <span class="brand-mark" aria-hidden="true">
-      <span class="empars-mark" aria-hidden="true">E</span>
+      <img src="assets/saman-logo.png" alt="لوگوی هلدینگ سامان">
     </span>
     <div class="brand-txt">
-      <h1 dir="ltr">EMPARS</h1>
-      <p><span id="appVer">v2.63</span></p>
+      <h1>هلدینگ سامان</h1>
+      <p><span dir="ltr">EMPARS</span> · <span id="appVer">v2.64</span></p>
     </div>
   </div>
   <div class="appbar-actions" style="display:flex;gap:8px;align-items:center">
@@ -168,8 +168,8 @@
           <p class="env-hint" id="envEnvNote"></p>
         </div>
         <div class="env-useful">
-<div class="panel compact"><div class="panel-title">کاتالوگ ستاره میبد — همه سایزها</div>
-        <div class="env-chips" id="envSizes"></div><div class="env-catalog" id="envCatalog"></div>
+<div class="panel compact"><div class="panel-title">کاتالوگ شرکت‌ها — بر اساس سایز</div>
+        <div class="env-chips" id="envCatalogCompanies"></div><div class="env-chips" id="envSizes"></div><div class="env-catalog" id="envCatalog"></div>
         <p class="env-hint">هر طرح با سایز واقعی خودش روی کف می‌نشیند؛ با صدا: «آرتیام» یا «سایز شصت در صد و بیست»</p></div>
           <div class="env-big">
             <button type="button" id="envRoomBtn" class="btn primary">عکس اتاق مشتری</button>
@@ -1050,7 +1050,7 @@
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</b><br>نسخه v2.63</p>
+      <p class="about-txt"><b>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</b><br>نسخه v2.64</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="نام فروشگاه" maxlength="50">
