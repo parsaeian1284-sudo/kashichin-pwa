@@ -1,4 +1,4 @@
-/* ===== هلدینگ سامان v2.14 — کش آفلاین =====
+/* ===== EMPARS v2.14 — کش آفلاین =====
  * سیاست v2.14: آلبوم هر شرکت جداگانه کش می‌شود (brands.json + album.json)؛
  * عکس‌های محصول فقط در زمان دیدنِ آلبوم کش می‌شوند، نه همه در نصب.
  * سیاست v2.13: فقط «پوستهٔ اصلی» از قبل کش می‌شود. موتور سه‌بعدی
@@ -6,7 +6,7 @@
  * نمی‌شوند تا نصب سرویس‌ورکر چند صد کیلوبایت ترافیک مصرف نکند؛ بعد از
  * اولین استفاده، همان fetch handler معمولی آن‌ها را کش می‌کند (آفلاینِ
  * بعد از اولین استفاده). */
-const CACHE = 'saman-v2.42-r3';
+const CACHE = 'empars-v2.63-r1';
 const ASSETS = [
   './',
   './index.html',
@@ -18,20 +18,24 @@ const ASSETS = [
   './room3d.js',
   './designer.js',
   './plan.js',
-  './assist.js',
   './mobo.js',
   './env.js',
   './env.css',
+  './studio.css',
   './lib/env-core.js',
   './lib/real-core.js',
   './lib/setareh-catalog.js',
   './lib/design-gen.js',
   './lib/design-params.js',
   './lib/design-tools.js',
+  './lib/company-env.js',
   './lib/cf-quota.js',
   './lib/semantic.js',
   './mobo.css',
+  './auth.js',
+  './auth.css',
   './mobo-face.svg',
+  './lib/mobo-brain.js',
   './lib/mobo-parse.js',
   './lib/backup.js',
   './lib/albums.js',
@@ -49,8 +53,9 @@ const ASSETS = [
   './fonts/Vazirmatn-Regular.woff2',
   './fonts/Vazirmatn-Medium.woff2',
   './fonts/Vazirmatn-Bold.woff2',
-  './assets/saman-logo.png',
+  './assets/empars-logo.svg',
   './lib/mfs-logo-data.js',
+  './lib/surface-assign.js',
   './lib/watermark.js',
   './icon-192.png',
   './icon-512.png',
@@ -115,7 +120,7 @@ self.addEventListener('fetch', e => {
     p.endsWith('/index.html') || p.endsWith('/') ||
     p.endsWith('/app.js') || p.endsWith('/liveSpace.js') ||
     p.endsWith('/designer.js') || p.endsWith('/plan.js') ||
-    p.endsWith('/assist.js') || p.endsWith('/mobo.js') || p.endsWith('/env.js') || p.endsWith('/env.css') || p.endsWith('/lib/env-core.js') || p.endsWith('/lib/real-core.js') || p.endsWith('/lib/setareh-catalog.js') || p.endsWith('/lib/design-gen.js') || p.endsWith('/lib/design-params.js') || p.endsWith('/lib/cf-quota.js') || p.endsWith('/lib/semantic.js') || p.endsWith('/lib/design-tools.js') || p.endsWith('/lib/mobo-parse.js') || p.endsWith('/mobo.css') || p.endsWith('/lib/backup.js') ||
+    p.endsWith('/mobo.js') || p.endsWith('/env.js') || p.endsWith('/env.css') || p.endsWith('/studio.css') || p.endsWith('/lib/env-core.js') || p.endsWith('/lib/real-core.js') || p.endsWith('/lib/setareh-catalog.js') || p.endsWith('/lib/design-gen.js') || p.endsWith('/lib/design-params.js') || p.endsWith('/lib/cf-quota.js') || p.endsWith('/lib/semantic.js') || p.endsWith('/lib/design-tools.js') || p.endsWith('/lib/company-env.js') || p.endsWith('/lib/mobo-brain.js') || p.endsWith('/lib/mobo-parse.js') || p.endsWith('/mobo.css') || p.endsWith('/auth.js') || p.endsWith('/auth.css') || p.endsWith('/lib/backup.js') ||
     p.endsWith('/styles.css');
   if (netFirst) {
     e.respondWith(

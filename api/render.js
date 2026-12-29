@@ -24,8 +24,12 @@
  *   - خطای تأمین‌کننده لاگ می‌شود، نه به مرورگر لو می‌رود
  */
 const { check: rlCheck, prune: rlPrune } = require('../lib/ratelimit.js');
+const AUTH = require('../lib/auth.js');
+const ACT = require('../lib/activity.js');
 const P = require('../lib/providers.js');
 const DP = require('../lib/design-params.js');
+const CE = require('../lib/company-env.js');
+const BRAIN = require('../lib/mobo-brain.js');
 const CF = require('../lib/cf-ai.js');
 const Q = require('../lib/cf-quota.js');
 /* نگهبان سهمیهٔ طراحی: بودجهٔ Flux ‏۸٬۹۰۰ از ۱۰٬۰۰۰ نورون روزانه؛
@@ -96,8 +100,9 @@ function splitDataUrl(s) {
   return { mime: m[1] === 'image/jpg' ? 'image/jpeg' : m[1], b64: m[2] };
 }
 
-const DECOR_EN = { sofa: 'a comfortable fabric sofa', plant: 'a potted green plant',
-  rug: 'a patterned area rug', lamp: 'a warm floor lamp', table: 'a wooden coffee table',
+/* بدون فرش: کاشی قهرمان صحنه است و نباید پوشیده شود */
+const DECOR_EN = { sofa: 'one simple fabric sofa against the back wall', plant: 'one small potted green plant in a corner',
+  lamp: 'a warm floor lamp', table: 'a small wooden coffee table',
   chair: 'an accent armchair' };
 /* جای دکور روی صحنه (x/y نرمال) → عبارت دقیق برای Flux؛ اعداد clamp می‌شوند */
 function placeWords(x, y) {
@@ -121,7 +126,7 @@ function buildDecorPrompt(body) {
   return [
     'Edit this interior photograph: keep the room, walls, camera angle and the exact floor tiles completely unchanged.',
     'Place only these items on the tiled floor, exactly where described, with correct perspective scale,',
-    'realistic materials and soft contact shadows on the tiles: ' + (list.join('; ') || 'a potted green plant') + '.',
+    'realistic materials and soft contact shadows on the tiles: ' + (list.join('; ') || 'no added items') + '. Minimal decor only at the edges; absolutely NO rug, NO carpet, NO mat; keep the tile clearly visible and mostly uncovered.',
     DP.promptFragment(design),
     'Photorealistic architectural photography, no people, no text, no watermarks.',
   ].join('\n');
@@ -150,18 +155,32 @@ function buildPrompt(body) {
 
   const decorList = decorEnList(body);
   const staging = decorList.length
-    ? 'Stage the finished floor beautifully with ' + decorList.join(', ') +
-      ', placed naturally with correct perspective scale and soft contact shadows on the new tiles.'
-    : 'no furniture';
+    ? 'Simple uncluttered staging with only ' + decorList.join(', ') +
+      ', small and at the edges with correct perspective scale and soft contact shadows. The tile is the hero: keep it clearly visible and mostly uncovered. Absolutely NO rug, NO carpet, NO mat.'
+    : 'Simple uncluttered room, no furniture, absolutely NO rug, NO carpet, NO mat; the tile is the hero and stays clearly visible and mostly uncovered.';
   const design = DP.normalize(body.design);
-  const surface = body.surface === 'wall' ? 'Apply the chosen tile ONLY to the walls; keep the floor as in the reference.'
-    : body.surface === 'both' ? 'Apply the chosen tile to floor and walls.'
-    : 'Apply the chosen tile ONLY to the floor, covering the whole floor; keep walls and everything else as in the reference.';
+  const ts = body.tileSpec || {};
+  /* اطلاعات شرکت از فهرست سفید سرور می‌آید، نه متن آزاد مرورگر؛ MOBO آن را به طراح می‌دهد */
+  const co = CE.designerInfo ? CE.designerInfo(body.companyId || ts.companyId) : null;
+  const designerLine = co
+    ? 'DESIGNER BRIEF FROM MOBO (company tile info): ' + co.useEn +
+      '. Respect this tile type and its intended use when staging the room; do not turn it into a different kind of tile.'
+    : '';
+  const specLine = 'TILE SPECIFICATIONS (exact): ' + cleanLabel(ts.name || body.tileName || 'chosen tile') +
+    (co ? ' by ' + cleanLabel(co.name) + ' company' : '') +
+    ', size ' + (Number(ts.w) || 60) + '×' + (Number(ts.h) || 60) + ' cm' +
+    (ts.finish ? ', finish ' + cleanLabel(ts.finish) : '') +
+    ', grout ' + grout + ' mm, layout ' + cleanLabel(body.layout || ts.layout || 'straight') +
+    '. Show the tile at true scale for that size.';
+  const facadeLine = body.environmentId === 'facade'
+    ? 'BUILDING FACADE SAMPLE: exterior building facade and yard wall in daylight, tile courses perfectly level and aligned across the whole facade, true tile scale, clean architectural presentation, minimal surroundings, no people, no text.'
+    : '';
+  const surface = 'SURFACE CONTROL (strict): each surface keeps ONLY its own assigned tile below. Never swap, merge or copy a tile from one surface to another. Unassigned surfaces stay plain and unchanged.';
   return [
-    'Photorealistic interior photograph of a small tiled room, ' + w + '×' + l + ' cm floor, ' + h + ' cm walls.',
-    surface, staging,
-    'Keep the exact geometry, perspective and surface boundaries of the reference render: same room, same camera angle.',
-    'Replace every flat surface with realistic ceramic tiles following the reference layout and colours:',
+    'Photorealistic photograph of this environment: ' + ((CE.env(body.environmentId)||{}).prompt || 'tiled interior') + ', ' + w + '×' + l + ' cm floor, ' + h + ' cm walls.',
+    surface, specLine, designerLine, facadeLine, staging,
+    'PRESERVE EXACTLY: room geometry, camera angle, perspective, window/door positions and every surface boundary of the reference. Reskin surfaces only — do not rebuild the room.',
+    'SURFACE MAP — apply exactly, surface by surface:',
     '  • FLOOR: ' + floor + ' — ' + finish + ', grout lines ' + grout + ' mm, visible bevel on tile edges.',
     '  • LEFT WALL: ' + left + '.',
     '  • RIGHT WALL: ' + right + '.',
@@ -169,6 +188,7 @@ function buildPrompt(body) {
     'Requirements: physically correct perspective and shadows, crisp grout joints of even width, subtle specular highlights,',
     'soft contact shadows at the wall-floor junction, no people, no text, no watermarks.',
     DP.promptFragment(design),
+    BRAIN.qualityFragment({ tile: { name: ts.name || body.tileName, w: ts.w, h: ts.h, finish: ts.finish }, envId: body.environmentId, company: co }),
     'The result must look like a finished room photographed by a professional, not like a 3D preview.' + tileNote,
   ].join('\n');
 }
@@ -333,7 +353,23 @@ async function runCloudflareDesignStep(role, body, img, tileImg, env) {
   return { out, quotaBlocked: false, neurons: out ? est : 0 };
 }
 
+
+/* v2.62 گزارش فعالیت مدیر: ساخت موفق طرح با شرکت/محیط/سایز ثبت می‌شود. */
+async function logGenerated(req, body, quality) {
+  const ts = (body && body.tileSpec) || {};
+  const co = CE.designerInfo ? CE.designerInfo(body.companyId || ts.companyId) : null;
+  const envInfo = CE.env ? CE.env(body.environmentId) : null;
+  await ACT.record({ type: 'design_generated',
+    role: req.kcSession ? req.kcSession.role : '',
+    account: req.kcSession ? req.kcSession.displayName : '',
+    company: (co && co.name) || ts.companyName || body.companyId || '',
+    environment: (envInfo && (envInfo.name || envInfo.fa)) || body.environmentId || '',
+    size: ts.size || ((Number(ts.w)||60) + '×' + (Number(ts.h)||60)),
+    detail: [ts.name || body.tileName || '', body.layout || ts.layout || '', quality || ''].filter(Boolean).join(' · ') }, process.env);
+}
+
 module.exports = async function handler(req, res) {
+  if (!AUTH.requireAuth(req, res, process.env)) return;
   const env = process.env;
 
   if (req.method === 'GET') {
@@ -414,6 +450,7 @@ module.exports = async function handler(req, res) {
       res.status(200).json({ ok: false, mode: 'upstream', chain: ['cloudflare-final'] });
       return;
     }
+    await logGenerated(req, body, 'final');
     res.status(200).json({ ok: true, mode: 'online', provider: 'cloudflare',
       used: ['cloudflare-final:room+decor'], design, quality: 'final',
       neurons: est, quota: Q.snapshot(quotaState),
@@ -478,6 +515,7 @@ module.exports = async function handler(req, res) {
       return;
     }
     const mime = result.mime;
+    await logGenerated(req, body, 'standard');
     res.status(200).json({ ok: true, mode: 'online', provider: used[0].split(':')[0],
       used, design, neurons: neuronsUsed, quota: Q.snapshot(quotaState),
       image: `data:${mime};base64,${result.b64}` });

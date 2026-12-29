@@ -4,6 +4,7 @@
  * هیچ کلیدی در کد نیست. متن سقف ۲۴۰ نویسه و نرخ محدود به IP دارد. */
 'use strict';
 const rate = require('../lib/ratelimit.js');
+const AUTH = require('../lib/auth.js');
 const state = new Map();
 const MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
 
@@ -74,6 +75,7 @@ async function openaiTts(key, text) {
 }
 
 module.exports = async (req, res) => {
+  if (!AUTH.requireAuth(req, res, process.env)) return;
   if (req.method !== 'POST') { res.status(405).json({ code: 'method_not_allowed' }); return; }
   const ip = String(req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
   const gate = rate.check(state, ip, Date.now(), { limit: 30, windowMs: 60000 });

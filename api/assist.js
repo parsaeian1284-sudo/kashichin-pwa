@@ -14,6 +14,7 @@
  * endpoint به‌عنوان پروکسی رایگان مدل زبانی قابل سوءاستفاده نباشد.
  */
 const { check: rlCheck, prune: rlPrune } = require('../lib/ratelimit.js');
+const AUTH = require('../lib/auth.js');
 const CF = require('../lib/cf-ai.js');
 const Q = require('../lib/cf-quota.js');
 const quotaState = Q.createState();
@@ -52,6 +53,7 @@ function rateLimitHit(req, res) {
 }
 
 module.exports = async function handler(req, res) {
+  if (!AUTH.requireAuth(req, res, process.env)) return;
   const apiKey = process.env.AI_API_KEY || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || '';
   const baseUrl0 = String(process.env.AI_BASE_URL ||
     (process.env.GROQ_API_KEY && !process.env.AI_API_KEY ? 'https://api.groq.com/openai/v1' : 'https://api.openai.com/v1')).replace(/\/+$/, '');
@@ -90,7 +92,7 @@ module.exports = async function handler(req, res) {
     const model = model0;
 
     const sys = [
-      'تو MOBO، دستیار حرفه‌ای طراحی و چیدمان کاشی و سرامیک در استودیوی هلدینگ سامان هستی و به فارسی روان، کوتاه و کاربردی جواب می‌دهی.',
+      'تو MOBO، دستیار حرفه‌ای طراحی و چیدمان کاشی و سرامیک در استودیوی EMPARS هستی و به فارسی روان، کوتاه و کاربردی جواب می‌دهی.',
       'فقط بر اساس داده‌های واقعی فضا و کاشی‌های کاندید پاسخ بده و پیشنهاد غیرواقعی نساز.',
       'در ۲ تا ۴ جملهٔ شفاف توضیح بده چرا این ترکیب نور، پرت، بندکشی و چیدمان برای این فضا مناسب است.'
     ].join('\n');

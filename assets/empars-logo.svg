@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="EMPARS">
+  <rect width="512" height="512" rx="112" fill="#22312b"/>
+  <path d="M150 116h222v58H218v70h132v56H218v78h162v58H150z" fill="#e7c77e"/>
+  <path d="M118 402c88-28 178-28 276 0" fill="none" stroke="#f6f4ef" stroke-width="18" stroke-linecap="round" opacity=".9"/>
+</svg>

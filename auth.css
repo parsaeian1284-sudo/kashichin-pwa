@@ -1,0 +1,54 @@
+/* ===== EMPARS — قفل ورود v2.63 (یک تم روز شیک) ===== */
+.kc-auth-gate{position:fixed;inset:0;z-index:4000;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:linear-gradient(160deg,#f8f5ee 0%,#f1ead9 55%,#e9dfc9 100%);
+  font-family:Vazirmatn,Vazir,Tahoma,sans-serif;color:#22312b}
+.kc-auth-gate[hidden]{display:none}
+body.kc-locked{overflow:hidden}
+body.kc-locked .appbar,body.kc-locked .tabbar,body.kc-locked #main,body.kc-locked #moboFab{visibility:hidden}
+.kc-auth-card{width:min(420px,100%);background:rgba(255,255,255,.82);border:1px solid rgba(176,141,87,.35);
+  border-radius:28px;padding:28px 24px 22px;box-shadow:0 24px 60px rgba(84,64,32,.18);backdrop-filter:blur(14px)}
+.kc-auth-brand{display:flex;align-items:center;gap:12px;justify-content:center;text-align:right}
+.kc-auth-brand img{width:46px;height:46px;object-fit:contain}
+.kc-auth-brand b{display:block;font-size:21px;font-weight:800;line-height:1.5}
+.kc-auth-brand span{display:block;font-size:13px;color:#7a6a4d;font-weight:500}
+.kc-auth-title{margin:22px 0 6px;font-size:24px;font-weight:800;text-align:center;line-height:1.6}
+.kc-auth-sub{margin:0 0 20px;text-align:center;color:#5c6a62;font-size:14px;line-height:2}
+.kc-auth-form{display:grid;gap:14px}
+.kc-auth-field{display:grid;gap:7px;font-size:14px;font-weight:700}
+.kc-auth-field input{width:100%;box-sizing:border-box;border:1.5px solid #ddd2ba;border-radius:16px;
+  background:#fffdf8;padding:14px 16px;font:inherit;font-size:16px;font-weight:500;color:#22312b;outline:none}
+.kc-auth-field input:focus{border-color:#b08d57;box-shadow:0 0 0 4px rgba(176,141,87,.16)}
+.kc-auth-pass{position:relative}
+.kc-auth-pass input{padding-left:78px;text-align:left}
+.kc-auth-show{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;
+  font:inherit;font-size:13px;font-weight:700;color:#8a6d3b;padding:8px;cursor:pointer}
+.kc-auth-submit{border:0;border-radius:16px;padding:15px;font:inherit;font-size:17px;font-weight:800;cursor:pointer;
+  background:linear-gradient(135deg,#c9a45c,#a97f3d);color:#fff;box-shadow:0 10px 24px rgba(169,127,61,.32)}
+.kc-auth-submit:disabled{opacity:.6;cursor:wait}
+.kc-auth-error{min-height:28px;margin:0;text-align:center;color:#a33b2e;font-size:14px;font-weight:700;line-height:1.9}
+.kc-auth-note{margin:14px 0 0;text-align:center;color:#7a6a4d;font-size:12.5px;line-height:2}
+.kc-auth-setup{background:#fff8ea;border:1px solid #e4cf9f;border-radius:18px;padding:16px;font-size:14px;line-height:2}
+.kc-auth-setup b{display:block;font-size:16px;margin-bottom:6px}
+.kc-auth-setup code{direction:ltr;display:block;text-align:left;background:#fffdf8;border:1px solid #eadfc4;
+  border-radius:10px;padding:7px 10px;margin:6px 0;font-size:12.5px;overflow-wrap:anywhere}
+.kc-auth-retry{width:100%;margin-top:14px;border:1.5px solid #b08d57;border-radius:16px;padding:13px;background:transparent;
+  font:inherit;font-size:15px;font-weight:800;color:#8a6d3b;cursor:pointer}
+.kc-account-chip{font-size:12.5px;font-weight:700;color:#7a6a4d;white-space:nowrap}
+.kc-lock-btn{border:1.5px solid rgba(176,141,87,.55);background:rgba(255,255,255,.7);border-radius:999px;
+  padding:7px 14px;font:inherit;font-size:13px;font-weight:800;color:#8a6d3b;cursor:pointer;white-space:nowrap}
+body[data-kc-role="holding"] #btnSettings{display:none}
+.kc-activity{margin-top:16px;border-top:1px solid rgba(176,141,87,.3);padding-top:14px}
+.kc-activity[hidden]{display:none}
+.kc-activity-list{display:grid;gap:8px;max-height:320px;overflow:auto;margin-top:10px}
+.kc-activity-item{background:rgba(255,255,255,.65);border:1px solid rgba(176,141,87,.25);border-radius:14px;
+  padding:10px 12px;font-size:13px;line-height:1.9}
+.kc-activity-item b{font-weight:800}
+.kc-activity-item span{display:block;color:#6d7a71;font-size:12px}
+
+.empars-mark{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#22312b,#3b4a42);color:#e7c77e;font:800 28px/1 Arial,sans-serif;box-shadow:0 8px 20px rgba(34,49,43,.22)}
+.brand-mark .empars-mark{width:32px;height:32px;border-radius:10px;font-size:20px}
+.kc-auth-brand .empars-mark{display:grid;place-items:center;flex:0 0 46px}
+.kc-account-chip{max-width:92px;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:520px){.kc-account-chip{max-width:74px;font-size:11px}.brand-txt h1{font-size:19px}}
+.kc-auth-brand .empars-mark{font-size:28px;line-height:1}
+@media (max-width:520px){.kc-account-chip{display:none}}

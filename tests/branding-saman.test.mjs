@@ -1,4 +1,4 @@
-/* v2.42: برند هلدینگ سامان در همه‌جای قابل‌مشاهده */
+/* v2.63: برند EMPARS در همه‌جای قابل‌مشاهده (نام فایل تاریخی است) */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,26 +7,37 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-test('Holding Saman branding in shell, manifest and MOBO greeting', () => {
+test('EMPARS branding in shell, login, manifest and MOBO greeting', () => {
   const html = read('index.html');
-  assert.match(html, /<title>هلدینگ سامان/);
-  assert.match(html, /<h1>هلدینگ سامان<\/h1>/);
-  assert.match(html, /assets\/saman-logo\.png/);
+  assert.match(html, /<title>EMPARS/);
+  assert.match(html, /<h1 dir="ltr">EMPARS<\/h1>/);
+  assert.match(html, /ورود به <span dir="ltr">EMPARS<\/span>/);
+  assert.match(html, /placeholder="empars"/);
+  assert.doesNotMatch(html, /assets\/saman-logo\.png/);
   const man = JSON.parse(read('manifest.json'));
-  assert.equal(man.short_name, 'هلدینگ سامان');
-  assert.match(man.name, /هلدینگ سامان/);
-  assert.match(read('mobo.js'), /MOBO هلدینگ سامان/);
-  assert.match(read('api/assist.js'), /هلدینگ سامان/);
+  assert.equal(man.short_name, 'EMPARS');
+  assert.match(man.name, /EMPARS/);
+  assert.match(read('mobo.js'), /MOBO EMPARS/);
+  assert.match(read('api/assist.js'), /استودیوی EMPARS/);
+  assert.ok(fs.existsSync(path.join(ROOT, 'assets/empars-logo.svg')));
 });
 
-test('no EMPARS brand in user-visible sources (migration strings excepted)', () => {
-  for (const f of ['index.html','manifest.json','app.js','designer.js','plan.js','liveSpace.js','env.js']) {
-    const t = read(f).replace(/\['گروه امپارس','امپارس','EMPARS','کاشی‌چین'\]/g, '');
-    assert.ok(!t.includes('امپارس'), f);
-    assert.ok(!t.includes('EMPARS'), f);
+test('settings/about is EMPARS; no Holding Saman or Kashichin visible brand', () => {
+  const html = read('index.html');
+  const about = html.slice(html.indexOf('id="aboutModal"'), html.indexOf('id="pickModal"'));
+  assert.match(about, /EMPARS \| گروه امپارس/);
+  for (const f of ['index.html','manifest.json','app.js','designer.js','mobo.js','api/assist.js']) {
+    const t = read(f);
+    assert.ok(!t.includes('هلدینگ سامان'), f);
+    assert.ok(!t.includes('کاشی‌چین'), f);
   }
-  assert.match(read('env.js'), /company: 'هلدینگ سامان'/);
-  assert.match(read('env.js'), /saman-design\.png/);
-  assert.ok(fs.existsSync(path.join(ROOT, 'assets/saman-logo.png')));
-  assert.ok(!fs.existsSync(path.join(ROOT, 'assets/empars-logo.png')));
+  const env = read('env.js').replace(/\['گروه امپارس','امپارس','کاشی‌چین','هلدینگ سامان'\]/g, '');
+  assert.ok(!env.includes('هلدینگ سامان'));
+  assert.match(env, /company: 'EMPARS'/);
+  assert.match(env, /empars-design\.png/);
+});
+
+test('MFS remains only the maker mark on exported photos/settings', () => {
+  assert.match(read('lib/watermark.js'), /mfs-logo-black\.png/);
+  assert.match(read('index.html'), /mfsSettingsLogo/);
 });

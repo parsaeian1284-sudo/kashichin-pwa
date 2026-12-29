@@ -1,4 +1,4 @@
-/* ===== هلدینگ سامان v1.0 — استودیوی زندهٔ چیدمان کاشی =====
+/* ===== EMPARS v1.0 — استودیوی زندهٔ چیدمان کاشی =====
    همه‌چیز روی گوشی: localStorage + canvas. بدون سرور کار می‌کند. */
 'use strict';
 
@@ -130,7 +130,7 @@ function warnIfStorageTight() {
   const now = Date.now();
   if (now - _lastStoreWarn < 5 * 60 * 1000) return; // هر ۵ دقیقه بیشتر هشدار نده
   _lastStoreWarn = now;
-  if (r.level === 'crit') toast('⚠️ حافظه تقریباً پر است — از «پشتیبان‌گیری» استفاده کنید');
+  if (r.level === 'crit') toast('⚠حافظه تقریباً پر است — از «پشتیبان‌گیری» استفاده کنید');
   else toast('حافظهٔ مرورگر رو به پر شدن است — پشتیبان بگیرید');
 }
 
@@ -924,7 +924,7 @@ function floorCards(st) {
     stat(fmt(st.tiles, 0), 'کاشی لازم (تقریبی)') +
     stat(fmt(st.boxes, 0), `کارتن (با ${fa(st.waste)}٪ پرت)`, true) +
     stat(fmt(st.cuts, 0), 'کاشی برش‌خور') +
-    (st.slivers > 0 ? `<div class="stat warn"><div class="v">${fmt(st.slivers, 0)}</div><div class="k">⚠️ تکهٔ باریک (پیشنهاد: ⌖ قرینه)</div></div>` : '') +
+    (st.slivers > 0 ? `<div class="stat warn"><div class="v">${fmt(st.slivers, 0)}</div><div class="k">⚠تکهٔ باریک (پیشنهاد: ⌖ قرینه)</div></div>` : '') +
     (st.priceTotal > 0 ? stat(fmt(st.priceTotal, 0) + ' ت', 'برآورد هزینه (بر اساس کارتن)', true) : '');
 }
 function renderFloorView(st) {
@@ -962,7 +962,7 @@ async function shareOrDownload(blob, name) {
   const file = new File([blob], name, { type: 'image/png' });
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'هلدینگ سامان' });
+      await navigator.share({ files: [file], title: 'EMPARS' });
       return;
     }
   } catch (e) {}
@@ -970,7 +970,7 @@ async function shareOrDownload(blob, name) {
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast('عکس ذخیره شد 📷');
+  toast('عکس ذخیره شد ');
 }
 
 function exportScene(mode) {
@@ -1060,13 +1060,13 @@ function customerText() {
   if (!st) return '';
   const t = st.tile;
   const lines = [
-    '🏡 چیدمان کاشی — هلدینگ سامان',
+    'چیدمان کاشی — EMPARS',
     `فضا: ${ty.name}`,
     `ابعاد: ${fa(st.W)}×${fa(st.L)} سانتی‌متر (${fmt(st.m2)} متر مربع)`,
     `کاشی کف: ${t.name} — ${fa(t.w)}×${fa(t.h)}`,
     `چیدمان کف: ${OFFSET_LABEL[offFloor()] || 'معمولی'}`,
     ...(opArea() > 0 ? [`کسر بازشو: ${fmt(opArea() / 10000)} م² (${fa(s.openings.length)} در و پنجره)`] : []),
-    ...((+s.startX || +s.startY) ? ['نقطهٔ شروع: ' + (s.startMode === 'center' ? 'قرینه از مرکز ⌖' : 'بهینه‌شده ✨')] : []),
+    ...((+s.startX || +s.startY) ? ['نقطهٔ شروع: ' + (s.startMode === 'center' ? 'قرینه از مرکز ⌖' : 'بهینه‌شده ')] : []),
     `بندکشی: ${fa($('#rmGrout').value)} میلی‌متر`,
     '—',
     `کف: ${fmt(st.tiles, 0)} کاشی ≈ ${fmt(st.boxes, 0)} کارتن (${fmt(st.cuts, 0)} برش‌خور)` +
@@ -1578,11 +1578,58 @@ function bindSpaceLb() {
 }
 
 /* ---------- تب‌ها ---------- */
+/* v2.44: حباب لغزان زیر کلمهٔ فعال — بدون آیکون، با کشیدن انگشت هم جابه‌جا می‌شود */
+function moveTabBubble() {
+  const bar = document.querySelector('.tabbar'), bub = bar && bar.querySelector('.tb-bubble');
+  const act = bar && bar.querySelector('.tb.active');
+  if (!bub || !act || !act.offsetWidth) return;
+  bub.style.width = act.offsetWidth + 'px';
+  bub.style.transform = 'translateX(' + act.offsetLeft + 'px)';
+}
 function switchTab(name) {
   $$('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   $$('.tb').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  moveTabBubble();
   window.scrollTo({ top: 0 });
   requestAnimationFrame(renderAll);
+}
+function initTabBubble() {
+  const bar = document.querySelector('.tabbar');
+  if (!bar) return;
+  moveTabBubble();
+  addEventListener('resize', moveTabBubble);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveTabBubble);
+  let drag = null;
+  bar.addEventListener('pointerdown', e => {
+    const bub = bar.querySelector('.tb-bubble'); if (!bub) return;
+    drag = { x: e.clientX, moved: false };
+    bar.classList.add('dragging');
+  });
+  bar.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (Math.abs(e.clientX - drag.x) > 8) drag.moved = true;
+    if (!drag.moved) return;
+    const bub = bar.querySelector('.tb-bubble'), r = bar.getBoundingClientRect();
+    const w = bub.offsetWidth;
+    const x = Math.max(6, Math.min(r.width - w - 6, e.clientX - r.left - w / 2));
+    bub.style.transform = 'translateX(' + x + 'px) scale(1.06,.94)';
+    drag.x = e.clientX;
+  });
+  const end = e => {
+    if (!drag) return;
+    const wasDrag = drag.moved; drag = null;
+    bar.classList.remove('dragging');
+    if (!wasDrag) { moveTabBubble(); return; }
+    const r = bar.getBoundingClientRect();
+    let best = null, bd = 1e9;
+    $$('.tb').forEach(b => {
+      const c = b.getBoundingClientRect(), d = Math.abs(c.left + c.width / 2 - e.clientX);
+      if (d < bd) { bd = d; best = b; }
+    });
+    if (best) switchTab(best.dataset.tab); else moveTabBubble();
+  };
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
 }
 
 /* ---------- راه‌اندازی ---------- */
@@ -1600,11 +1647,12 @@ function init() {
     renderTiles();
     scheduleRender();
     if (typeof renderBrandCards === 'function') renderBrandCards();
-    if (n > 0) toast(fa(n) + ' کاشی از آلبوم شرکت‌ها بارگذاری شد ✨');
+    if (n > 0) toast(fa(n) + ' کاشی از آلبوم شرکت‌ها بارگذاری شد ');
   }).catch(() => {});
 
   // تب‌ها
   $$('.tb').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  initTabBubble();
 
   // آلبوم شرکت‌ها (v2.14)
   const albumBack = $('#albumBack');
@@ -1660,7 +1708,7 @@ function init() {
       const blob = new Blob([bytes], { type: 'application/zip' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'saman-' + slug + '-photos.zip';
+      a.download = 'empars-' + slug + '-photos.zip';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       toast(fa(good.length) + ' عکس در ZIP — آن را باز کنید و با tools/add_company.js --images اضافه کنید');
@@ -1734,7 +1782,7 @@ function init() {
       const t = Object.assign({ id: uid() }, data);
       db.tiles.push(t);
       db.selPreview = db.selPreview || t.id;
-      toast('کاشی اضافه شد ✨');
+      toast('کاشی اضافه شد ');
     }
     saveDb(); renderTiles();
     $('#tileModal').classList.remove('show');
@@ -1925,11 +1973,11 @@ function init() {
   };
   $('#rmCopy').onclick = async () => {
     const txt = customerText();
-    try { await navigator.clipboard.writeText(txt); toast('متن کپی شد 📋'); }
+    try { await navigator.clipboard.writeText(txt); toast('متن کپی شد '); }
     catch (e) {
       const ta = document.createElement('textarea');
       ta.value = txt; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); toast('متن کپی شد 📋'); } catch (e2) { toast('کپی ناموفق بود'); }
+      try { document.execCommand('copy'); toast('متن کپی شد '); } catch (e2) { toast('کپی ناموفق بود'); }
       ta.remove();
     }
   };
@@ -1955,15 +2003,8 @@ function init() {
 
   // حالت روز/شب — پیش‌فرض: تم تیره لوکس مشکی زغالی و طلایی
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  const syncThemeMeta = () => { if (metaTheme) metaTheme.setAttribute('content', document.documentElement.classList.contains('dark') ? '#0d0d10' : '#f4f1ea'); };
-  syncThemeMeta();
-  $('#btnTheme').onclick = () => {
-    const dark = !document.documentElement.classList.contains('dark');
-    document.documentElement.classList.toggle('dark', dark);
-    try { localStorage.setItem('kcDark', dark ? '1' : '0'); } catch (e) {}
-    syncThemeMeta();
-    toast(dark ? 'تم لوکس شب 🌙' : 'تم روشن روز ☀️');
-  };
+  const syncThemeMeta = () => { document.documentElement.classList.remove('dark'); if (metaTheme) metaTheme.setAttribute('content', '#f7f3ea'); };
+  syncThemeMeta(); /* v2.52: فقط یک تم روز شیک، دکمهٔ شب حذف شد */
   $('#abClose').onclick = () => $('#aboutModal').classList.remove('show');
   $('#aboutModal').addEventListener('click', e => { if (e.target.id === 'aboutModal') $('#aboutModal').classList.remove('show'); });
   const PREF_KEYS = ['kcShopWa_v1', 'kcShopName_v1', 'kcClientName_v1', 'kcDark', 'kc30real_v1', 'kc28style_v1', 'kc29custom_v1', 'kc29saved_v1'];
@@ -1974,7 +2015,7 @@ function init() {
     const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'saman-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.download = 'empars-backup-' + new Date().toISOString().slice(0, 10) + '.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast('فایل پشتیبان ساخته شد');
@@ -1997,7 +2038,7 @@ function init() {
           if (abWa) { try { abWa.value = localStorage.getItem('kcShopWa_v1') || ''; } catch (err) {} }
           if (abShop) { try { abShop.value = localStorage.getItem('kcShopName_v1') || ''; } catch (err) {} }
           if (abClient) { try { abClient.value = localStorage.getItem('kcClientName_v1') || ''; } catch (err) {} }
-          document.documentElement.classList.toggle('dark', prefs.kcDark === '1');
+          document.documentElement.classList.remove('dark');
           syncThemeMeta();
         }
         imgCache.clear();
@@ -2259,10 +2300,10 @@ function renderOpUI() {
   let html = '';
   list.forEach((o, i) => {
     html += `<button type="button" class="type-chip${s.selOp === i ? ' active' : ''}" data-op="${i}">` +
-      `${o.kind === 'win' ? '🪟' : '🚪'} ${opName(o)} ${fa(o.w)}×${fa(o.h)}</button>`;
+      `${o.kind === 'win' ? '' : ''} ${opName(o)} ${fa(o.w)}×${fa(o.h)}</button>`;
   });
   if (+s.startX || +s.startY || s.startMode === 'center') {
-    const lbl = s.startMode === 'center' ? '⌖ قرینه از مرکز' : '✨ شروع بهینه';
+    const lbl = s.startMode === 'center' ? '⌖ قرینه از مرکز' : 'شروع بهینه';
     html += `<button type="button" class="type-chip" data-opstart="1" title="بازگشت به نقطهٔ شروع پیش‌فرض">` +
       `${lbl} ${fa(Math.round(s.startX))},${fa(Math.round(s.startY))} ✕</button>`;
   }
@@ -2388,7 +2429,7 @@ function smartStart() {
   if (best.cost >= base - 1e-6) {
     s.startX = 0; s.startY = 0; s.startMode = null;
     saveDb(); renderOpUI(); scheduleRender();
-    toast('چیدمان فعلی همین حالا هم بهینه است ✨');
+    toast('چیدمان فعلی همین حالا هم بهینه است ');
     return;
   }
   s.startX = Math.round(best.sx * 10) / 10;
@@ -2396,7 +2437,7 @@ function smartStart() {
   s.startMode = 'smart';
   saveDb(); renderOpUI(); scheduleRender();
   const before = startCost(tile, W, L, offSel, grout, 0, 0, list);
-  toast(`✨ نقطهٔ شروع بهینه: ${fa(Math.round(before - best.cost))} واحد برش کمتر (${fa(n)} حالت بررسی شد)`);
+  toast(`نقطهٔ شروع بهینه: ${fa(Math.round(before - best.cost))} واحد برش کمتر (${fa(n)} حالت بررسی شد)`);
 }
 
 /* --- v2.6: هر دیوار کاشی جداگانه --- */

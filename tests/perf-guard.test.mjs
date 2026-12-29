@@ -21,8 +21,8 @@ test('index.html does not load three.js/GLTFLoader/RGBELoader eagerly (perf: fir
 });
 
 test('every app shell script is deferred', () => {
-  const tags = [...html.matchAll(/<script\s+([^>]*src="(?:app|liveSpace|plan|designer|assist|lib\/backup)\.js"[^>]*)>/g)];
-  assert.equal(tags.length, 6, 'expected 6 shell scripts');
+  const tags = [...html.matchAll(/<script\s+([^>]*src="(?:app|liveSpace|plan|designer|lib\/backup)\.js"[^>]*)>/g)];
+  assert.equal(tags.length, 5, 'expected 5 shell scripts (assist removed, only MOBO)');
   for (const [, attrs] of tags) {
     assert.match(attrs, /\bdefer\b/, `script tag missing defer: ${attrs}`);
     assert.ok(!/\basync\b/.test(attrs), `shell scripts must keep order (no async): ${attrs}`);

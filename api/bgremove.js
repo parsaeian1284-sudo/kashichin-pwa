@@ -5,6 +5,7 @@
  * POST https://api.poof.bg/v1/remove  multipart file + هدر x-api-key
  * پاسخ: PNG شفاف باینری → اینجا dataURL می‌شود. */
 const { check: rlCheck, prune: rlPrune } = require('../lib/ratelimit.js');
+const AUTH = require('../lib/auth.js');
 
 const RL_SHORT = { limit: 4, windowMs: 60 * 1000 };
 const RL_DAY = { limit: 40, windowMs: 24 * 60 * 60 * 1000 };
@@ -43,6 +44,7 @@ function splitDataUrl(s) {
 }
 
 module.exports = async function handler(req, res) {
+  if (!AUTH.requireAuth(req, res, process.env)) return;
   const key = String(process.env.POOF_API_KEY || '').trim();
   if (req.method === 'GET') {
     res.status(200).json({ ok: true, configured: Boolean(key),

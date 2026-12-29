@@ -5,6 +5,7 @@
  * شدن سقف، مرورگر با رتبه‌بندی کلیدواژه‌ای آفلاین ادامه می‌دهد.
  * کلیدها: CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN (در Vercel). */
 const { check: rlCheck, prune: rlPrune } = require('../lib/ratelimit.js');
+const AUTH = require('../lib/auth.js');
 const CF = require('../lib/cf-ai.js');
 const Q = require('../lib/cf-quota.js');
 const SEM = require('../lib/semantic.js');
@@ -50,6 +51,7 @@ function cleanCandidates(list) {
 }
 
 module.exports = async function handler(req, res) {
+  if (!AUTH.requireAuth(req, res, process.env)) return;
   const env = process.env;
   if (req.method === 'GET') {
     res.status(200).json({ ok: true, configured: CF.configured(env),

@@ -669,7 +669,7 @@ function planExportQuote() {
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast('پیشنهاد فروش آماده شد 🧾');
+  toast('پیشنهاد فروش آماده شد ');
 }
 
 /* خروجی CSV پیشنهاد — همان ارجاعی که در PDF داده می‌شود.
@@ -692,7 +692,7 @@ function planExportQuoteCsv() {
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast('فایل اکسل آماده شد — در اکسل باز کنید 📊');
+  toast('فایل اکسل آماده شد — در اکسل باز کنید ');
 }
 
 function planExport() {
@@ -726,5 +726,5 @@ function planExport() {
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast(totalPages > 1 ? `نقشه اجرایی PDF (${fa(totalPages)} صفحه) ساخته شد 📐` : 'نقشه اجرایی PDF ساخته شد 📐');
+  toast(totalPages > 1 ? `نقشه اجرایی PDF (${fa(totalPages)} صفحه) ساخته شد ` : 'نقشه اجرایی PDF ساخته شد ');
 }

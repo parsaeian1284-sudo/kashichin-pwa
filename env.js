@@ -1,4 +1,4 @@
-/* env.js — محیط عکس واقعی هلدینگ سامان v2.38 (Gemini + Flux، نگهبان سهمیهٔ Cloudflare)
+/* env.js — محیط عکس واقعی EMPARS v2.38 (Gemini + Flux، نگهبان سهمیهٔ Cloudflare)
  * صفحهٔ اول = عکس واقعی فضا (فضاهای اجراشده ALI) تمام‌صفحه؛ عکس کاشی با
  * هموگرافی پرسپکتیو و نور/سایه/براقیتِ خودِ عکس روی کف و دیوار می‌نشیند
  * (همان موتور فضای زنده). هیچ صحنهٔ کارتونی در کار نیست.
@@ -7,8 +7,8 @@
 'use strict';
 (function () {
   const $ = s => document.querySelector(s);
-  const C = window.kcEnvCore, R = window.kcRealCore, DP = window.kcDesignParams, DT = window.kcDesignTools;
-  const Q = window.kcCfQuota, SEM = window.kcSemantic;
+  const C = window.kcEnvCore, R = window.kcRealCore, DP = window.kcDesignParams, DT = window.kcDesignTools, BRAIN = window.kcMoboBrain;
+  const Q = window.kcCfQuota, SEM = window.kcSemantic, CE = window.kcCompanyEnv, SA = window.kcSurfaceAssign;
   if (!C || !R || !$('#envCanvas') || typeof LIVE_SPACES === 'undefined') return;
   const cv = $('#envCanvas'), ctx = cv.getContext('2d');
 
@@ -17,20 +17,34 @@
   const state = {
     sceneId: 'ls-living-cream', room: 'living', layout: 'brick', grout: 2,
     cols: 5, crop: 6, rotate: 0, compare: false, split: .5,
-    company: 'هلدینگ سامان', tileName: '', tileData: '', logoData: '', groutColor: '#d8d2c4', catalogId: '', catalogSize: 'all', tileW: 60, tileH: 60, surface: 'floor', decor: [], tileScale: 1, tileRot: false, design: DP ? DP.normalize(null) : {}, customImg: '', customQuad: null, cornerEdit: false, calc: { roomW: 350, roomL: 400, waste: 10, perCarton: 0 }, cmpA: 0, cmpB: 1,
+    company: 'EMPARS', tileName: '', tileData: '', logoData: '', groutColor: '#d8d2c4', catalogId: '', catalogSize: 'all', tileW: 60, tileH: 60, surface: 'floor', decor: [], tileScale: 1, tileRot: false, design: DP ? DP.normalize(null) : {}, customImg: '', customQuad: null, cornerEdit: false, calc: { roomW: 350, roomL: 400, waste: 10, perCarton: 0 }, cmpA: 0, cmpB: 1, companyId: 'all', envId: 'living-floor', assignments: SA ? SA.empty() : {}, activeSurface: 'floor',
   };
   try {
     const old = JSON.parse(localStorage.getItem('kcEnv231') || '{}');
     ['company', 'tileData', 'logoData', 'tileName', 'grout', 'cols', 'crop', 'rotate', 'layout']
       .forEach(k => { if (old[k] != null) state[k] = old[k]; });
-    Object.assign(state, JSON.parse(localStorage.getItem('kcEnv232') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv233') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv234') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv235') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv237') || '{}')); if (DP) state.design = DP.normalize(state.design); if (!Array.isArray(state.decor)) state.decor = []; if (!localStorage.getItem('kcEnv234') && state.sceneId === 'ls-living-rattan') state.sceneId = 'ls-living-cream'; if (['گروه امپارس','امپارس','EMPARS','کاشی‌چین'].includes(state.company)) state.company = 'هلدینگ سامان';
+    Object.assign(state, JSON.parse(localStorage.getItem('kcEnv232') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv233') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv234') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv235') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv237') || '{}')); if (DP) state.design = DP.normalize(state.design); if (!Array.isArray(state.decor)) state.decor = []; state.decor = state.decor.filter(d => d && d.type !== 'rug'); if (!localStorage.getItem('kcEnv234') && state.sceneId === 'ls-living-rattan') state.sceneId = 'ls-living-cream'; if (['گروه امپارس','امپارس','کاشی‌چین','هلدینگ سامان'].includes(state.company)) state.company = 'EMPARS'; if (SA) state.assignments = SA.normalize(state.assignments); if (!SA || !SA.SURFACES.includes(state.activeSurface)) state.activeSurface = 'floor';
   } catch (e) {}
-  let texture = null, logoImg = null, aiImg = null, sceneImg = null, proposals = [], proposalIdx = 0;
+  let texture = null, logoImg = null, aiImg = null, sceneImg = null, proposals = [], proposalIdx = 0, lastRect = null;
+  const surfTex = {}; /* بافت هر سطح: کلید = catalogId یا نام */
+  /* v2.53: صفحهٔ اول فقط عکس واقعی فضاست؛ بدون پلان و نقشه‌کشی.
+     روی خود عکس سطح را لمس می‌کنی، کاشی می‌نشیند، بعد ساخت با AI. */
+  let pickerMode = false;
+  function exitPicker() {
+    pickerMode = false;
+    document.body.classList.remove('kc-picker');
+  }
+  function enterPicker() {
+    pickerMode = false;
+    document.body.classList.remove('kc-picker');
+    syncSurfaces(); draw();
+  }
+  const exitHero = exitPicker;
   let designSeed = Date.now() % 100000;
 
   function save() {
     try { localStorage.setItem('kcEnv237', JSON.stringify(state)); } catch (e) {
-      try { localStorage.setItem('kcEnv237', JSON.stringify({ ...state, tileData: '', logoData: '' })); } catch (_) {}
+      try { const slim = { ...state, tileData: '', logoData: '', assignments: SA ? SA.normalize(Object.fromEntries(Object.entries(state.assignments).map(([k, v]) => [k, v && { ...v, tileData: '' }]))) : state.assignments }; localStorage.setItem('kcEnv237', JSON.stringify(slim)); } catch (_) {}
     }
   }
   function loadImg(src) {
@@ -113,6 +127,58 @@
     } catch (e) { return .6; }
   }
 
+  function rotateTex(t, rot) {
+    if (!t || !rot) return t;
+    const c = document.createElement('canvas');
+    const swap = rot === 90 || rot === 270;
+    c.width = swap ? t.height : t.width; c.height = swap ? t.width : t.height;
+    const x = c.getContext('2d');
+    x.translate(c.width / 2, c.height / 2); x.rotate(rot * Math.PI / 180);
+    x.drawImage(t, -t.width / 2, -t.height / 2);
+    return c;
+  }
+  function texForLayoutOf(t, rot) {
+    t = rotateTex(t, rot || 0);
+    if (state.layout !== 'diagonal' || !t) return t;
+    const c = document.createElement('canvas'); c.width = c.height = 512;
+    const x = c.getContext('2d');
+    x.translate(256, 256); x.rotate(Math.PI / 4); x.scale(1.42, 1.42);
+    x.drawImage(t, -256, -256, 512, 512);
+    return c;
+  }
+  function texLumOf(t) {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 24;
+      const g = c.getContext('2d'); g.drawImage(t, 0, 0, 24, 24);
+      const d = g.getImageData(0, 0, 24, 24).data; let s2 = 0;
+      for (let i = 0; i < d.length; i += 4) s2 += (d[i] * .2126 + d[i + 1] * .7152 + d[i + 2] * .0722) / 255;
+      return s2 / (d.length / 4);
+    } catch (e) { return .6; }
+  }
+  function tileObjFor(a) {
+    const swap = a.rot === 90 || a.rot === 270;
+    const cm = R.tileRealCm(swap ? a.h : a.w, swap ? a.w : a.h, state.tileScale);
+    return { id: 'env-tile-' + (a.catalogId || a.name), w: cm.w, h: cm.h,
+      groutColor: state.groutColor, pattern: 'photo', base: a.base || '#cfc8ba' };
+  }
+  function surfTexture(a) {
+    const key = a.catalogId || a.name;
+    if (surfTex[key]) return surfTex[key];
+    const item = a.catalogId && window.kcSetarehCatalog ? window.kcSetarehCatalog.find(a.catalogId) : null;
+    surfTex[key] = item ? catalogTexture(item) : texture;
+    if (item && item.img) loadImg(item.img).then(im => {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = Math.round(512 * item.h / item.w);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      surfTex[key] = c; if (!pickerMode) draw();
+    }).catch(() => {});
+    if (!item && a.tileData) loadImg(a.tileData).then(im => {
+      const c = document.createElement('canvas'); c.width = c.height = 512;
+      c.getContext('2d').drawImage(im, 0, 0, 512, 512);
+      surfTex[key] = c; if (!pickerMode) draw();
+    }).catch(() => {});
+    return surfTex[key];
+  }
   async function ensureSceneImg() {
     const sp = scene();
     if (sceneImg && sceneImg._src === sp.img) return sceneImg;
@@ -121,6 +187,7 @@
   }
 
   async function draw() {
+    if (pickerMode) { syncSurfaces(); return; }
     const sp = scene();
     let img;
     try { img = await ensureSceneImg(); } catch (e) { return; }
@@ -129,7 +196,7 @@
     const cw = cv.clientWidth || innerWidth || 412, ch = cv.clientHeight || innerHeight || 800;
     const W = 900, H = Math.max(700, Math.min(1600, Math.round(W * ch / cw)));
     cv.width = W; cv.height = H;
-    const rect = R.stageRect(img.naturalWidth, img.naturalHeight, W, H);
+    const rect = R.stageRect(img.naturalWidth, img.naturalHeight, W, H); lastRect = rect;
     ctx.clearRect(0, 0, W, H);
     const bg = R.coverRect(img.naturalWidth, img.naturalHeight, W, H, .5);
     ctx.save(); ctx.filter = 'blur(42px) brightness(.72) saturate(1.05)';
@@ -147,7 +214,7 @@
         ctx.fillStyle = '#fff'; ctx.font = 'bold 17px Vazirmatn, sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('◀ ▶', sx, H / 2); ctx.restore();
       } else ctx.drawImage(aiImg, ar.x, ar.y, ar.w, ar.h);
-      brandBadge(W, H); status(sp); return; }
+      status(sp); return; }
     const mF = lsMaskGet(sp.maskF), mW = lsMaskGet(sp.maskW);
     if (mF === 'loading' || mW === 'loading') { setTimeout(draw, 350); return; }
     LS.real = true;
@@ -157,13 +224,44 @@
     const tile = tileObj(sp), tex = texForLayout(), lum = texLum();
     const splitX = state.compare ? Math.round(W * R.clampSplit(state.split)) : 0;
     if (state.compare) { ctx.save(); ctx.beginPath(); ctx.rect(splitX, 0, W - splitX, H); ctx.clip(); }
-    if (sp.floor && state.surface !== 'wall') {
-      const pat = lsPattern(tile, sp.dims.W, sp.dims.L, state.grout, off, tex, 1400);
-      lsQuads(sp.floor).forEach(q => lsWarp(ctx, rect, q, pat.scale, pat.cv, mF, lum, photoSf, specF));
-    }
-    if (sp.wall && state.surface !== 'floor') {
-      const pat = lsPattern(tile, sp.dims.W, sp.dims.wallH, state.grout, off, tex, 1400);
-      lsQuads(sp.wall).forEach(q => lsWarp(ctx, rect, q, pat.scale, pat.cv, mW, lum, photoSw));
+    if (SA && SA.hasAny(state.assignments)) {
+      /* هر سطح کاشی خودش، با پرسپکتیو و نور همان عکس.
+         دیوارِ بدون ماسک کمی شفاف می‌نشیند تا مبل/پنجره زیرش گم نشود؛
+         ساخت نهایی طبیعی با AI و پنل‌های جدا انجام می‌شود. */
+      const qs = SA.quadsForScene(sp);
+      const dims = { floor: [sp.dims.W, sp.dims.L], facing: [sp.dims.W, sp.dims.wallH],
+        left: [sp.dims.L, sp.dims.wallH], right: [sp.dims.L, sp.dims.wallH] };
+      for (const surf of ['left', 'right', 'facing', 'floor']) {
+        const a = state.assignments[surf];
+        if (!a && surf !== 'floor') continue;
+        if (!qs[surf] || !qs[surf].length) continue;
+        const t2 = a ? tileObjFor(a) : tile;
+        const tex2 = a ? texForLayoutOf(surfTexture(a), a.rot) : tex;
+        const pat = lsPattern(t2, dims[surf][0], dims[surf][1], state.grout, off, tex2, 1400);
+        ctx.save();
+        if (surf !== 'floor' && !sp.wall) ctx.globalAlpha = .45;
+        qs[surf].forEach(q => lsWarp(ctx, rect, q, pat.scale, pat.cv,
+          surf === 'floor' ? mF : mW, a ? texLumOf(tex2) : lum,
+          surf === 'floor' ? photoSf : photoSw, surf === 'floor' ? specF : null));
+        ctx.restore();
+      }
+      /* قاب طلایی سطح فعال تا مشتری بداند الان کدام سطح را عوض می‌کند */
+      const aq = qs[state.activeSurface] || [];
+      ctx.save(); ctx.strokeStyle = 'rgba(242,201,76,.9)'; ctx.lineWidth = 3; ctx.setLineDash([12, 9]);
+      aq.forEach(q => { ctx.beginPath();
+        q.forEach(([u, v], i) => { const x = rect.x + u * rect.w, y = rect.y + v * rect.h;
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+        ctx.closePath(); ctx.stroke(); });
+      ctx.restore();
+    } else {
+      if (sp.floor && state.surface !== 'wall') {
+        const pat = lsPattern(tile, sp.dims.W, sp.dims.L, state.grout, off, tex, 1400);
+        lsQuads(sp.floor).forEach(q => lsWarp(ctx, rect, q, pat.scale, pat.cv, mF, lum, photoSf, specF));
+      }
+      if (sp.wall && state.surface !== 'floor') {
+        const pat = lsPattern(tile, sp.dims.W, sp.dims.wallH, state.grout, off, tex, 1400);
+        lsQuads(sp.wall).forEach(q => lsWarp(ctx, rect, q, pat.scale, pat.cv, mW, lum, photoSw));
+      }
     }
     if (state.compare) {
       ctx.restore();
@@ -179,7 +277,7 @@
     drawDecor(W, H);
     if (state.cornerEdit && state.sceneId === 'custom-room') drawCorners(rect);
     lightMood(W, H);
-    brandBadge(W, H);
+    /* v2.63 EMPARS بالای برنامه؛ روی عکس خروجی فقط نشان سازنده MFS */
     status(sp);
   }
   /* حال‌وهوای نور انتخابی روی صحنهٔ آفلاین هم دیده می‌شود */
@@ -196,8 +294,10 @@
   }
   function status(sp) {
     const st = $('#envStatus');
-    if (st) st.textContent = sp.title + ' · ' + ({floor:'کف',wall:'دیوار',both:'کف و دیوار'}[state.surface] || 'کف') + ' · چیدمان ' + R.LAYOUT_FA[state.layout] +
-      (state.tileName ? ' · ' + state.tileName : ' · عکس کاشی را بده تا روی همین فضا بنشیند');
+    if (st) st.textContent = (SA && SA.hasAny(state.assignments))
+      ? sp.title + ' · ' + SA.summaryFa(state.assignments)
+      : sp.title + ' · ' + ({floor:'کف',wall:'دیوار',both:'کف و دیوار'}[state.surface] || 'کف') + ' · چیدمان ' + R.LAYOUT_FA[state.layout] +
+        (state.tileName ? ' · ' + state.tileName : ' · عکس کاشی را بده تا روی همین فضا بنشیند');
   }
   function brandBadge(W, H) {
     const name = (state.company || '').trim(); if (!name && !logoImg) return;
@@ -217,8 +317,8 @@
   }
 
 
-  /* ---------- دکور روی کفِ تازه: مبل، گلدون، فرش… با سایه و مقیاس پرسپکتیو ---------- */
-  const DECOR_H = { sofa: .52, rug: .30, plant: 1.15, lamp: 1.9, table: .55, chair: .95 };
+  /* ---------- دکور خلوت روی کفِ تازه: فقط جزئیات کم، بدون فرش ---------- */
+  const DECOR_H = { sofa: .52, plant: 1.15, lamp: 1.9, table: .55, chair: .95 };
   function decorBox(it, W, H) {
     const w = (R.DECOR[it.type] ? R.DECOR[it.type].w : .4) * W * (it.s || 1);
     const h = w * (DECOR_H[it.type] || .6);
@@ -370,30 +470,108 @@
     ctx.save(); ctx.translate(x + w / 2, y + h * .40); ctx.rotate(-.08);
     ctx.fillStyle = '#c9973f'; rr(-w * .17, -w * .17, w * .34, w * .34, w * .06); ctx.fill(); ctx.restore();
   }
-  const DECOR_DRAW = { sofa: drawSofa, rug: drawRug, plant: drawPlant, lamp: drawLamp, table: drawTable, chair: drawChair };
+  const DECOR_DRAW = { sofa: drawSofa, plant: drawPlant, lamp: drawLamp, table: drawTable, chair: drawChair };
   function drawDecor(W, H) {
     (state.decor || []).forEach(it => { const fn = DECOR_DRAW[it.type]; if (fn) fn(decorBox(it, W, H)); });
   }
-  function addDecor(type) {
+  function addDecor(type) { exitHero();
     const it = R.decorItem(type, state.decor.filter(d => d.type === type).length);
     if (!it) return null;
     state.decor.push(it); aiImg = null; save(); draw();
-    toastSafe((R.DECOR[type] ? R.DECOR[type].fa : type) + ' روی کف نشست؛ با انگشت جابه‌جاش کن 🛋');
+    toastSafe((R.DECOR[type] ? R.DECOR[type].fa : type) + ' روی کف نشست؛ با انگشت جابه‌جاش کن ');
     return it;
   }
-  function stageDecor() {
-    state.decor = R.stagePlan(state.room); aiImg = null; save(); draw();
-    toastSafe('خودم چیدم عزیزم؛ مبل و گلدون و فرش روی کف تازه نشستن ✨');
+  function stageDecor() { exitHero();
+    state.decor = ['facade','pool-inside','pool-around','yard-outdoor','traditional'].includes(state.envId) ? [] : R.stagePlan(state.room); aiImg = null; save(); draw();
+    toastSafe('خودم چیدم عزیزم؛ چیدمان ساده و خلوت، کاشی کامل دیده می‌شه ');
     return state.decor;
   }
   function clearDecor() { state.decor = []; aiImg = null; save(); draw(); }
   function setSurface(v) {
+    if (SA && SA.SURFACES.includes(v)) { setActiveSurface(v, false); return; }
     if (!['floor', 'wall', 'both'].includes(v)) return;
-    state.surface = v; aiImg = null; save(); syncSurface(); syncTools(); draw();
+    exitPicker();
+    state.surface = v;
+    if (SA) state.activeSurface = v === 'wall' ? 'facing' : 'floor';
+    aiImg = null; save(); syncSurface(); syncSurfaces(); syncTools(); draw();
   }
   function syncSurface() {
     document.querySelectorAll('#envSurface [data-surface]').forEach(b =>
       b.classList.toggle('active', b.dataset.surface === state.surface));
+  }
+
+  /* ---------- v2.50 هر سطح، کاشی خودش ---------- */
+  let assignReturnPicker = false;
+  function companyInfo() {
+    if (!CE || !CE.designerInfo) return null;
+    return CE.designerInfo(state.catalogId ? 'setareh' : state.companyId);
+  }
+  function currentSnapshot() {
+    const co = companyInfo();
+    return { catalogId: state.catalogId || '', companyId: co ? co.id : '', companyName: co ? co.name : '',
+      name: (state.tileName || 'کاشی شما').split(' · ')[0],
+      size: state.tileW + '×' + state.tileH, w: state.tileW, h: state.tileH, base: '#e7ddcb', vein: '#c9b995',
+      tileData: state.catalogId ? '' : (state.tileData || '') };
+  }
+  function assignSurface(surface, snap, opts) {
+    if (!SA || !SA.SURFACES.includes(surface) || !snap) return null;
+    state.assignments = SA.assign(state.assignments, surface, snap);
+    state.activeSurface = surface; aiImg = null;
+    if (snap.catalogId || snap.tileData) surfTexture(state.assignments[surface]);
+    save(); syncSurfaces();
+    if (!opts || !opts.quiet) toastSafe(SA.LABEL_FA[surface] + ': ' + state.assignments[surface].name + ' نشست');
+    if (!pickerMode) draw();
+    return state.assignments[surface];
+  }
+  function setActiveSurface(surface, openSheet) {
+    if (!SA || !SA.SURFACES.includes(surface)) return;
+    state.activeSurface = surface; save(); syncSurfaces();
+    if (openSheet) {
+      assignReturnPicker = true;
+      setMore(true);
+      const cat = $('#envCatalog');
+      if (cat) setTimeout(() => cat.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    } else if (!pickerMode) draw();
+  }
+  function syncSurfaces() {
+    if (!SA) return;
+    for (const surf of SA.SURFACES) {
+      const a = state.assignments[surf];
+      document.querySelectorAll('[data-surface-tile="' + surf + '"]').forEach(el => {
+        el.textContent = a ? a.name + (a.size ? ' · ' + a.size.replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d]) : '') : 'انتخاب کن';
+      });
+      document.querySelectorAll('[data-surface-pick="' + surf + '"]').forEach(el => {
+        el.classList.toggle('active', state.activeSurface === surf);
+        el.classList.toggle('assigned', !!a);
+        const item = a && a.catalogId && window.kcSetarehCatalog ? window.kcSetarehCatalog.find(a.catalogId) : null;
+        el.style.backgroundImage = !a ? ''
+          : item && item.img ? 'url("' + item.img + '")'
+          : a.tileData ? 'url("' + a.tileData + '")'
+          : 'linear-gradient(135deg,' + a.base + ' 55%,' + a.vein + ')';
+      });
+    }
+    const sum = $('#surfSummary');
+    if (sum) sum.textContent = SA.hasAny(state.assignments)
+      ? SA.summaryFa(state.assignments) + ' — سطح فعال: ' + SA.LABEL_FA[state.activeSurface]
+      : 'سطح را انتخاب کن، بعد از کاتالوگ یا عکس کاشی بده.';
+  }
+  async function assignCatalogTo(surface, item, opts) {
+    if (!item) return null;
+    state.catalogId = item.id; state.companyId = 'setareh'; state.tileName = item.name + ' · ' + item.size;
+    state.tileW = item.w; state.tileH = item.h; state.tileScale = 1; state.groutColor = '#d8d2c4';
+    if (item.img) {
+      try { const im = await loadImg(item.img); const c = document.createElement('canvas');
+        c.width = 512; c.height = Math.round(512 * item.h / item.w);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); texture = c;
+      } catch (e) { texture = catalogTexture(item); }
+    } else texture = catalogTexture(item);
+    surfTex[item.id] = texture;
+    state.tileData = texture.toDataURL('image/jpeg', .86);
+    assignSurface(surface, { catalogId: item.id, companyId: 'setareh', companyName: 'ستاره', name: item.name, size: item.size,
+      w: item.w, h: item.h, base: item.base, vein: item.vein, tileData: '' }, opts);
+    syncCatalog();
+    if (assignReturnPicker) { assignReturnPicker = false; setMore(false); enterPicker(); }
+    return item;
   }
 
   /* ---------- عکس کاشی / شرکت ---------- */
@@ -406,10 +584,26 @@
     x.translate(256, 256); x.rotate(state.rotate * Math.PI / 180);
     x.drawImage(img, r.x, r.y, r.w, r.h, -256, -256, 512, 512);
     texture = c; aiImg = null;
-    state.tileData = c.toDataURL('image/jpeg', .86);
-    state.tileName = 'کاشی شما';
-    save(); draw();
-    toastSafe('عکس کاشی روی فضای واقعی نشست ✅');
+    const dataUrl = c.toDataURL('image/jpeg', .86);
+    const wzOther = wizardOpen && wzUploadSurface && wzUploadSurface !== 'main';
+    if (!wzOther) {
+      state.tileData = dataUrl;
+      if (!state.tileName || state.tileName === 'کاشی شما') state.tileName = 'کاشی شما';
+      state.catalogId = '';
+      surfTex[state.tileName] = c;
+    }
+    const upCo = companyInfo();
+    assignSurface(state.activeSurface, { catalogId: '',
+      companyId: upCo ? upCo.id : '', companyName: upCo ? upCo.name : '',
+      name: wzOther ? 'طرح ' + SA.LABEL_FA[state.activeSurface] : (state.tileName || 'کاشی شما').split(' · ')[0],
+      size: state.tileW + '×' + state.tileH,
+      w: state.tileW, h: state.tileH, base: '#e7ddcb', vein: '#c9b995', tileData: dataUrl }, { quiet: true });
+    wzUploadSurface = '';
+    save();
+    if (wizardOpen) renderWizard();
+    else if (assignReturnPicker) { assignReturnPicker = false; setMore(false); enterPicker(); }
+    else { exitPicker(); draw(); }
+    toastSafe('عکس کاشی نشست ✅ حالا بگو کجا — مثلاً «دیوار سرویس، چند نمونه بساز»');
   }
   async function processLogo(file) {
     const url = URL.createObjectURL(file);
@@ -492,19 +686,7 @@
     x.globalAlpha = 1; return c;
   }
   async function applyCatalog(item) {
-    if (!item) return null;
-    state.catalogId = item.id; state.tileName = item.name + ' · ' + item.size;
-    state.tileW = item.w; state.tileH = item.h; state.tileScale = 1; state.groutColor = '#d8d2c4'; aiImg = null;
-    if (item.img) {
-      try { const im = await loadImg(item.img); const c = document.createElement('canvas');
-        c.width = 512; c.height = Math.round(512 * item.h / item.w);
-        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); texture = c;
-      } catch (e) { texture = catalogTexture(item); }
-    } else texture = catalogTexture(item);
-    state.tileData = texture.toDataURL('image/jpeg', .86);
-    save(); syncCatalog(); draw();
-    toastSafe(item.name + ' ' + item.size + ' روی فضای واقعی نشست ✅' + (item.img ? '' : ' (عکس کاتالوگ در راه)'));
-    return item;
+    return assignCatalogTo(state.activeSurface, item);
   }
   function syncCatalog() {
     if (!CAT) return;
@@ -512,15 +694,22 @@
     sz.innerHTML = ['all', ...CAT.sizes()].map(v =>
       `<button type="button" class="env-chip${state.catalogSize === v ? ' active' : ''}" data-size="${v}">${v === 'all' ? 'همه سایزها' : v.replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d])}</button>`).join('');
     sz.querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => { state.catalogSize = b.dataset.size; save(); syncCatalog(); }));
-    box.innerHTML = CAT.bySize(state.catalogSize).map(it =>
+    const catItems = CAT.bySize(state.catalogSize).slice().sort((a, b) =>
+      (a.w * a.h) - (b.w * b.h) || a.w - b.w || a.name.localeCompare(b.name, 'fa'));
+    let lastSize = '';
+    box.innerHTML = catItems.map(it => {
+      const head = (state.catalogSize === 'all' && it.size !== lastSize)
+        ? `<div class="env-cat-size">سایز ${fa(it.size)} سانتی‌متر</div>` : '';
+      lastSize = it.size;
+      return head +
       `<button type="button" class="env-cat${state.catalogId === it.id ? ' active' : ''}" data-id="${it.id}">
         ${it.img ? `<img src="${it.img}" alt="${it.name}" loading="lazy">` : `<span class="env-cat-sw" style="background:linear-gradient(135deg,${it.base} 55%,${it.vein})"></span>`}
-        <b>${it.name}</b><small>${it.size.replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d])}${it.finish ? ' · ' + it.finish : ''}${it.img ? '' : ' · عکس در راه'}</small></button>`).join('');
+        <b>${it.name}</b><small>${it.size.replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d])}${it.finish ? ' · ' + it.finish : ''}${it.img ? '' : ' · عکس در راه'}</small></button>`; }).join('');
     box.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', () => applyCatalog(CAT.find(b.dataset.id))));
   }
 
   /* ---------- خلق طرح زیبا روی عکس واقعی ---------- */
-  function applyDesign(d) {
+  function applyDesign(d) { exitHero();
     texture = proceduralTexture(d); aiImg = null;
     state.layout = d.layout; state.grout = d.grout; state.tileW = 60; state.tileH = 60; state.tileScale = 1;
     state.groutColor = d.palette.grout; state.tileName = d.title;
@@ -532,7 +721,7 @@
     }
     save(); syncChips(); draw();
     document.querySelectorAll('.env-prop').forEach((el, i) => el.classList.toggle('active', i === proposalIdx));
-    const st = $('#envStatus'); if (st) st.textContent = '✨ ' + d.title + ' — ' + d.reason;
+    const st = $('#envStatus'); if (st) st.textContent = '' + d.title + ' — ' + d.reason;
   }
   function createDesigns() {
     designSeed = (designSeed * 31 + 7919) % 100000000;
@@ -556,7 +745,7 @@
     return proposals[proposalIdx];
   }
   const designBtn = $('#envDesignBtn');
-  if (designBtn) designBtn.addEventListener('click', () => { createDesigns(); if (!state.decor.length) stageDecor(); toastSafe('ست آماده ساختم: طرح زیبا + دکور هماهنگ ✨'); });
+  if (designBtn) designBtn.addEventListener('click', () => { createDesigns(); if (!state.decor.length) stageDecor(); toastSafe('ست آماده ساختم: طرح زیبا + دکور هماهنگ '); });
 
   /* ---------- پارامترهای طراحی v2.36 ---------- */
   let gallery = [];
@@ -565,15 +754,89 @@
     try { localStorage.setItem('kcGallery235', JSON.stringify(gallery.slice(0, 12))); }
     catch (e) { try { localStorage.setItem('kcGallery235', JSON.stringify(gallery.slice(0, 4))); } catch (_) {} }
   }
+  /* v2.59 ذخیرهٔ عکس ساخته‌شده در آلبوم عکس گوشی.
+     مرورگر اجازهٔ نوشتن مستقیم در آلبوم نمی‌دهد؛ با اشتراک فایل، خود کاربر
+     «ذخیره در آلبوم/Photos» را انتخاب می‌کند. بدون اشتراک، دانلود می‌شود و
+     در گالری گوشی می‌نشیند. لوگوی MFS مشکی شفاف گوشهٔ پایین می‌ماند. */
+  /* v2.63 گزارش فعالیت مدیر اصلی: ذخیره/اشتراک طرح با شرکت/محیط/سایز */
+  function logActivity(type, detail) {
+    try {
+      if (!window.kcLogActivity) return;
+      const t = tileSpec();
+      const envInfo = CE && CE.env ? CE.env(state.envId) : null;
+      window.kcLogActivity(type, { company: t.companyName || '', environment: envInfo ? envInfo.name : state.envId,
+        size: t.size, detail: detail || t.name || '' });
+    } catch (e) {}
+  }
+  async function saveToAlbum(image, label) {
+    try {
+      const im = await loadImg(image);
+      const c = document.createElement('canvas');
+      c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+      if (window.kcWatermark) kcWatermark.drawCorner(x, c.width, c.height, await kcWatermark.loadLogo());
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
+      const name = 'kashichin-' + new Date().toISOString().slice(0, 10) + '-' + Date.now() % 100000 + '.jpg';
+      const file = new File([blob], name, { type: 'image/jpeg' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: label || 'طرح کاشی EMPARS' });
+        logActivity('design_saved', label || '');
+        toastSafe('از منو «ذخیره در آلبوم عکس» را بزن عزیزم');
+        return true;
+      }
+      const a = document.createElement('a');
+      a.download = name; a.href = URL.createObjectURL(blob); a.click();
+      logActivity('design_saved', label || '');
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toastSafe('عکس ذخیره شد؛ در آلبوم/دانلودهای گوشی پیداش می‌کنی');
+      return true;
+    } catch (e) { return false; /* کاربر منو را بست */ }
+  }
+  /* v2.57 نتیجه: تمام‌صفحه، قبل/بعد، دانلود، علاقه‌مندی */
+  function openResultPreview(g) {
+    let m = document.getElementById('kcResultModal');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'kcResultModal'; m.className = 'kc-result-modal';
+      m.innerHTML = '<button type="button" class="kc-rm-close" aria-label="بستن">×</button>' +
+        '<div class="kc-rm-stage"><img class="kc-rm-after" alt="طرح ساخته‌شده"><img class="kc-rm-before" alt="کاشی اصلی">' +
+        '<input type="range" class="kc-rm-range" min="0" max="100" value="100" aria-label="قبل و بعد"></div>' +
+        '<p class="kc-rm-label"></p><div class="kc-rm-actions">' +
+        '<button type="button" class="kc-rm-fav">☆ علاقه‌مندی</button>' +
+        '<button type="button" class="kc-rm-album">ذخیره در آلبوم عکس</button>' +
+        '<a class="kc-rm-download" download="kashichin-design.jpg">دانلود عکس</a></div>';
+      document.body.appendChild(m);
+      m.querySelector('.kc-rm-close').addEventListener('click', () => { m.hidden = true; });
+      m.querySelector('.kc-rm-range').addEventListener('input', e => {
+        m.querySelector('.kc-rm-before').style.clipPath = 'inset(0 ' + (100 - e.target.value) + '% 0 0)';
+      });
+    }
+    m.hidden = false;
+    m.querySelector('.kc-rm-after').src = g.img;
+    const before = (state.tile && (state.tile.imgData || state.tile.img)) || g.img;
+    const bImg = m.querySelector('.kc-rm-before'); bImg.src = before; bImg.style.clipPath = 'inset(0 0 0 0)';
+    m.querySelector('.kc-rm-range').value = 100;
+    m.querySelector('.kc-rm-label').textContent = g.label || 'طرح ساخته‌شده';
+    m.querySelector('.kc-rm-download').href = g.img;
+    m.querySelector('.kc-rm-album').onclick = () => saveToAlbum(g.img, g.label);
+    const favBtn = m.querySelector('.kc-rm-fav');
+    favBtn.textContent = g.fav ? '★ علاقه‌مندی' : '☆ علاقه‌مندی';
+    favBtn.onclick = () => { g.fav = !g.fav; saveGallery(); syncGallery(); favBtn.textContent = g.fav ? '★ علاقه‌مندی' : '☆ علاقه‌مندی'; };
+  }
   function syncGallery() {
     const box = $('#envGallery'); if (!box) return;
     box.innerHTML = gallery.length ? gallery.map((g, i) =>
-      `<button type="button" class="env-thumb" data-g="${i}" title="${g.label || 'طرح ساخته‌شده'}">
-         <img src="${g.img}" alt="${g.label || ''}"><span>${g.label || 'طرح AI'}</span></button>`).join('')
-      : '<p class="env-hint">هنوز طرحی ساخته نشده؛ پارامترها را بچین و «بسازش» را بزن ✨</p>';
+      `<span class="env-thumb-wrap"><button type="button" class="env-thumb" data-g="${i}" title="${g.label || 'طرح ساخته‌شده'}">
+         <img src="${g.img}" alt="${g.label || ''}"><span>${g.label || 'طرح AI'}</span></button>
+       <button type="button" class="env-fav${g.fav ? ' on' : ''}" data-fav="${i}" aria-label="علاقه‌مندی">${g.fav ? '★' : '☆'}</button></span>`).join('')
+      : '<p class="env-hint">هنوز طرحی ساخته نشده؛ پارامترها را بچین و «بسازش» را بزن </p>';
     syncTools();
     box.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', async () => {
-      aiImg = await loadImg(gallery[+b.dataset.g].img); fadeScene(); draw();
+      const g = gallery[+b.dataset.g];
+      aiImg = await loadImg(g.img); fadeScene(); draw(); openResultPreview(g);
+    }));
+    box.querySelectorAll('[data-fav]').forEach(b => b.addEventListener('click', () => {
+      const g = gallery[+b.dataset.fav]; g.fav = !g.fav; saveGallery(); syncGallery();
+      toastSafe(g.fav ? 'به علاقه‌مندی‌ها اضافه شد ★' : 'از علاقه‌مندی‌ها برداشته شد');
     }));
   }
   async function addToGallery(dataUrl, label) {
@@ -612,10 +875,10 @@
       `<i class="env-dot" style="background:linear-gradient(135deg,${it.sw[0]} 50%,${it.sw[1]} 50%)"></i>${it.fa}`);
     chipGroup('#envCamera', DP.CAMERAS, 'camera', it => it.icon + ' ' + it.fa);
     chipGroup('#envDensity', DP.DENSITY, 'density', it => it.fa);
-    document.querySelectorAll('#envEngine [data-engine]').forEach(b =>
+  document.querySelectorAll('#envEngine [data-engine]').forEach(b =>
       b.classList.toggle('active', b.dataset.engine === state.design.engine));
     const sum = $('#envDesignSummary');
-    if (sum) sum.textContent = '🎨 ' + DP.summaryFa(state.design) +
+    if (sum) sum.textContent = '' + DP.summaryFa(state.design) +
       ' — MOBO: «لوکس، نور غروب، فیروزه، بسازش»';
   }
   function setDesign(patch) {
@@ -634,7 +897,7 @@
     state.decor = DP.decorFor(state.design).map(t => R.decorItem(t, 1)).filter(Boolean);
     aiImg = null; save(); syncDesign(); fadeScene(); draw();
     const p = DP.PRESETS.find(x => x.id === id);
-    toastSafe('🎨 ' + (p ? p.fa : 'پیش‌تنظیم') + ' نشست؛ «بسازش» را بزن تا واقعی شود');
+    toastSafe('' + (p ? p.fa : 'پیش‌تنظیم') + ' نشست؛ «بسازش» را بزن تا واقعی شود');
     return state.design;
   }
   document.querySelectorAll('#envEngine [data-engine]').forEach(b =>
@@ -652,7 +915,7 @@
         el.textContent = '✅ هوش مصنوعی روشن است: ' + names +
           (j.cloudflareConfigured ? ' — دست‌کم ۸٬۹۰۰ از ۱۰٬۰۰۰ نورون روزانه برای طراحی رزرو است.' : '');
       } else {
-        el.textContent = '⚠️ کلید هوش مصنوعی هنوز نیست؛ در Vercel هلدینگ سامان این‌ها را خودت بگذار: ' +
+        el.textContent = '⚠کلید هوش مصنوعی هنوز نیست؛ در Vercel EMPARS این‌ها را خودت بگذار: ' +
           ((j.missingEnv || ['GEMINI_API_KEY', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']).join(' و ')) +
           ' — تا آن وقت چیدمان آفلاین کامل کار می‌کند.';
       }
@@ -680,7 +943,7 @@
     });
     ctx.restore();
   }
-  async function processRoomPhoto(file) {
+  async function processRoomPhoto(file) { exitHero();
     const url = URL.createObjectURL(file);
     const img = await loadImg(url); URL.revokeObjectURL(url);
     const k = Math.min(1, 1100 / Math.max(img.naturalWidth, img.naturalHeight));
@@ -706,7 +969,7 @@
     state.customQuad = quad; state.sceneId = 'custom-room'; state.surface = 'floor';
     state.cornerEdit = true; sceneImg = null; aiImg = null;
     save(); syncChips(); syncSurface(); syncTools(); draw();
-    toastSafe('اتاق مشتری نشست 🏠 کف خودکار پیشنهاد شد' +
+    toastSafe('اتاق مشتری نشست کف خودکار پیشنهاد شد' +
       (conf === 'high' ? ' (اطمینان بالا)' : '؛ گوشه‌های طلایی را با انگشت دقیق کن'));
     const hint = $('#envRoomHint');
     if (hint) hint.textContent = 'گوشه‌های ۱ تا ۴ را بکش تا دقیق روی کف بنشینند؛ بعد «تنظیم گوشه‌های کف» را خاموش کن.';
@@ -720,7 +983,7 @@
   }
   function syncTools() {
     const calc = currentCalc(), out = $('#envCalcOut');
-    if (out && calc && DT) out.textContent = '📐 ' + DT.calcTextFa(calc, state.tileName);
+    if (out && calc && DT) out.textContent = '' + DT.calcTextFa(calc, state.tileName);
     const per = $('#envCalcPer');
     if (per && calc && !per.value) per.placeholder = 'خودکار: ' + fa(calc.tilesPerCarton);
     const a = $('#envCmpA'), b = $('#envCmpB'), box = $('#envCompareBox');
@@ -756,21 +1019,23 @@
     try {
       const c = await compositeCanvas();
       const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-      const file = new File([blob], 'saman-design.png', { type: 'image/png' });
+      const file = new File([blob], 'empars-design.png', { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], title: state.company || 'طرح کاشی', text });
-        toastSafe('از منوی اشتراک، واتساپ را انتخاب کن 💬');
+        logActivity('design_shared', state.tileName || '');
+        toastSafe('از منوی اشتراک، واتساپ را انتخاب کن ');
         return;
       }
       const a = document.createElement('a');
-      a.download = 'saman-design.png'; a.href = c.toDataURL('image/png'); a.click();
+      a.download = 'empars-design.png'; a.href = c.toDataURL('image/png'); a.click();
       window.open(DT ? DT.whatsappUrl(text) : 'https://wa.me/?text=' + encodeURIComponent(text), '_blank');
-      toastSafe('عکس ذخیره شد و واتساپ باز شد؛ عکس را همان‌جا پیوست کن 💬');
+      logActivity('design_shared', state.tileName || '');
+      toastSafe('عکس ذخیره شد و واتساپ باز شد؛ عکس را همان‌جا پیوست کن ');
     } catch (e) { /* کاربر اشتراک را بست؛ چیزی ارسال نشد */ }
   }
   async function bgRemove() {
     const hint = $('#envBgHint');
-    if (!state.tileData) { toastSafe('اول عکس کاشی را بده، بعد پس‌زمینه‌اش را برمی‌دارم ✂️'); return; }
+    if (!state.tileData) { toastSafe('اول عکس کاشی را بده، بعد پس‌زمینه‌اش را برمی‌دارم '); return; }
     try {
       const r = await fetch('api/bgremove', { method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -782,11 +1047,11 @@
         const x = c.getContext('2d'); x.fillStyle = '#f4efe4'; x.fillRect(0, 0, 512, 512);
         x.drawImage(im, 0, 0, 512, 512);
         texture = c; state.tileData = c.toDataURL('image/jpeg', .88); aiImg = null;
-        save(); draw(); toastSafe('پس‌زمینهٔ عکس کاشی برداشته شد ✂️✅');
+        save(); draw(); toastSafe('پس‌زمینهٔ عکس کاشی برداشته شد ✅');
       } else if (j.mode === 'rate-limited') toastSafe('کمی صبر کن عزیزم؛ سقف حذف پس‌زمینه پر شده.');
       else {
         toastSafe('حذف پس‌زمینه هنوز روشن نیست؛ کلید Poof رایگان را در Vercel بگذار: POOF_API_KEY');
-        if (hint) hint.textContent = 'برای روشن‌شدن: در poof.bg حساب رایگان بساز و POOF_API_KEY را خودت در Vercel هلدینگ سامان (Production) بگذار؛ ماهی ۱۰۰ عکس رایگان.';
+        if (hint) hint.textContent = 'برای روشن‌شدن: در poof.bg حساب رایگان بساز و POOF_API_KEY را خودت در Vercel EMPARS (Production) بگذار؛ ماهی ۱۰۰ عکس رایگان.';
       }
     } catch (e) { toastSafe('حذف پس‌زمینه در دسترس نیست؛ چیدمان آفلاین کامل کار می‌کند.'); }
   }
@@ -798,7 +1063,7 @@
   const roomBtn = $('#envRoomBtn'); if (roomBtn && roomInput) roomBtn.addEventListener('click', () => roomInput.click());
   const cornerBtn = $('#envCornerBtn');
   if (cornerBtn) cornerBtn.addEventListener('click', () => {
-    if (state.sceneId !== 'custom-room') { toastSafe('اول عکس اتاق مشتری را بده 🏠'); return; }
+    if (state.sceneId !== 'custom-room') { toastSafe('اول عکس اتاق مشتری را بده '); return; }
     state.cornerEdit = !state.cornerEdit; save(); syncTools(); draw();
   });
   [['#envCalcW', 'roomW'], ['#envCalcL', 'roomL'], ['#envCalcWaste', 'waste'], ['#envCalcPer', 'perCarton']]
@@ -813,7 +1078,7 @@
   async function roomAnalyze() {
     const box = $('#envAnalysis'), applyBtn = $('#envAnalyzeApply');
     const image = state.customImg || cv.toDataURL('image/jpeg', .8);
-    if (box) { box.hidden = false; box.textContent = '👁 هوش مصنوعی دارد اتاق را می‌بیند… (اول OpenRouter رایگان)'; }
+    if (box) { box.hidden = false; box.textContent = 'هوش مصنوعی دارد اتاق را می‌بیند… (اول OpenRouter رایگان)'; }
     try {
       const r = await fetch('api/room-analyze', { method: 'POST',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image }) });
@@ -822,7 +1087,7 @@
         if (j.neurons > 0) recordQuota('moondream', j.neurons);
         lastHints = j.hints || null;
         const who = j.provider === 'openrouter-vision' ? 'OpenRouter رایگان — بدون مصرف سهمیهٔ طراحی' : 'Moondream';
-        if (box) box.textContent = '👁 تحلیل اتاق (' + who + '):\n' + j.analysis +
+        if (box) box.textContent = 'تحلیل اتاق (' + who + '):\n' + j.analysis +
           (j.warningFa ? '\n' + j.warningFa : '');
         if (applyBtn) applyBtn.hidden = !(lastHints && (lastHints.room || lastHints.style));
       } else if (j.mode === 'quota') {
@@ -846,7 +1111,7 @@
     const preset = { luxury: 'luxuryHotel', modern: 'modernMinimal', classic: 'classicDay' }[lastHints.style];
     if (preset) applyPreset(preset);
     save(); draw();
-    toastSafe('پیشنهاد تحلیل روی صحنه نشست 👁✨');
+    toastSafe('پیشنهاد تحلیل روی صحنه نشست ');
   }
   async function semanticSearch() {
     const input = $('#envSearchInput'), box = $('#envSearchResults'), hint = $('#envSearchHint');
@@ -865,8 +1130,8 @@
     } catch (e) {}
     if (!results && SEM) results = SEM.offlineRank(query, candidates, 6);
     if (hint) hint.textContent = online
-      ? '🔎 نتیجهٔ معنایی bge-m3 — روی هر طرح بزن تا روی کف بنشیند.'
-      : '🔎 نتیجهٔ آفلاین کلیدواژه‌ای — روی هر طرح بزن تا روی کف بنشیند.';
+      ? 'نتیجهٔ معنایی bge-m3 — روی هر طرح بزن تا روی کف بنشیند.'
+      : 'نتیجهٔ آفلاین کلیدواژه‌ای — روی هر طرح بزن تا روی کف بنشیند.';
     box.innerHTML = (results && results.length)
       ? results.map(x => { const it = CAT.find(x.id); if (!it) return '';
           return '<button type="button" data-id="' + it.id + '"><span><b>' + it.name + '</b> · ' +
@@ -888,6 +1153,45 @@
   const bgBtn = $('#envBgBtn'); if (bgBtn) bgBtn.addEventListener('click', bgRemove);
 
   /* ---------- کنترل‌ها ---------- */
+
+  /* ---------- v2.47 شرکت و محیط ---------- */
+  function syncPicker() {
+    if (!CE) return;
+    const box = $('#envCompanies'), grid = $('#envEnvironments');
+    if (box) {
+      box.innerHTML = [{id:'all',name:'همه شرکت‌ها'}].concat(CE.COMPANIES).map(c =>
+        `<button type="button" class="env-chip${state.companyId===c.id?' active':''}" data-company="${c.id}">${c.name}</button>`).join('');
+      box.querySelectorAll('[data-company]').forEach(b => b.addEventListener('click', () => {
+        state.companyId = b.dataset.company;
+        const list = CE.envsFor(state.companyId);
+        if (!list.some(e => e.id === state.envId) && list[0]) selectEnv(list[0].id, false);
+        save(); syncPicker();
+      }));
+    }
+    const c = CE.company(state.companyId);
+    const note = $('#envCompanyNote');
+    if (note) note.textContent = c ? c.name + ' — ' + c.note : 'ستاره، امین و حافظ اصلی‌اند؛ گهرفام استخری و نانو سرامیک تزئینی است.';
+    if (grid) {
+      grid.innerHTML = CE.envsFor(state.companyId).map(e =>
+        `<button type="button" class="env-envcard${state.envId===e.id?' active':''}" data-env="${e.id}">
+          ${e.photo ? `<img src="${e.photo}" alt="${e.name}" loading="lazy">` : '<span class="env-envwait">عکس در راه</span>'}
+          <b>${e.name}</b><small>${CE.companiesFor(e.id).map(x=>x.name).join(' · ')}</small></button>`).join('');
+      grid.querySelectorAll('[data-env]').forEach(b => b.addEventListener('click', () => selectEnv(b.dataset.env, true)));
+    }
+    const e = CE.env(state.envId), en = $('#envEnvNote');
+    if (en && e) en.textContent = e.photo
+      ? e.name + ' با عکس واقعی آماده است؛ سطح خودش انتخاب شد.'
+      : e.name + ' — عکس واقعی در راه است؛ فعلاً عکس مشتری را بده یا با «بسازش» AI بساز.';
+  }
+  function selectEnv(id, announce) {
+    if (!CE) return;
+    const e = CE.env(id); if (!e) return;
+    exitHero();
+    state.envId = e.id; state.room = e.room; state.surface = e.surface; if (SA) state.activeSurface = e.surface === 'wall' ? 'facing' : 'floor'; aiImg = null;
+    if (e.sceneId) { state.sceneId = e.sceneId; sceneImg = null; }
+    save(); syncSurface(); syncPicker(); syncChips(); if (typeof syncHomeEnv === 'function') syncHomeEnv(); draw();
+    if (announce) toastSafe(e.photo ? e.name + ' آماده شد' : e.name + ' — عکس واقعی در راه است');
+  }
   function syncChips() {
     const strip = $('#envScenes');
     if (strip) {
@@ -908,7 +1212,7 @@
       }));
     }
   }
-  function setSceneId(id) {
+  function setSceneId(id) { exitHero();
     state.sceneId = id;
     const sp = LIVE_SPACES.find(s => s.id === id);
     if (sp) state.room = sp.room;
@@ -969,7 +1273,21 @@
         return;
       }
     }
-    if (!state.compare) return;
+    if (!state.compare) {
+      /* لمس سطح روی عکس واقعی = انتخاب همان سطح و باز شدن کاتالوگ (الگوی Roomvo) */
+      const sx = e.clientX, sy = e.clientY;
+      const upTap = ev => {
+        removeEventListener('pointerup', upTap);
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 12 || pickerMode || !SA || !lastRect) return;
+        const r = cv.getBoundingClientRect();
+        const bx = (ev.clientX - r.left) / r.width * cv.width;
+        const by = (ev.clientY - r.top) / r.height * cv.height;
+        const hit = SA.hitSurface(scene(), (bx - lastRect.x) / lastRect.w, (by - lastRect.y) / lastRect.h);
+        if (hit) { setActiveSurface(hit, true); toastSafe(SA.LABEL_FA[hit] + ' انتخاب شد؛ کاشی‌اش را بزن'); }
+      };
+      addEventListener('pointerup', upTap);
+      return;
+    }
     const move = ev => {
       const r = cv.getBoundingClientRect();
       state.split = R.clampSplit((ev.clientX - r.left) / r.width);
@@ -986,9 +1304,277 @@
     const h = document.querySelector('.brand-txt h1');
     if (h && state.company.trim()) { const c = state.company.trim(); h.textContent = c; }
   }
-  $('#envTileBtn').addEventListener('click', () => tileInput.click());
+  $('#envTileBtn').addEventListener('click', () => { assignReturnPicker = true; tileInput.click(); });
   const sheet = $('#envSheet'), handle = $('#envHandle');
-  if (handle && sheet) handle.addEventListener('click', () => sheet.classList.toggle('open'));
+  function setMore(open) {
+    document.body.classList.toggle('kc-more', !!open);
+    if (sheet) sheet.classList.toggle('open', !!open);
+    const lb = $('#envHandleLabel'); if (lb) lb.textContent = open ? 'بستن' : 'سطح‌ها و کاشی';
+    const bm = $('#btnMore'); if (bm) bm.textContent = open ? 'بستن' : 'سطح‌ها و کاشی';
+    if (open) syncSurfaces();
+    if (typeof moveTabBubble === 'function') requestAnimationFrame(moveTabBubble);
+  }
+  if (handle && sheet) handle.addEventListener('click', () => setMore(!document.body.classList.contains('kc-more')));
+  const btnMore = $('#btnMore');
+  if (btnMore) btnMore.addEventListener('click', () => setMore(!document.body.classList.contains('kc-more')));
+  document.querySelectorAll('[data-surface-pick]').forEach(b =>
+    b.addEventListener('click', () => setActiveSurface(b.dataset.surfacePick, true)));
+  const surfAi = $('#surfAiBtn');
+  if (surfAi) surfAi.addEventListener('click', () => { document.body.classList.add('kc-result'); generateSamples(3); });
+  const backBtn = $('#surfBackBtn');
+  if (backBtn) backBtn.addEventListener('click', () => { setMore(false); enterPicker(); });
+  const allBtn = $('#surfAllBtn');
+  if (allBtn) allBtn.addEventListener('click', () => {
+    const snap = state.assignments[state.activeSurface] || currentSnapshot();
+    for (const surf of SA.SURFACES) state.assignments = SA.assign(state.assignments, surf, snap);
+    aiImg = null; save(); syncSurfaces(); if (!pickerMode) draw();
+    toastSafe('همین کاشی برای همهٔ سطح‌ها نشست');
+  });
+  const clearSurfBtn = $('#surfClearBtn');
+  if (clearSurfBtn) clearSurfBtn.addEventListener('click', () => {
+    state.assignments = SA.empty(); aiImg = null; save(); syncSurfaces();
+    if (!pickerMode) draw(); toastSafe('سطح‌ها پاک شدند');
+  });
+  const buildBtn = $('#envBuildBtn');
+  if (buildBtn) buildBtn.addEventListener('click', () => { document.body.classList.add('kc-result'); generateSamples(3); });
+  /* ---------- v2.59 ویزارد MOBO: طرح ← چیدمان ← سایز ← محیط ← دیوارها ← ساخت ----------
+     MOBO قدم‌به‌قدم می‌پرسد؛ اطلاعات که کامل شد عکس ساخته می‌شود.
+     هر دیوار/کف می‌تواند طرح خودش را داشته باشد (مثل سرویس سه‌دیواره). */
+  const WZ_STEPS = ['طرح', 'چیدمان', 'سایز', 'محیط', 'دیوارها و کف', 'ساخت'];
+  const WZ_SIZES = [[30,60],[40,40],[40,100],[40,120],[60,60],[60,120],[80,80],[100,100],[120,120]];
+  const WZ_DEFAULT_SURFACES = {
+    'living-floor': ['floor'], 'room-wall': ['facing'],
+    'bath-wall': ['facing','left','right'], 'bath-floor': ['floor'],
+    'kitchen': ['facing','floor'], 'yard-outdoor': ['floor'],
+    'pool-inside': ['facing','left','right','floor'], 'pool-around': ['floor','facing'],
+    'facade': ['facing'], 'traditional': ['facing','floor'],
+  };
+  let wizardOpen = false, wzStep = 0, wzUploadSurface = '';
+  let wzSurfaces = { facing: true, left: true, right: true, floor: false };
+  const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function wzSetDefaultSurfaces() {
+    const list = WZ_DEFAULT_SURFACES[state.envId] || ['floor'];
+    wzSurfaces = { facing: false, left: false, right: false, floor: false };
+    list.forEach(s => { wzSurfaces[s] = true; });
+  }
+  /* عکس‌های کاتالوگ شرکت بر اساس سایز دسته‌بندی می‌شوند */
+  function wzCatalogOptions(selectedId) {
+    if (!CAT) return '';
+    const bySize = {};
+    for (const it of CAT.ITEMS) (bySize[it.size] = bySize[it.size] || []).push(it);
+    const sizes = Object.keys(bySize).sort((a, b) => {
+      const pa = a.split('×').map(Number), pb = b.split('×').map(Number);
+      return (pa[0] * pa[1]) - (pb[0] * pb[1]) || pa[0] - pb[0];
+    });
+    return '<option value="">از کاتالوگ شرکت، بر اساس سایز انتخاب کن…</option>' + sizes.map(size =>
+      `<optgroup label="سایز ${fa(size)} — ${fa(bySize[size].length)} طرح">` +
+      bySize[size].map(it =>
+        `<option value="${it.id}"${it.id === selectedId ? ' selected' : ''}>${escHtml(it.name)} · ${fa(it.size)}${it.finish ? ' · ' + escHtml(it.finish) : ''}</option>`).join('') +
+      '</optgroup>').join('');
+  }
+  function wzSurfaceThumb(a) {
+    if (!a) return '<span class="wz-thumb wz-thumb-empty">بدون طرح</span>';
+    const item = a.catalogId && CAT ? CAT.find(a.catalogId) : null;
+    if (item && item.img) return `<img class="wz-thumb" src="${item.img}" alt="">`;
+    if (a.tileData) return `<img class="wz-thumb" src="${a.tileData}" alt="">`;
+    return `<span class="wz-thumb" style="background:linear-gradient(135deg,${a.base || '#e7ddcb'} 55%,${a.vein || '#c9b995'})"></span>`;
+  }
+  function wzBody() {
+    if (wzStep === 0) { const co = companyInfo(); return `
+      <h3>طرح کاشی‌ات را بده</h3>
+      <p class="wz-q">کاشی کدام شرکت است؟ بگو تا MOBO اطلاعاتش را بداند و به طراح بدهد.</p>
+      <div class="wz-grid">${(CE ? CE.COMPANIES : []).map(c =>
+        `<button type="button" class="wz-chip${state.companyId === c.id ? ' active' : ''}" data-wz-company="${c.id}">${c.name}</button>`).join('')}</div>
+      ${co ? `<p class="wz-q">MOBO می‌داند: ${escHtml(co.infoFa)}</p>` : ''}
+      <p class="wz-q">عکس طرح را بده یا از کاتالوگ انتخاب کن؛ اسمش را هم اگر می‌دانی بنویس.</p>
+      ${state.tileData ? `<img class="wz-main-thumb" src="${state.tileData}" alt="طرح کاشی">` : ''}
+      <button type="button" class="wz-upload" id="wzUploadMain">${state.tileData ? 'عکس طرح را عوض کن' : 'عکس طرح کاشی را بده'}</button>
+      ${!co || co.catalog
+        ? `<select class="wz-select" id="wzCatalogMain" aria-label="انتخاب طرح از کاتالوگ">${wzCatalogOptions(state.catalogId)}</select>`
+        : `<p class="wz-q">کاتالوگ ${escHtml(co.name)} در راه است؛ عکس طرح را بده.</p>`}
+      <input class="wz-input" id="wzTileName" type="text" placeholder="اسم طرح، مثلاً پرادو ۲۰۱" value="${escHtml((state.tileName || '').split(' · ')[0] === 'کاشی شما' ? '' : (state.tileName || '').split(' · ')[0])}">`; }
+    if (wzStep === 1) return `
+      <h3>نوع چیدمانش چه باشد؟</h3>
+      <p class="wz-q">کاشی‌ها چطور کنار هم بنشینند؟</p>
+      <div class="wz-grid">${Object.entries(R.LAYOUT_FA).map(([v, label]) =>
+        `<button type="button" class="wz-chip${state.layout === v ? ' active' : ''}" data-wz-layout="${v}">${label}</button>`).join('')}</div>`;
+    if (wzStep === 2) return `
+      <h3>سایز کاشی چقدر است؟</h3>
+      <p class="wz-q">سایز واقعی مهم است تا مقیاس عکس درست دربیاید؛ مثلاً ۶۰×۶۰.</p>
+      <div class="wz-grid">${WZ_SIZES.map(([w, h]) =>
+        `<button type="button" class="wz-chip${state.tileW === w && state.tileH === h ? ' active' : ''}" data-wz-size="${w}x${h}">${fa(w + '×' + h)}</button>`).join('')}</div>
+      <div class="wz-size-row">
+        <label>عرض (سم)<input class="wz-input" id="wzSizeW" type="number" min="10" max="240" inputmode="numeric" value="${state.tileW}"></label>
+        <label>طول (سم)<input class="wz-input" id="wzSizeH" type="number" min="10" max="240" inputmode="numeric" value="${state.tileH}"></label>
+      </div>`;
+    if (wzStep === 3) return `
+      <h3>کجا ببینیمش؟</h3>
+      <p class="wz-q">محیط را انتخاب کن: دیوار اتاق، آشپزخانه، نما، حیاط، سرویس…</p>
+      <div class="wz-grid wz-grid-env">${(CE ? CE.ENVS : []).map(e =>
+        `<button type="button" class="wz-chip${state.envId === e.id ? ' active' : ''}" data-wz-env="${e.id}">${e.name}</button>`).join('')}</div>`;
+    if (wzStep === 4) {
+      const rows = SA.SURFACES.filter(s => wzSurfaces[s]).map(s => {
+        const a = state.assignments[s];
+        return `<div class="wz-surf-row">${wzSurfaceThumb(a)}
+          <div class="wz-surf-info"><b>${SA.LABEL_FA[s]}</b><small>${a ? escHtml(a.name) + (a.size ? ' · ' + fa(a.size) : '') : 'هنوز طرح ندارد — همین طرح اصلی می‌نشیند'}</small>
+          <div class="wz-surf-actions">
+            <button type="button" class="wz-mini" data-wz-same="${s}">همین طرح</button>
+            <button type="button" class="wz-mini" data-wz-upload="${s}">عکس طرح دیگر</button>
+            <button type="button" class="wz-mini" data-wz-rot="${s}">${s === 'floor' ? 'چرخش کف' : 'چرخش'}: ${fa((a && a.rot) || 0)}°</button>
+          </div>
+          <select class="wz-select wz-select-sm" data-wz-catalog="${s}" aria-label="طرح ${SA.LABEL_FA[s]} از کاتالوگ">${wzCatalogOptions(a && a.catalogId)}</select>
+          </div></div>`;
+      }).join('');
+      return `
+      <h3>چند وجه دارد؟ هر کدام چه طرحی؟</h3>
+      <p class="wz-q">مثلاً سرویس سه دیوار دارد؛ هر دیوار می‌تواند طرح خودش را داشته باشد. وجه‌ها را روشن کن و برای هر کدام طرح بده.</p>
+      <div class="wz-grid">${SA.SURFACES.map(s =>
+        `<button type="button" class="wz-chip${wzSurfaces[s] ? ' active' : ''}" data-wz-surface="${s}">${SA.LABEL_FA[s]}</button>`).join('')}</div>
+      <div class="wz-surf-list">${rows || '<p class="wz-q">دست‌کم یک وجه را انتخاب کن.</p>'}</div>`;
+    }
+    const envName = CE && CE.env(state.envId) ? CE.env(state.envId).name : state.envId;
+    const surfLines = SA.SURFACES.filter(s => wzSurfaces[s]).map(s => {
+      const a = state.assignments[s];
+      return `<li><b>${SA.LABEL_FA[s]}:</b> ${a ? escHtml(a.name) + (a.size ? ' · ' + fa(a.size) : '') + (a.rot ? ' · چرخش ' + fa(a.rot) + ' درجه' : '') : escHtml((state.tileName || 'طرح اصلی').split(' · ')[0])}</li>`;
+    }).join('');
+    return `
+      <h3>اطلاعات کامل شد؛ بسازمش؟</h3>
+      <ul class="wz-summary">
+        <li><b>شرکت:</b> ${companyInfo() ? escHtml(companyInfo().name) + ' — ' + escHtml(companyInfo().note) : 'نگفتی؛ از روی عکس طراحی می‌کنم'}</li>
+        <li><b>طرح:</b> ${escHtml((state.tileName || 'کاشی شما').split(' · ')[0])}</li>
+        <li><b>چیدمان:</b> ${R.LAYOUT_FA[state.layout] || state.layout}</li>
+        <li><b>سایز:</b> ${fa(state.tileW + '×' + state.tileH)} سانتی‌متر</li>
+        <li><b>محیط:</b> ${envName}</li>
+        ${surfLines}
+      </ul>
+      <p class="wz-q">بدون فرش، دکور خیلی کم، کاشی واضح و قهرمان صحنه.</p>`;
+  }
+  function renderWizard() {
+    const box = $('#kcWizard'); if (!box) return;
+    box.hidden = !wizardOpen;
+    if (!wizardOpen) { box.innerHTML = ''; return; }
+    box.innerHTML = `
+      <div class="wz-card">
+        <div class="wz-head"><span class="wz-eyebrow">MOBO می‌پرسد · قدم ${fa(wzStep + 1)} از ${fa(WZ_STEPS.length)} — ${WZ_STEPS[wzStep]}</span>
+        <button type="button" class="wz-close" id="wzClose" aria-label="بستن">×</button></div>
+        <div class="wz-progress">${WZ_STEPS.map((_, i) => `<i class="${i <= wzStep ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="wz-body">${wzBody()}</div>
+        <div class="wz-nav">
+          ${wzStep > 0 ? '<button type="button" class="wz-back" id="wzBack">برگرد</button>' : '<span></span>'}
+          <button type="button" class="wz-next" id="wzNext">${wzStep === WZ_STEPS.length - 1 ? 'عکس را بساز' : 'بعدی'}</button>
+        </div>
+      </div>`;
+    const on = (sel, fn) => { const el = box.querySelector(sel); if (el) el.addEventListener('click', fn); };
+    on('#wzClose', closeWizard);
+    on('#wzBack', () => { wzStep = Math.max(0, wzStep - 1); renderWizard(); });
+    on('#wzNext', wzNext);
+    on('#wzUploadMain', () => { wzUploadSurface = 'main'; assignReturnPicker = false; tileInput.click(); });
+    box.querySelectorAll('[data-wz-company]').forEach(b => b.addEventListener('click', () => {
+      state.companyId = b.dataset.wzCompany;
+      if (state.companyId !== 'setareh') state.catalogId = '';
+      const list = CE ? CE.envsFor(state.companyId) : [];
+      if (list.length && !list.some(e => e.id === state.envId)) selectEnv(list[0].id, false);
+      save(); syncPicker(); renderWizard();
+    }));
+    const catMain = box.querySelector('#wzCatalogMain');
+    if (catMain) catMain.addEventListener('change', async () => {
+      if (!catMain.value || !CAT) return;
+      assignReturnPicker = false;
+      await assignCatalogTo(state.activeSurface, CAT.find(catMain.value), { quiet: true });
+      renderWizard();
+    });
+    const nameIn = box.querySelector('#wzTileName');
+    if (nameIn) nameIn.addEventListener('input', () => { state.tileName = nameIn.value.trim() || 'کاشی شما'; save(); });
+    box.querySelectorAll('[data-wz-layout]').forEach(b => b.addEventListener('click', () => {
+      state.layout = b.dataset.wzLayout; aiImg = null; save(); syncChips(); draw(); renderWizard();
+    }));
+    box.querySelectorAll('[data-wz-size]').forEach(b => b.addEventListener('click', () => {
+      const [w, h] = b.dataset.wzSize.split('x').map(Number);
+      state.tileW = w; state.tileH = h; aiImg = null; save(); draw(); renderWizard();
+    }));
+    const sw = box.querySelector('#wzSizeW'), sh = box.querySelector('#wzSizeH');
+    const sizeInput = () => {
+      const w = Math.min(240, Math.max(10, +sw.value || state.tileW));
+      const h = Math.min(240, Math.max(10, +sh.value || state.tileH));
+      state.tileW = w; state.tileH = h; aiImg = null; save(); draw();
+    };
+    if (sw && sh) { sw.addEventListener('change', () => { sizeInput(); renderWizard(); }); sh.addEventListener('change', () => { sizeInput(); renderWizard(); }); }
+    box.querySelectorAll('[data-wz-env]').forEach(b => b.addEventListener('click', () => {
+      selectEnv(b.dataset.wzEnv, false); wzSetDefaultSurfaces(); renderWizard();
+    }));
+    box.querySelectorAll('[data-wz-surface]').forEach(b => b.addEventListener('click', () => {
+      wzSurfaces[b.dataset.wzSurface] = !wzSurfaces[b.dataset.wzSurface]; renderWizard();
+    }));
+    box.querySelectorAll('[data-wz-same]').forEach(b => b.addEventListener('click', () => {
+      assignSurface(b.dataset.wzSame, currentSnapshot(), { quiet: true }); renderWizard();
+    }));
+    box.querySelectorAll('[data-wz-rot]').forEach(b => b.addEventListener('click', () => {
+      rotateSurface(b.dataset.wzRot); renderWizard();
+    }));
+    box.querySelectorAll('[data-wz-upload]').forEach(b => b.addEventListener('click', () => {
+      wzUploadSurface = b.dataset.wzUpload; state.activeSurface = wzUploadSurface;
+      assignReturnPicker = false; tileInput.click();
+    }));
+    box.querySelectorAll('[data-wz-catalog]').forEach(sel => sel.addEventListener('change', async () => {
+      if (!sel.value || !CAT) return;
+      assignReturnPicker = false;
+      const mainKeep = { tileName: state.tileName, tileW: state.tileW, tileH: state.tileH,
+        tileData: state.tileData, catalogId: state.catalogId, companyId: state.companyId };
+      await assignCatalogTo(sel.dataset.wzCatalog, CAT.find(sel.value), { quiet: true });
+      Object.assign(state, mainKeep); save();
+      renderWizard();
+    }));
+  }
+  /* v2.61 هر وجه قابل تنظیم است: چرخش طرح هر دیوار/کف جدا، ۹۰ درجه‌ای */
+  function rotateSurface(surface) {
+    if (!SA || !SA.SURFACES.includes(surface)) return 0;
+    const a = state.assignments[surface] || currentSnapshot();
+    const rot = (((a.rot || 0) + 90) % 360);
+    assignSurface(surface, { ...a, rot }, { quiet: true });
+    toastSafe(SA.LABEL_FA[surface] + ' چرخید: ' + fa(rot) + ' درجه');
+    return rot;
+  }
+  function openWizard() {
+    wizardOpen = true; wzStep = 0; wzSetDefaultSurfaces();
+    document.body.classList.add('kc-wizard-open'); renderWizard();
+  }
+  function closeWizard() {
+    wizardOpen = false; document.body.classList.remove('kc-wizard-open'); renderWizard();
+  }
+  function wzNext() {
+    if (wzStep === 0 && !state.tileData) { toastSafe('اول عکس طرح کاشی را بده عزیزم'); return; }
+    if (wzStep === 4 && !SA.SURFACES.some(s => wzSurfaces[s])) { toastSafe('دست‌کم یک دیوار یا کف را انتخاب کن'); return; }
+    if (wzStep < WZ_STEPS.length - 1) { wzStep++; renderWizard(); return; }
+    /* ساخت: وجه‌های انتخاب‌نشده پاک، وجه بدون طرح = طرح اصلی با سایز گفته‌شده */
+    for (const s of SA.SURFACES) {
+      if (!wzSurfaces[s]) state.assignments = SA.assign(state.assignments, s, null);
+      else if (!state.assignments[s]) assignSurface(s, currentSnapshot(), { quiet: true });
+      else if (!state.assignments[s].catalogId) {
+        const a = { ...state.assignments[s], w: state.tileW, h: state.tileH, size: state.tileW + '×' + state.tileH };
+        state.assignments = SA.assign(state.assignments, s, a);
+      }
+    }
+    state.wizardStrict = true;
+    save(); syncSurfaces(); closeWizard();
+    document.body.classList.add('kc-result');
+    generateSamples(3, { wizard: true });
+  }
+  /* v2.56 صفحه اول ساده: عکس کاشی ← محیط ← چند نمونه */
+  const homeTile = $('#homeTileBtn');
+  if (homeTile) homeTile.addEventListener('click', () => { assignReturnPicker = true; tileInput.click(); });
+  document.querySelectorAll('[data-home-env]').forEach(b => b.addEventListener('click', () => {
+    selectEnv(b.dataset.homeEnv, false); syncHomeEnv();
+    const a = BRAIN ? BRAIN.analyze({ tile: tileSpec(), envId: state.envId, surface: state.surface, companyId: state.companyId, company: companyInfo() }) : null;
+    const hn = $('#homeNote'); if (hn && a) hn.textContent = a.understoodFa;
+  }));
+  const homeBuild = $('#homeBuildBtn');
+  if (homeBuild) homeBuild.addEventListener('click', openWizard);
+  function syncHomeEnv() {
+    document.querySelectorAll('[data-home-env]').forEach(b => b.classList.toggle('active', b.dataset.homeEnv === state.envId));
+  }
+  syncHomeEnv();
+  const shareBtn = $('#envShareBtn');
+  if (shareBtn) shareBtn.addEventListener('click', shareWhatsApp);
   const stageBtn = $('#envStageBtn'); if (stageBtn) stageBtn.addEventListener('click', stageDecor);
   document.querySelectorAll('#envSurface [data-surface]').forEach(b =>
     b.addEventListener('click', () => setSurface(b.dataset.surface)));
@@ -1002,49 +1588,80 @@
   syncSurface();
   addEventListener('resize', () => { if (document.querySelector('#tab-env.active')) draw(); });
   $('#envLogoBtn').addEventListener('click', () => logoInput.click());
-  $('#envExport').addEventListener('click', exportImage);
-  $('#envAi').addEventListener('click', aiEnhance);
+  const expBtn = $('#envExport'); if (expBtn) expBtn.addEventListener('click', exportImage);
+  const aiBtn = $('#envAi'); if (aiBtn) aiBtn.addEventListener('click', aiEnhance);
 
   async function exportImage() {
     const c = await compositeCanvas();
     const a = document.createElement('a');
-    a.download = 'saman-real.png'; a.href = c.toDataURL('image/png'); a.click();
+    a.download = 'empars-real.png'; a.href = c.toDataURL('image/png'); a.click();
     toastSafe('عکس فضای واقعی با اسم شرکت ذخیره شد ✅');
   }
 
-  async function aiEnhance(quality) {
+
+  function tileSpec() {
+    const item = state.catalogId && CAT ? CAT.find(state.catalogId) : null;
+    const a = state.assignments && state.assignments[state.activeSurface];
+    const w = (item && item.w) || (a && a.w) || state.tileW || 60;
+    const h = (item && item.h) || (a && a.h) || state.tileH || 60;
+    const co = companyInfo();
+    return { name: (item && item.name) || state.tileName || 'کاشی شما',
+      companyId: co ? co.id : '', companyName: co ? co.name : '',
+      companyNote: co ? co.note : '', companyUseEn: co ? co.useEn : '',
+      size: w + '×' + h, w, h, finish: (item && item.finish) || '',
+      groutMm: state.grout, layout: state.layout,
+      layoutFa: (R.LAYOUT_FA && R.LAYOUT_FA[state.layout]) || state.layout };
+  }
+  function tileSpecFa() {
+    const t = tileSpec();
+    return t.name + ' · سایز ' + fa(t.size) + ' سانتی‌متر' +
+      (t.finish ? ' · ' + t.finish : '') + ' · بندکشی ' + fa(t.groutMm) + ' میلی‌متر';
+  }
+  function setTileSize(w, h) {
+    if (!(w > 0 && h > 0)) return;
+    state.tileW = w; state.tileH = h; aiImg = null; save(); draw();
+    toastSafe('سایز کاشی شد ' + fa(w + '×' + h) + ' سانتی‌متر');
+  }
+
+  async function aiEnhance(quality, opts) {
+    opts = opts || {};
     const finalQ = quality === 'final';
-    const btn = $('#envAi'), top = $('#envAiTop'), fin = $('#envFinalBtn');
-    [btn, top, fin].forEach(b => { if (b) { b.disabled = true; b.dataset.old = b.textContent; b.textContent = finalQ ? '💎 کیفیت نهایی klein-9b در حال ساخت…' : '✨ Gemini اتاق را می‌سازد، Flux رایگان دکور را می‌نشاند…'; } });
+    exitHero();
+    const btn = $('#envAi'), top = $('#envAiTop'), fin = $('#envFinalBtn'), build = $('#envBuildBtn'), surfB = $('#surfAiBtn');
+    const allBtns = [btn, top, fin, build, surfB];
+    allBtns.forEach(b => { if (b) { b.disabled = true; b.dataset.old = b.textContent; b.textContent = opts.progress || (finalQ ? 'کیفیت نهایی klein-9b در حال ساخت…' : 'Gemini اتاق را می‌سازد، Flux رایگان دکور را می‌نشاند…'); } });
     try {
       aiImg = null; await draw();
       const body = {
         image: cv.toDataURL('image/jpeg', .82),
         tileImage: state.tileData || '',
-        tileName: state.tileName, scene: state.room, layout: state.layout,
+        tileName: state.tileName, tileSpec: tileSpec(), scene: state.room, environmentId: state.envId,
+        companyId: (companyInfo() || {}).id || state.companyId, layout: opts.layout || state.layout,
         groutMm: state.grout, gloss: .65,
-        panels: { floor: state.tileName || 'ceramic tile', back: state.tileName || 'ceramic tile' },
-        surface: state.surface,
+        panels: SA ? SA.panels(state.assignments, state.wizardStrict ? 'plain surface, keep completely unchanged, no tile' : (state.tileName || 'ceramic tile'))
+          : { floor: state.tileName || 'ceramic tile', back: state.tileName || 'ceramic tile' },
+        surface: (SA && ['facing', 'left', 'right'].some(k => state.assignments[k])) ? 'both' : state.surface,
         decor: state.decor.map(d => d.type),
         decorItems: state.decor.map(d => ({ type: d.type, x: d.x, y: d.y })),
-        design: state.design, quality: finalQ ? 'final' : 'standard',
-        room: { W: 3.5, L: 4, H: 2.7 },
+        design: opts.design || state.design, quality: finalQ ? 'final' : 'standard',
+        room: { W: (state.calc.roomW||350)/100, L: (state.calc.roomL||400)/100, H: 2.7 },
       };
       const r = await fetch('api/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({}));
       if (j.ok && j.image) {
         recordQuota(finalQ ? 'final' : 'design', j.neurons);
         aiImg = await loadImg(j.image); fadeScene(); draw();
-        const label = (DP ? DP.summaryFa(state.design) : 'طرح AI') + (finalQ ? ' · کیفیت نهایی 💎' : '');
+        const label = opts.label || ((DP ? DP.summaryFa(state.design) : 'طرح AI') + (finalQ ? ' · کیفیت نهایی ' : ''));
         addToGallery(j.image, label);
-        toastSafe('عکس واقعی آماده شد ✅ (' + (j.used || []).join(' + ') + ') در گالری ذخیره شد');
+        if (!opts.quiet) toastSafe('عکس واقعی آماده شد ✅ (' + (j.used || []).join(' + ') + ') در گالری ذخیره شد');
+        return { ok: true, image: j.image, label };
       } else if (j.mode === 'quota') {
         toastSafe(j.messageFa || 'سقف سهمیهٔ امروز پر شد؛ چیدمان آفلاین کامل کار می‌کند.');
         renderQuota();
       } else if (j.mode === 'rate-limited') {
         toastSafe('کمی صبر کن عزیزم؛ سقف ساخت عکس در دقیقه پر شده.');
       } else {
-        toastSafe('AI هنوز روشن نیست؛ در Vercel هلدینگ سامان خودت بگذار: ' +
+        toastSafe('AI هنوز روشن نیست؛ در Vercel EMPARS خودت بگذار: ' +
           ((j.missingEnv || ['GEMINI_API_KEY', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']).join(' و ')) +
           '. چیدمان روی عکس واقعی آفلاین کامل کار می‌کند.');
         checkAiState();
@@ -1052,8 +1669,102 @@
     } catch (e) {
       toastSafe('AI در دسترس نیست؛ چیدمان روی عکس واقعی آفلاین کامل کار می‌کند.');
     } finally {
-      [btn, top, fin].forEach(b => { if (b) { b.disabled = false; b.textContent = b.dataset.old || '✨ واقعی‌تر با AI'; } });
+      allBtns.forEach(b => { if (b) { b.disabled = false; b.textContent = b.dataset.old || 'واقعی‌تر با AI'; } });
     }
+  }
+
+
+  /* v2.54 جریان اصلی: عکس کاشی ← بگو محیط ← چند نمونهٔ چیدمان با AI */
+  const SAMPLE_VARIANTS = [
+    { layout: 'straight', fa: 'راسته', design: { style: 'modern', camera: 'wide' } },
+    { layout: 'brick', fa: 'آجری', design: { style: 'luxury', camera: 'corner' } },
+    { layout: 'herringbone', fa: 'جناغی', design: { style: 'classic', camera: 'eye' } },
+  ];
+  /* v2.55 دستیار هوشمند MOBO: فهم کاشی/محیط/مشخصات + سه پیشنهاد دلیل‌دار */
+  function proposeDesigns() {
+    if (!BRAIN) return null;
+    const a = BRAIN.analyze({ tile: tileSpec(), envId: state.envId, surface: state.surface, companyId: state.companyId, company: companyInfo() });
+    const box = $('#moboBrain'), txt = $('#moboBrainText'), cards = $('#moboBrainCards');
+    if (box && txt && cards) {
+      box.hidden = false;
+      txt.textContent = a.understoodFa + (a.warnings.length ? ' ' + a.warnings.join(' ') : '');
+      cards.innerHTML = a.proposals.map((pr, i) =>
+        `<button type="button" class="env-prop${i === 0 ? ' active' : ''}" data-brain="${i}"><b>${pr.titleFa}</b><small>چیدمان ${pr.layoutFa} · ${pr.reasonFa}</small><small>${pr.qualityFa}</small></button>`).join('');
+      cards.querySelectorAll('[data-brain]').forEach(b => b.addEventListener('click', () => {
+        const pr = a.proposals[+b.dataset.brain];
+        state.layout = pr.layout; state.grout = pr.groutMm; setDesign(pr.design); syncChips();
+        cards.querySelectorAll('[data-brain]').forEach(x => x.classList.toggle('active', x === b));
+        toastSafe(pr.titleFa + ' نشست؛ «چند نمونه بساز» را بزن');
+      }));
+    }
+    const st = $('#envStatus'); if (st) st.textContent = a.understoodFa;
+    const hn = $('#homeNote'); if (hn) hn.textContent = a.understoodFa;
+    return a;
+  }
+  let sampleList = [];
+  function renderSamples() {
+    const strip = $('#sampleStrip'); if (!strip) return;
+    strip.hidden = !sampleList.length;
+    strip.innerHTML = sampleList.map((x, i) =>
+      `<button type="button" class="sample-thumb${i === 0 ? ' active' : ''}" data-sample="${i}">
+         <img src="${x.image}" alt="${x.label}"><span>${x.short || x.label}</span>${x.spec ? `<small>${x.spec}</small>` : ''}</button>`).join('');
+    strip.querySelectorAll('[data-sample]').forEach(b => b.addEventListener('click', async () => {
+      strip.querySelectorAll('.sample-thumb').forEach(el => el.classList.toggle('active', el === b));
+      aiImg = await loadImg(sampleList[+b.dataset.sample].image); fadeScene(); draw();
+    }));
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button'; saveBtn.className = 'sample-album'; saveBtn.textContent = 'ذخیره در آلبوم عکس';
+    saveBtn.addEventListener('click', () => {
+      const active = strip.querySelector('.sample-thumb.active');
+      const item = sampleList[active ? +active.dataset.sample : 0];
+      if (item) saveToAlbum(item.image, item.label);
+    });
+    strip.appendChild(saveBtn);
+  }
+  async function offlineSamples(variants, envName) {
+    const out = [], oldLayout = state.layout;
+    for (const v of variants) {
+      state.layout = v.layout; aiImg = null; await draw();
+      out.push({ image: cv.toDataURL('image/jpeg', .82), label: v.fa, spec: fa(tileSpec().size) + ' · بند ' + fa(state.grout) + ' (آفلاین)' });
+    }
+    state.layout = oldLayout; syncChips();
+    return out;
+  }
+  async function generateSamples(count, opts) {
+    const brain = proposeDesigns();
+    const wizardVariants = ['modern', 'luxury', 'classic'].map((style, i) => ({
+      layout: state.layout, fa: (R.LAYOUT_FA[state.layout] || state.layout) + ' · نمونه ' + fa(i + 1),
+      design: { style, camera: ['wide', 'corner', 'eye'][i] }, groutMm: state.grout,
+    }));
+    const variants = ((opts && opts.wizard) ? wizardVariants
+      : brain ? brain.proposals.map(pr => ({ layout: pr.layout, fa: pr.titleFa, design: pr.design, groutMm: pr.groutMm, reasonFa: pr.reasonFa })) : SAMPLE_VARIANTS).slice(0, Math.max(2, Math.min(3, count || 3)));
+    const envName = (CE && CE.env(state.envId) ? CE.env(state.envId).name : 'فضای واقعی');
+    stageDecor();
+    toastSafe('دارم ' + fa(variants.length) + ' نمونهٔ ' + envName + ' با هوش مصنوعی می‌سازم…');
+    sampleList = []; renderSamples();
+    const oldLayout = state.layout, oldDesign = state.design;
+    for (let i = 0; i < variants.length; i++) {
+      const v = variants[i];
+      state.layout = v.layout; if (v.groutMm) state.grout = v.groutMm;
+      const design = DP ? DP.normalize({ ...oldDesign, ...v.design, density: 'light' }) : oldDesign;
+      const r = await aiEnhance('standard', {
+        layout: v.layout, design, quiet: true,
+        label: envName + ' · ' + v.fa, short: v.fa,
+        progress: 'نمونهٔ ' + fa(i + 1) + ' از ' + fa(variants.length) + ' — ' + v.fa + '…',
+      });
+      if (!r || !r.ok) break;
+      sampleList.push({ ...r, spec: fa(tileSpec().size) + (tileSpec().finish ? ' · ' + tileSpec().finish : '') + ' · بند ' + fa(state.grout) }); renderSamples();
+    }
+    state.layout = oldLayout; state.design = oldDesign; save(); syncChips(); syncDesign();
+    if (!sampleList.length) {
+      sampleList = await offlineSamples(variants, envName);
+      toastSafe('AI روشن نیست؛ ' + fa(sampleList.length) + ' چیدمان آفلاین روی عکس واقعی ساختم');
+    } else {
+      toastSafe(fa(sampleList.length) + ' نمونهٔ ' + envName + ' آماده شد ✅ روی هر نمونه بزن تا بزرگ ببینیش');
+    }
+    renderSamples();
+    if (sampleList[0]) { aiImg = await loadImg(sampleList[0].image); fadeScene(); draw(); }
+    return sampleList;
   }
 
   /* زوم: دو انگشت = اندازهٔ کاشی */
@@ -1074,25 +1785,38 @@
     if (state.logoData) { try { logoImg = await loadImg(state.logoData); } catch (e) {} }
     if (cmpEl) cmpEl.checked = !!state.compare;
     if (splitEl) splitEl.value = Math.round(R.clampSplit(state.split) * 100);
-    syncChips(); syncCatalog(); syncBrand(); syncDesign(); syncGallery(); syncTools(); checkAiState();
+    syncPicker(); syncChips(); syncCatalog(); syncBrand(); syncDesign(); syncGallery(); syncTools(); syncSurfaces(); checkAiState();
     // حالت نمایشی برای عکس/نمایش فروشگاه: ?demo=stage&scene=ls-bath-dark&cat=artiam-005
     try { const q = new URLSearchParams(location.search);
       if (q.get('scene')) setSceneId(q.get('scene'));
       if (q.get('cat') && CAT) await applyCatalog(CAT.find(q.get('cat')));
+      if (q.get('company')) { state.companyId=q.get('company'); syncPicker(); }
+      if (q.get('env')) selectEnv(q.get('env'), false);
       if (q.get('surface')) setSurface(q.get('surface'));
       if (q.get('preset')) applyPreset(q.get('preset'));
+      if (q.get('assign') && CAT) {
+        for (const pair of q.get('assign').split(',')) {
+          const [surf, id] = pair.split(':');
+          if (surf && id) await assignCatalogTo(surf, CAT.find(id), { quiet: true });
+        }
+        assignReturnPicker = false;
+      }
+      if (q.get('picker') === '0') exitPicker();
       if (q.get('demo') === 'stage') stageDecor();
-      if (q.get('sheet') === 'design') { const sh2 = $('#envSheet'); if (sh2) sh2.classList.add('open'); }
+      if (q.get('demo') === 'brain') { proposeDesigns(); setMore(true); }
+      if (q.get('demo') === 'wizard') { openWizard(); wzStep = Math.min(WZ_STEPS.length - 1, Math.max(0, +q.get('step') || 0)); renderWizard(); }
+      if (q.get('demo') === 'samples') { document.body.classList.add('kc-result'); stageDecor(); sampleList = await offlineSamples(SAMPLE_VARIANTS, (CE && CE.env(state.envId) ? CE.env(state.envId).name : 'فضا')); renderSamples(); if (sampleList[0]) aiImg = await loadImg(sampleList[0].image); }
+      if (q.get('sheet') === 'design') setMore(true);
       if (q.get('theme') === 'light') document.documentElement.classList.remove('dark');
-      if (q.get('sheet') === 'open') { const sh = $('#envSheet'); if (sh) sh.classList.add('open'); }
-      if (q.get('demo') === 'quota') { const sh = $('#envSheet'); if (sh) sh.classList.add('open');
+      if (q.get('sheet') === 'open') setMore(true);
+      if (q.get('demo') === 'quota') { setMore(true);
         recordQuota('design', 390); recordQuota('final', 1450); recordQuota('whisper', 24);
         recordQuota('chat', 20); recordQuota('search', 3); recordQuota('moondream', 100);
         const si = $('#envSearchInput'); if (si) si.value = 'روشن و لوکس برای حمام کوچک';
         await semanticSearch();
         const tb = q.get('view') === 'tools' ? document.querySelector('.env-tools') : $('#envQuota');
         if (tb) tb.scrollIntoView(); }
-      if (q.get('demo') === 'tools') { const sh = $('#envSheet'); if (sh) sh.classList.add('open');
+      if (q.get('demo') === 'tools') { setMore(true);
         if (gallery.length < 2) { gallery = [
           { img: 'tiles/img/ali/spaces/g01.jpg', label: 'طرح اول — هتل لوکس' },
           { img: 'tiles/img/ali/spaces/g02.jpg', label: 'طرح دوم — مدرن مینیمال' }]; }
@@ -1103,7 +1827,18 @@
   })();
 
   window.kcEnv = {
-    state, draw,
+    state, draw, companyInfo, rotateSurface,
+    /* «موبو کاشی فلان شرکت» — شرکت نشست، MOBO اطلاعاتش را به طراح می‌دهد */
+    setCompany(id) {
+      if (!CE || !CE.company(id)) return null;
+      state.companyId = id;
+      if (id !== 'setareh') state.catalogId = '';
+      const list = CE.envsFor(id);
+      if (list.length && !list.some(e => e.id === state.envId)) selectEnv(list[0].id, false);
+      save(); syncPicker();
+      if (wizardOpen) renderWizard();
+      return companyInfo();
+    },
     setScene(v) {
       const room = R.SCENE_ROOM[v] || v;
       const sp = R.pickScene(LIVE_SPACES, room, state.sceneId);
@@ -1117,7 +1852,7 @@
     openTileUpload() { tileInput.click(); },
     openCompanyUpload() { logoInput.click(); },
     setCompany(name) { state.company = name; if (nameEl) nameEl.value = name; save(); syncBrand(); draw(); },
-    exportImage, aiEnhance, shareWhatsApp, bgRemove, roomAnalyze, semanticSearch, renderQuota, processRoomPhoto, currentCalc, syncTools, createDesigns, nextDesign, applyDesign, applyCatalog, catalog: CAT, addDecor, stageDecor, clearDecor, setSurface, setDesign, applyPreset, syncDesign,
+    exportImage, aiEnhance, generateSamples, proposeDesigns, openWizard, closeWizard, saveToAlbum, tileSpec, tileSpecFa, setTileSize, shareWhatsApp, bgRemove, roomAnalyze, semanticSearch, renderQuota, processRoomPhoto, currentCalc, syncTools, createDesigns, nextDesign, applyDesign, applyCatalog, assignCatalogTo, assignSurface, setActiveSurface, enterPicker, exitPicker, syncSurfaces, catalog: CAT, addDecor, stageDecor, clearDecor, setSurface, selectEnv, syncPicker, setDesign, applyPreset, syncDesign,
     setCatalogSize(v) { state.catalogSize = v; save(); syncCatalog(); },
     setTileFromDataUrl(data, name) {
       return loadImg(data).then(i => {

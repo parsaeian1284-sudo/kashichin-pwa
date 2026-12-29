@@ -5,6 +5,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { setupAuthEnv } from './auth-helper.mjs';
+const AUTH_COOKIE = setupAuthEnv().adminCookie; /* v2.63 endpointها نشست می‌خواهند */
 
 const require = createRequire(import.meta.url);
 
@@ -16,7 +18,7 @@ function freshHandler() {
 
 function mockRes() {
   const res = {
-    statusCode: 200, headers: {}, body: null,
+    statusCode: 200, headers: { cookie: AUTH_COOKIE, cookie: AUTH_COOKIE }, body: null,
     status(c) { this.statusCode = c; return this; },
     json(b) { this.body = b; return this; },
     setHeader(k, v) { this.headers[k] = v; },
@@ -31,7 +33,7 @@ test('render api: GET reports configured:false when no key is set', async () => 
   delete process.env.AI_API_KEY; delete process.env.OPENAI_API_KEY;
   const handler = freshHandler();
   const res = mockRes();
-  await handler({ method: 'GET', headers: {} }, res);
+  await handler({ method: 'GET', headers: { cookie: AUTH_COOKIE, cookie: AUTH_COOKIE } }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.configured, false);
   assert.equal(res.body.model, null);
@@ -44,7 +46,7 @@ test('render api: POST without a key degrades to offline instead of throwing', a
   delete process.env.AI_API_KEY;
   const handler = freshHandler();
   const res = mockRes();
-  await handler({ method: 'POST', headers: { 'content-length': '10' }, body: {} }, res);
+  await handler({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'content-length': '10' }, body: {} }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.ok, false);
   assert.equal(res.body.mode, 'offline');
@@ -54,7 +56,7 @@ test('render api: POST without a key degrades to offline instead of throwing', a
 test('render api: rejects an oversized body before doing any work', async () => {
   const handler = freshHandler();
   const res = mockRes();
-  await handler({ method: 'POST', headers: { 'content-length': String(9 * 1024 * 1024) }, body: {} }, res);
+  await handler({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'content-length': String(9 * 1024 * 1024) }, body: {} }, res);
   assert.equal(res.statusCode, 413);
 });
 
@@ -99,7 +101,7 @@ test('render api: per-IP rate limit kicks in (images cost money)', async () => {
   let limited = 0;
   for (let i = 0; i < 8; i++) {
     const res = mockRes();
-    await handler({ method: 'POST', headers: { 'content-length': '20', 'x-forwarded-for': ip }, body: {} }, res);
+    await handler({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'content-length': '20', 'x-forwarded-for': ip }, body: {} }, res);
     if (res.statusCode === 429) limited++;
   }
   assert.ok(limited > 0, 'must eventually answer 429');
@@ -111,7 +113,7 @@ test('render api: rate-limited response carries Retry-After', async () => {
   let last = null;
   for (let i = 0; i < 8; i++) {
     const res = mockRes();
-    await handler({ method: 'POST', headers: { 'content-length': '20', 'x-forwarded-for': ip }, body: {} }, res);
+    await handler({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'content-length': '20', 'x-forwarded-for': ip }, body: {} }, res);
     if (res.statusCode === 429) { last = res; break; }
   }
   assert.ok(last, 'expected a 429');
@@ -123,7 +125,7 @@ test('render api: the API key is never echoed back to the client', async () => {
   const handler = freshHandler();
   const res = mockRes();
   process.env.AI_API_KEY = 'sk-test-secret-do-not-leak';
-  await handler({ method: 'GET', headers: {} }, res);
+  await handler({ method: 'GET', headers: { cookie: AUTH_COOKIE, cookie: AUTH_COOKIE } }, res);
   const dump = JSON.stringify(res.body);
   assert.ok(!dump.includes('sk-test-secret-do-not-leak'), 'key must never appear in a response');
   delete process.env.AI_API_KEY;

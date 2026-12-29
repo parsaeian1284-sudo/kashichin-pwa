@@ -783,7 +783,7 @@ function lsBind() {
       a.href = URL.createObjectURL(b); a.download = file.name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast('عکس فضای زنده ذخیره شد 📷');
+      toast('عکس فضای زنده ذخیره شد ');
     }, 'image/png'));
   };
   /* استعلام واتساپ (v2.9 — مثل Tilelook: تصویرسازی → استعلام) */
@@ -792,7 +792,7 @@ function lsBind() {
     const sp = lsSpaceAt(LS.idx);
     let waste = 10;
     try { const wv = document.getElementById('rmWaste'); if (wv) waste = +wv.value || 10; } catch (e) {}
-    const lines = ['🏡 استعلام کاشی — هلدینگ سامان', 'فضا: ' + sp.title];
+    const lines = ['استعلام کاشی — هلدینگ سامان', 'فضا: ' + sp.title];
     const ft = tileByIdSafe(LS.floorId);
     if (ft) {
       lines.push('کاشی کف: ' + (ft.brand ? ft.brand + ' · ' : '') + (ft.name || 'بی‌نام') + ' — ' + fa(ft.w) + '×' + fa(ft.h));
@@ -1131,7 +1131,7 @@ function lsOpenUploader() {
 /* ---------- v2.18: لینک قابل‌اشتراک‌گذاری طرح ----------
  * فروشنده طرح را برای مشتری می‌فرستد؛ مشتری همان اتاق/کاشی/چیدمان را
  * باز می‌کند. کل طرح در hash می‌رود، پس به سرور نمی‌رسد.
- * ⚠️ عکس اتاقِ آپلودی در لینک جا نمی‌شود — صریح به کاربر می‌گوییم. */
+ * ⚠عکس اتاقِ آپلودی در لینک جا نمی‌شود — صریح به کاربر می‌گوییم. */
 function lsShare() {
   const S = (typeof kcShareLink !== 'undefined') ? kcShareLink : null;
   const sp = lsSpaceAt(LS.idx);

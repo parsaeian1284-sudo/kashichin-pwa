@@ -304,7 +304,7 @@ function assistApplyPatch(patch) {
   if (typeof R3 !== 'undefined') R3.dirty = true;
   scheduleRender();
   switchTab('room');
-  toast('پیشنهاد دستیار روی فضا اعمال شد ✨');
+  toast('پیشنهاد دستیار روی فضا اعمال شد ');
 }
 
 function assistCanProbeRemote() {
@@ -398,7 +398,7 @@ function assistRenderFeed() {
       `<div class="assist-msg-head"><b>${esc(r.title)}</b><span class="assist-tag">${r.mode === 'online' ? 'آنلاین' : 'آفلاین'}</span></div>` +
       `<p>${esc(r.reply)}</p>` +
       (list ? `<ul>${list}</ul>` : '') +
-      (r.patch ? `<button type="button" class="btn primary assist-apply" data-idx="${idx}">اعمال روی فضا ✨</button>` : '') +
+      (r.patch ? `<button type="button" class="btn primary assist-apply" data-idx="${idx}">اعمال روی فضا </button>` : '') +
       `</div>`;
   }).join('');
   feed.querySelectorAll('.assist-apply').forEach(btn => {

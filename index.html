@@ -3,38 +3,77 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d0d10">
+<meta name="theme-color" content="#f6f4ef">
 <script>
-(function(){try{var d=localStorage.getItem('kcDark');
-if(d===null)d='1';
-if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
+(function(){try{localStorage.setItem('kcDark','0');}catch(e){}document.documentElement.classList.remove('dark');})();/* v2.63 فقط یک تم روز شیک */
 </script>
-<meta name="description" content="هلدینگ سامان — استودیوی لوکس طراحی، چیدمان و پیش‌نمایش سه‌بعدی کاشی و سرامیک">
-<title>هلدینگ سامان — استودیوی طراحی کاشی و سرامیک</title>
+<meta name="description" content="EMPARS — استودیوی لوکس طراحی، چیدمان و پیش‌نمایش سه‌بعدی کاشی و سرامیک">
+<title>EMPARS — استودیوی طراحی کاشی و سرامیک</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="assets/empars-logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" href="fonts/Vazirmatn-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/Vazirmatn-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="mobo.css">
 <link rel="stylesheet" href="env.css">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="auth.css">
 </head>
-<body>
+<body class="kc-simple kc-studio kc-locked">
+
+<!-- قفل ورود v2.63: حساب EMPARS (empars؛ holding هم پذیرفته می‌شود) برای گوشی شرکت + مدیر اصلی جدا -->
+<div class="kc-auth-gate" id="kcAuthGate" role="dialog" aria-modal="true" aria-label="ورود به EMPARS">
+  <div class="kc-auth-card">
+    <div class="kc-auth-brand">
+      <span class="empars-mark" aria-hidden="true">E</span>
+      <div><b dir="ltr">EMPARS</b><span>استودیوی طراحی کاشی · MOBO</span></div>
+    </div>
+    <h2 class="kc-auth-title">ورود به <span dir="ltr">EMPARS</span></h2>
+    <p class="kc-auth-sub">برای گوشی شرکت با نام کاربری <b dir="ltr">empars</b> وارد شو؛ مدیر اصلی با ایمیل خودش.</p>
+    <div id="kcLoginBox">
+      <form class="kc-auth-form" id="kcAuthForm" autocomplete="on">
+        <label class="kc-auth-field">نام کاربری یا ایمیل
+          <input id="kcAuthId" name="username" type="text" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="empars">
+        </label>
+        <label class="kc-auth-field">رمز ورود
+          <span class="kc-auth-pass">
+            <input id="kcAuthPassword" name="password" type="password" dir="ltr" autocomplete="current-password" placeholder="••••••••">
+            <button type="button" class="kc-auth-show" id="kcAuthShow">نشان بده</button>
+          </span>
+        </label>
+        <p class="kc-auth-error" id="kcAuthError" role="alert"></p>
+        <button class="kc-auth-submit" id="kcAuthSubmit" type="submit">وارد شو</button>
+      </form>
+      <p class="kc-auth-note" id="kcAuthNote"></p>
+    </div>
+    <div id="kcSetupBox" hidden>
+      <div class="kc-auth-setup">
+        <b>قفل ورود هنوز تنظیم نشده است</b>
+        پارسا عزیزم، این متغیرها را خودت در Vercel ← پروژهٔ kashichin-pwa ← Settings ← Environment Variables بگذار؛ رمز را در چت نفرست:
+        <span id="kcSetupMissing"></span>
+        بعد از ذخیره، یک بار Redeploy کن و این صفحه را تازه کن.
+      </div>
+      <button type="button" class="kc-auth-retry" id="kcSetupRetry">دوباره بررسی کن</button>
+    </div>
+  </div>
+</div>
+
 
 <header class="appbar">
   <div class="brand">
     <span class="brand-mark" aria-hidden="true">
-      <img src="assets/saman-logo.png" alt="" width="32" height="32">
+      <span class="empars-mark" aria-hidden="true">E</span>
     </span>
     <div class="brand-txt">
-      <h1>هلدینگ سامان</h1>
-      <p>استودیوی لوکس طراحی و چیدمان کاشی · <span id="appVer">v2.42</span></p>
+      <h1 dir="ltr">EMPARS</h1>
+      <p><span id="appVer">v2.63</span></p>
     </div>
   </div>
   <div class="appbar-actions" style="display:flex;gap:8px;align-items:center">
-  <button id="btnTheme" class="icon-btn" aria-label="تغییر حالت روز و شب">
-    <svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-    <svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
-  </button>
+  <span class="kc-account-chip" id="kcAccountChip"></span>
+  <button id="btnLock" class="kc-lock-btn" type="button" hidden>قفل کن</button>
+  <button id="btnMore" class="more-btn" type="button" aria-label="تنظیمات و بیشتر">سطح‌ها و کاشی</button>
   <button id="btnSettings" class="icon-btn" aria-label="تنظیمات و پشتیبان">
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg>
   </button>
@@ -42,29 +81,23 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 </header>
 
 <!-- ناوبری -->
-<nav class="tabbar">
+<nav class="tabbar" aria-label="بخش‌ها"><i class="tb-bubble" aria-hidden="true"></i>
   <button class="tb active" data-tab="env">
-    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8.5L12 3l9 5.5V21"/><path d="M3 21h18M9.5 21v-5.5h5V21"/></svg>
     <span>محیط</span>
   </button>
   <button class="tb" data-tab="room">
-    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8.5L12 3l9 5.5V21"/><path d="M3 21h18M9.5 21v-5.5h5V21"/></svg>
     <span>استودیو</span>
   </button>
   <button class="tb" data-tab="preview">
-    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
     <span>پیش‌نمایش</span>
   </button>
   <button class="tb" data-tab="tiles">
-    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></svg>
     <span>کاشی‌ها</span>
   </button>
   <button class="tb" data-tab="spaces">
-    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m3 17 5-4.5 4 3.5 3.5-3L21 17"/></svg>
     <span>فضاها</span>
   </button>
   <button class="tb" data-tab="designer">
-    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18.2l-1.8-5.6L4.5 10.8 10.2 9z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>
     <span>اتاق فکر</span>
   </button>
 </nav>
@@ -75,19 +108,78 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
   <!-- ============ محیط واقعی v2.39: تمام‌صفحه، کف اول، بعد دکور ============ -->
   <section id="tab-env" class="tab active">
     <div class="env-stage"><canvas id="envCanvas"></canvas>
+      <div class="surf-picker photo-first" id="surfPicker" aria-label="انتخاب سطح روی عکس واقعی">
+        <p class="photo-first-hint">۱ عکس کاشی بده · ۲ بگو کجا · ۳ چند نمونه بگیر</p>
+        <div class="kc-home" id="kcHome">
+          <p class="kc-eyebrow">دستیار طراحی MOBO</p>
+          <h2>کاشی‌ات را کجا ببینیم؟</h2>
+          <p class="kc-sub">عکس کاشی را بده، محیط را انتخاب کن؛ چند نمونهٔ طبیعی تحویل بگیر.</p>
+          <button type="button" class="kc-tile" id="homeTileBtn">عکس کاشی را بده</button>
+          <div class="kc-envs" aria-label="محیط">
+            <button type="button" data-home-env="bath-wall">دیوار سرویس</button>
+            <button type="button" data-home-env="living-floor">کف پذیرایی</button>
+            <button type="button" data-home-env="kitchen">آشپزخانه</button>
+            <button type="button" data-home-env="facade">نمای ساختمان</button>
+            <button type="button" data-home-env="pool-inside">داخل استخر</button>
+            <button type="button" data-home-env="traditional">خانهٔ سنتی</button>
+          </div>
+          <button type="button" class="kc-build" id="homeBuildBtn">قدم‌به‌قدم با MOBO بساز</button>
+          <p class="kc-note" id="homeNote">بدون فرش · دکور خیلی کم · کاشی واضح دیده می‌شود</p>
+        </div>
+        <button type="button" class="photo-surface ps-facing" data-surface-pick="facing"><b>دیوار روبه‌رو</b><span data-surface-tile="facing">انتخاب کن</span></button>
+        <button type="button" class="photo-surface ps-left" data-surface-pick="left"><b>دیوار چپ</b><span data-surface-tile="left">انتخاب کن</span></button>
+        <button type="button" class="photo-surface ps-right" data-surface-pick="right"><b>دیوار راست</b><span data-surface-tile="right">انتخاب کن</span></button>
+        <button type="button" class="photo-surface ps-floor" data-surface-pick="floor"><b>کف</b><span data-surface-tile="floor">انتخاب کن</span></button>
+        <button type="button" class="photo-ai" id="surfAiBtn">چند نمونه با هوش مصنوعی بساز</button>
+      </div>
+      <div class="kc-wizard" id="kcWizard" hidden role="dialog" aria-modal="true" aria-label="ساخت قدم‌به‌قدم با MOBO"></div>
+      <div class="sample-strip" id="sampleStrip" hidden aria-label="نمونه‌های ساخته‌شده"></div>
       <div class="env-overlay"><b>فضای واقعی</b><span id="envStatus"></span></div>
     </div>
     <div class="env-sheet" id="envSheet">
-      <button type="button" class="env-handle" id="envHandle" aria-label="باز و بسته کردن کنترل‌ها"><i></i><span>کنترل‌ها</span></button>
+      <button type="button" class="env-handle" id="envHandle" aria-label="باز و بسته کردن کنترل‌ها"><i></i><span id="envHandleLabel">سطح‌ها و کاشی</span></button>
       <div class="env-big env-primary">
-        <button type="button" id="envTileBtn" class="btn primary">📷 عکس کاشی</button>
-        <button type="button" id="envStageBtn" class="btn gold">🛋 خودت بچین</button>
-        <button type="button" id="envDesignBtn" class="btn gold">✨ طرح زیبا</button>
+        <button type="button" id="envTileBtn" class="btn primary"><span>عکس کاشی</span></button>
+        <button type="button" id="envBuildBtn" class="btn gold"><span>چند نمونه بساز</span></button>
+        <button type="button" id="envShareBtn" class="btn primary"><span>ذخیره / واتساپ</span></button>
       </div>
       <div class="env-sheet-body">
-        <p class="env-hint">اول طرح را بده تا کف را بپوشاند، بعد مبل و گلدون رویش می‌نشیند؛ دکورها را با انگشت جابه‌جا کن. MOBO: «مبل بذار»، «گلدون بذار»، «خودت بچین»</p>
+        <div class="env-design mobo-brain" id="moboBrain" hidden><div class="panel-title">پیشنهاد طراحی MOBO</div><p class="env-hint" id="moboBrainText"></p><div id="moboBrainCards"></div></div>
+        <div class="env-design surf-panel">
+          <div class="panel-title">هر سطح، کاشی خودش</div>
+          <div class="surf-grid">
+            <button type="button" class="surf-card" data-surface-pick="facing"><b>دیوار روبه‌رو</b><span data-surface-tile="facing">انتخاب کن</span></button>
+            <button type="button" class="surf-card" data-surface-pick="floor"><b>کف</b><span data-surface-tile="floor">انتخاب کن</span></button>
+            <button type="button" class="surf-card" data-surface-pick="left"><b>دیوار چپ</b><span data-surface-tile="left">انتخاب کن</span></button>
+            <button type="button" class="surf-card" data-surface-pick="right"><b>دیوار راست</b><span data-surface-tile="right">انتخاب کن</span></button>
+          </div>
+          <p class="env-hint" id="surfSummary">سطح را انتخاب کن، بعد از کاتالوگ یا عکس کاشی بده.</p>
+          <div class="env-chips">
+            <button type="button" class="env-chip" id="surfAllBtn">همین کاشی برای همهٔ سطح‌ها</button>
+            <button type="button" class="env-chip" id="surfClearBtn">پاک کردن سطح‌ها</button>
+            <button type="button" class="env-chip" id="surfBackBtn">برگرد به عکس فضا</button>
+          </div>
+        </div>
+        <div class="env-design env-picker">
+          <div class="panel-title">شرکت و محیط</div>
+          <div class="env-chips" id="envCompanies"></div>
+          <p class="env-hint" id="envCompanyNote"></p>
+          <div class="env-envgrid" id="envEnvironments"></div>
+          <p class="env-hint" id="envEnvNote"></p>
+        </div>
+        <div class="env-useful">
+<div class="panel compact"><div class="panel-title">کاتالوگ ستاره میبد — همه سایزها</div>
+        <div class="env-chips" id="envSizes"></div><div class="env-catalog" id="envCatalog"></div>
+        <p class="env-hint">هر طرح با سایز واقعی خودش روی کف می‌نشیند؛ با صدا: «آرتیام» یا «سایز شصت در صد و بیست»</p></div>
+          <div class="env-big">
+            <button type="button" id="envRoomBtn" class="btn primary">عکس اتاق مشتری</button>
+            <button type="button" id="envCornerBtn" class="btn gold">تنظیم گوشه‌های کف</button>
+          </div>
+          <p class="env-hint" id="envRoomHint">عکس اتاق مشتری را بده؛ کف خودکار پیشنهاد می‌شود و گوشه‌ها را با انگشت دقیق می‌کنی.</p>
+        </div>
+        <details class="env-advanced" id="envAdvanced"><summary>تنظیمات دقیق و ابزارها</summary>
         <div class="env-design">
-          <div class="panel-title">🎨 پارامترهای طراحی — Gemini + Flux رایگان</div>
+          <div class="panel-title">پارامترهای طراحی — Nano Banana + Flux</div>
           <div class="env-chips" id="envPresets"></div>
           <div class="env-param"><span>سبک</span><div class="env-chips" id="envStyle"></div></div>
           <div class="env-param"><span>نور</span><div class="env-chips" id="envLighting"></div></div>
@@ -95,45 +187,40 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
           <div class="env-param"><span>زاویه دوربین</span><div class="env-chips" id="envCamera"></div></div>
           <div class="env-param"><span>تراکم دکور</span><div class="env-chips" id="envDensity"></div></div>
           <div class="env-param"><span>موتور هوش مصنوعی</span><div class="env-chips" id="envEngine">
-            <button type="button" class="env-chip active" data-engine="auto">Gemini + Flux با هم</button>
-            <button type="button" class="env-chip" data-engine="gemini">فقط Gemini</button>
+            <button type="button" class="env-chip active" data-engine="auto">Nano Banana + Flux</button>
+            <button type="button" class="env-chip" data-engine="gemini">فقط Nano Banana</button>
             <button type="button" class="env-chip" data-engine="flux">فقط Flux رایگان</button>
           </div></div>
           <p class="env-hint" id="envDesignSummary"></p>
-          <button type="button" id="envAiTop" class="btn env-ai-cta">✨ بسازش — واقعی با Gemini + Flux رایگان</button>
-          <button type="button" id="envFinalBtn" class="btn env-final-cta">💎 کیفیت نهایی klein-9b — حداکثر ۲ بار در روز</button>
+          <button type="button" id="envAiTop" class="btn env-ai-cta">بسازش — Nano Banana + Flux</button>
+          <button type="button" id="envFinalBtn" class="btn env-final-cta">کیفیت نهایی klein-9b — حداکثر ۲ بار در روز</button>
           <p class="env-hint" id="envAiState">در حال بررسی کلیدهای هوش مصنوعی…</p>
-          <div class="env-quota" id="envQuota" aria-live="polite">☁️ سهمیهٔ Cloudflare امروز در حال خواندن…</div>
-          <div class="panel-title">🖼 گالری طرح‌های ساخته‌شده</div>
+          <div class="env-quota" id="envQuota" aria-live="polite">سهمیهٔ Cloudflare امروز در حال خواندن…</div>
+          <div class="panel-title">گالری طرح‌های ساخته‌شده</div>
           <div class="env-strip env-gallery" id="envGallery"></div>
         </div>
         <div class="env-design env-tools">
-          <div class="panel-title">🧰 ابزار طراحی v2.42</div>
+          <div class="panel-title">ابزارهای دقیق</div>
           <div class="env-big">
-            <button type="button" id="envRoomBtn" class="btn primary">🏠 عکس اتاق مشتری</button>
-            <button type="button" id="envCornerBtn" class="btn gold">⌖ تنظیم گوشه‌های کف</button>
-          </div>
-          <p class="env-hint" id="envRoomHint">عکس اتاق مشتری را بده؛ کف خودکار پیشنهاد می‌شود و گوشه‌ها را با انگشت دقیق می‌کنی.</p>
-          <div class="env-big">
-            <button type="button" id="envAnalyzeBtn" class="btn gold">👁 تحلیل اتاق با AI رایگان</button>
+            <button type="button" id="envAnalyzeBtn" class="btn gold">تحلیل اتاق با AI رایگان</button>
             <button type="button" id="envAnalyzeApply" class="btn primary" hidden>اعمال پیشنهاد تحلیل</button>
           </div>
-          <p class="env-hint env-warn">⚠️ تحلیل رایگان OpenRouter برای عکس محرمانه یا شخصی نیست؛ عکس چهره، سند، پلاک یا اطلاعات خصوصی نفرستید. اول OpenRouter رایگان می‌بیند تا سهمیهٔ طراحی بماند؛ Moondream پشتیبان است.</p>
+          <p class="env-hint env-warn">تحلیل رایگان OpenRouter برای عکس محرمانه یا شخصی نیست؛ عکس چهره، سند، پلاک یا اطلاعات خصوصی نفرستید. اول OpenRouter رایگان می‌بیند تا سهمیهٔ طراحی بماند؛ Moondream پشتیبان است.</p>
           <div class="env-analysis" id="envAnalysis" hidden></div>
-          <div class="panel-title">🔎 جست‌وجوی معنایی طرح</div>
+          <div class="panel-title">جست‌وجوی معنایی طرح</div>
           <div class="env-search-row">
             <input type="text" id="envSearchInput" placeholder="مثلاً: روشن و لوکس برای حمام کوچک" enterkeyhint="search">
             <button type="button" id="envSearchBtn" class="btn gold">بگرد</button>
           </div>
           <p class="env-hint" id="envSearchHint">با bge-m3 معنایی می‌گردد؛ اگر سهمیه یا کلید نبود، آفلاین کلیدواژه‌ای ادامه می‌دهد.</p>
           <div class="env-search-results" id="envSearchResults"></div>
-          <div class="panel-title">⚖️ مقایسهٔ دو طرح کنار هم</div>
+          <div class="panel-title">مقایسهٔ دو طرح کنار هم</div>
           <div class="field-row">
             <div class="field"><label>طرح اول</label><select id="envCmpA"></select></div>
             <div class="field"><label>طرح دوم</label><select id="envCmpB"></select></div>
           </div>
           <div class="env-compare" id="envCompareBox"></div>
-          <div class="panel-title">📐 متراژ و کارتن طرح انتخابی</div>
+          <div class="panel-title">متراژ و کارتن طرح انتخابی</div>
           <div class="field-row">
             <div class="field"><label>عرض اتاق (سم)</label><input type="number" id="envCalcW" value="350" min="50" inputmode="numeric"></div>
             <div class="field"><label>طول اتاق (سم)</label><input type="number" id="envCalcL" value="400" min="50" inputmode="numeric"></div>
@@ -144,8 +231,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
           </div>
           <p class="env-hint env-calc-out" id="envCalcOut"></p>
           <div class="env-big">
-            <button type="button" id="envWaBtn" class="btn gold">💬 ارسال واتساپ با اسم شرکت</button>
-            <button type="button" id="envBgBtn" class="btn primary">✂️ حذف پس‌زمینهٔ عکس کاشی</button>
+            <button type="button" id="envBgBtn" class="btn primary">حذف پس‌زمینهٔ عکس کاشی</button>
           </div>
           <p class="env-hint" id="envBgHint">حذف پس‌زمینه با Poof رایگان؛ اگر کلیدش در Vercel نباشد، همین‌جا می‌گوید.</p>
         </div>
@@ -157,24 +243,20 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
         </div>
         <div class="panel-title">دکور روی کف</div>
         <div class="env-chips" id="envDecor">
-          <button type="button" class="env-chip" data-decor="sofa">🛋 مبل</button>
-          <button type="button" class="env-chip" data-decor="plant">🪴 گلدون</button>
-          <button type="button" class="env-chip" data-decor="rug">فرش</button>
+          <button type="button" class="env-chip" data-decor="sofa">مبل</button>
+          <button type="button" class="env-chip" data-decor="plant">گلدون</button>
           <button type="button" class="env-chip" data-decor="lamp">چراغ</button>
           <button type="button" class="env-chip" data-decor="table">میز</button>
           <button type="button" class="env-chip" data-decor="chair">صندلی</button>
           <button type="button" class="env-chip" id="envDecorClear">بردار همه</button>
         </div>
         <div id="envProposals" class="env-proposals"></div>
-        <div class="panel compact"><div class="panel-title">کاتالوگ ستاره میبد — همه سایزها</div>
-        <div class="env-chips" id="envSizes"></div><div class="env-catalog" id="envCatalog"></div>
-        <p class="env-hint">هر طرح با سایز واقعی خودش روی کف می‌نشیند؛ با صدا: «آرتیام» یا «سایز شصت در صد و بیست»</p></div>
-        <div class="panel-title">فضای واقعی</div>
+                <div class="panel-title">فضای واقعی</div>
         <div class="env-strip" id="envScenes"></div>
         <div class="panel-title">چیدمان کاشی</div>
         <div class="env-chips" id="envLayouts"></div>
         <div class="env-chips">
-          <button type="button" class="env-chip" id="envRotateTile">⟳ چرخش ۹۰° کاشی</button>
+          <button type="button" class="env-chip" id="envRotateTile">چرخش ۹۰° کاشی</button>
           <button type="button" class="env-chip" data-grout="#d8d2c4">بند روشن</button>
           <button type="button" class="env-chip" data-grout="#8b8578">بند خاکستری</button>
           <button type="button" class="env-chip" data-grout="#2e2c28">بند تیره</button>
@@ -183,8 +265,8 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
         <div class="panel compact">
           <div class="panel-title">شرکت شما</div>
           <div class="field-row">
-            <div class="field"><label>نام شرکت</label><input type="text" id="envCompany" placeholder="مثلاً هلدینگ سامان"></div>
-            <div class="field"><label>عکس / لوگوی شرکت</label><button type="button" id="envLogoBtn" class="btn ghost" style="width:100%;padding:11px">📷 عکس شرکت</button></div>
+            <div class="field"><label>نام شرکت</label><input type="text" id="envCompany" placeholder="مثلاً EMPARS"></div>
+            <div class="field"><label>عکس / لوگوی شرکت</label><button type="button" id="envLogoBtn" class="btn ghost" style="width:100%;padding:11px">عکس شرکت</button></div>
           </div>
           <div class="field-row">
             <div class="field"><label>بندکشی: <b id="envGroutVal">۲</b> میلی‌متر</label><input type="range" id="envGrout" min="0" max="8" step="0.5" value="2"></div>
@@ -196,10 +278,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
           </div>
           <div class="field-row"><div class="field"><label class="check"><input type="checkbox" id="envCompare"> مقایسه قبل / بعد</label></div><div class="field"><label>اسلایدر قبل/بعد</label><input type="range" id="envSplit" min="5" max="95" step="1" value="50"></div></div>
         </div>
-        <div class="env-big">
-          <button type="button" id="envAi" class="btn gold">✨ واقعی‌تر با AI</button>
-          <button type="button" id="envExport" class="btn primary">ذخیره عکس محیط</button>
-        </div>
+        </details>
       </div>
     </div>
     <input type="file" id="envTileFile" accept="image/*" capture="environment" hidden>
@@ -234,11 +313,11 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
           <small>موتور سه‌بعدی فقط برای این نما بارگیری می‌شود</small>
         </div>
         <div class="hud3" id="hud3">
-          <button type="button" class="chip3" id="env3dBtn" title="پوستهٔ آپارتمان واقعی در نمای سه‌بعدی">🏢 محیط</button>
-          <button type="button" class="chip3 active" data-light="day" title="نور روز">☀ روز</button>
-          <button type="button" class="chip3" data-light="evening" title="نور گرم عصر">🌇 عصر</button>
-          <button type="button" class="chip3" data-light="night" title="نور شب">🌙 شب</button>
-          <button type="button" class="chip3" id="furn3d" title="مبلمان مقیاس">🛋 مبلمان</button>
+          <button type="button" class="chip3" id="env3dBtn" title="پوستهٔ آپارتمان واقعی در نمای سه‌بعدی">محیط</button>
+          <button type="button" class="chip3 active" data-light="day" title="نور روز">روز</button>
+          <button type="button" class="chip3" data-light="evening" title="نور گرم عصر">عصر</button>
+          <button type="button" class="chip3" data-light="night" title="نور شب">شب</button>
+          <button type="button" class="chip3" id="furn3d" title="مبلمان مقیاس">مبلمان</button>
           <button type="button" class="chip3 active" data-cam="orbit">سه‌ربع</button>
           <button type="button" class="chip3" data-cam="eye">هم‌قد</button>
           <button type="button" class="chip3" data-cam="top">از بالا</button>
@@ -295,8 +374,8 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
         <div class="btn-row" style="margin:6px 0">
           <button type="button" id="opAddDoor" class="btn ghost" style="flex:1;padding:9px">+ در</button>
           <button type="button" id="opAddWin" class="btn ghost" style="flex:1;padding:9px">+ پنجره</button>
-          <button type="button" id="opCenter" class="btn ghost" style="flex:1;padding:9px" title="تراز قرینه از مرکز اتاق">⌖ قرینه</button>
-          <button type="button" id="opSmart" class="btn primary" style="flex:1;padding:9px">✨ شروع بهینه</button>
+          <button type="button" id="opCenter" class="btn ghost" style="flex:1;padding:9px" title="تراز قرینه از مرکز اتاق">قرینه</button>
+          <button type="button" id="opSmart" class="btn primary" style="flex:1;padding:9px">شروع بهینه</button>
         </div>
         <div id="opChips" class="type-chips"></div>
         <div id="opEdit" class="field-row" style="display:none;margin-top:8px">
@@ -305,7 +384,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
           <div class="field"><label>عرض</label><input type="number" id="opW" min="20" inputmode="numeric"></div>
           <div class="field"><label>ضخامت</label><input type="number" id="opH" min="5" inputmode="numeric"></div>
         </div>
-        <button type="button" id="opDel" class="btn ghost" style="display:none;margin-top:8px;padding:8px">🗑 حذف بازشوی انتخابی</button>
+        <button type="button" id="opDel" class="btn ghost" style="display:none;margin-top:8px;padding:8px">حذف بازشوی انتخابی</button>
       </div>
     </div>
 
@@ -313,27 +392,21 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 
     <div class="btn-row">
       <button id="rmExport" class="btn primary">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M7 10l5 5 5-5M12 15V3"/></svg>
         عکس چیدمان
       </button>
       <button id="rmPlan" class="btn ghost">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h18M3 8v12h18V8M3 8l4-4h10l4 4M8 8v4M12 8v6M16 8v4"/></svg>
         نقشه اجرایی
       </button>
       <button id="rmQuote" class="btn gold">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l4 4v16H6zM15 2v5h4M9 12h7M9 16h7M9 8h3"/></svg>
         پیشنهاد فروش PDF
       </button>
       <button id="rmQuoteCsv" class="btn ghost" title="جزئیات کامل برای اکسل">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
         اکسل
       </button>
       <button id="rmWa" class="btn gold">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2zm5.7 14.2c-.2.7-1.4 1.3-2 1.4-.5.1-1.2.1-1.9-.1-.4-.1-1-.3-1.8-.6-3.1-1.3-5.1-4.4-5.3-4.6-.2-.2-1.3-1.7-1.3-3.2s.8-2.3 1.1-2.6c.3-.3.6-.4.8-.4h.6c.2 0 .5-.1.7.5.2.6.8 2 .9 2.1.1.1.1.3 0 .5-.1.2-.2.3-.3.5-.2.2-.4.4-.5.5-.2.2-.3.4-.1.7.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1.2-.2.8-.9 1-1.2.2-.3.4-.2.7-.1.3.1 1.7.8 2 1 .3.2.5.2.6.4.1.1.1.7-.1 1.3z"/></svg>
         ارسال برای مشتری
       </button>
       <button id="rmCopy" class="btn ghost">کپی متن</button>
-      <button id="rmAssistBtn" class="btn ghost" type="button">✨ دستیار پیشنهاد</button>
     </div>
   </section>
 
@@ -392,7 +465,6 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </div>
       <div class="btn-row">
         <button id="pvExport" class="btn primary">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M7 10l5 5 5-5M12 15V3"/></svg>
           ذخیره / ارسال عکس
         </button>
       </div>
@@ -436,7 +508,6 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       <div id="albumTiles" class="album-tiles"></div>
       <div class="album-actions">
         <label class="btn-ghost is-cta" for="albumFiles">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
           فرستادن عکس این شرکت
         </label>
         <input type="file" id="albumFiles" accept="image/*" multiple hidden>
@@ -451,7 +522,6 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     </div>
     <div id="tileGrid" class="tile-grid"></div>
     <button id="btnAddTile" class="fab">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       کاشی جدید
     </button>
     <p class="hint">برای محاسبهٔ تعداد کارتن، «متر مربع هر کارتن» را از فاکتور کاشی بگیرید؛ پیش‌فرض‌ها تقریبی‌اند.</p>
@@ -491,7 +561,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
   <section id="tab-designer" class="tab">
     <div class="sec-head">
       <h2>اتاق فکر طراحی</h2>
-      <span class="sec-sub">طراح هوشمند هلدینگ سامان — پالت فضا را می‌خواند، کاشی‌ها را می‌سنجد، پیشنهاد می‌نویسد</span>
+      <span class="sec-sub">طراح هوشمند EMPARS — پالت فضا را می‌خواند، کاشی‌ها را می‌سنجد، پیشنهاد می‌نویسد</span>
     </div>
     <p class="hint">عکس فضا تحلیل می‌شود: رنگ‌های غالب استخراج، همهٔ کاشی‌های کاتالوگ با سلیقه و قواعد طراحی نمره می‌گیرند و سه پیشنهاد کامل با دلیل و برآورد کارتن ساخته می‌شود. همه‌چیز روی دستگاه خودتان انجام می‌شود.</p>
 
@@ -502,7 +572,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     <div class="type-chips" id="dsStyles"></div>
     <div class="type-chips" id="dsTones"></div>
 
-    <button id="dsRun" class="btn primary block" style="margin-top:12px">✨ اتاق فکر را راه بینداز</button>
+    <button id="dsRun" class="btn primary block" style="margin-top:12px">اتاق فکر را راه بینداز</button>
 
     <div id="dsThink" class="ds-think" style="display:none"></div>
 
@@ -516,7 +586,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     <div class="tpl-head" style="margin-top:18px"><h3>۴ — یا اتاق خودت را بیاور</h3><span>عکس فضای خودت + چهار گوشهٔ کف</span></div>
     <p class="hint">عکس فضای خودت را بگذار، چهار گوشهٔ کف را به ترتیب لمس کن و هر کاشی را با پرسپکتیو درست رویش ببین — مثل اپ‌های حرفه‌ای کاشی در ایتالیا. بهترین نتیجه با عکسی که کف آن کاملاً پیداست.</p>
     <input type="file" id="dsPhotoIn" accept="image/*" hidden>
-    <button id="dsPhotoBtn" class="btn ghost block">📷 عکس فضای خودت را بگذار</button>
+    <button id="dsPhotoBtn" class="btn ghost block">عکس فضای خودت را بگذار</button>
     <div id="dsTapWrap" style="display:none">
       <p class="hint" id="dsTapHint">چهار گوشهٔ کف را <b>به ترتیب</b> لمس کن: بالا‌چپ ← بالا‌راست ← پایین‌راست ← پایین‌چپ</p>
       <div id="dsTapBox"><img id="dsTapImg" alt="عکس فضای شما"><canvas id="dsTapCv"></canvas></div>
@@ -525,7 +595,7 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
         <div class="field"><label>عمق اتاق (سانتی‌متر)</label><input type="number" id="dsRoomL" value="450" min="100" max="3000"></div>
       </div>
       <div class="btn-row" style="margin-top:10px">
-        <button id="dsTapDone" class="btn primary" style="flex:1" disabled>✓ ساخت فضای زنده</button>
+        <button id="dsTapDone" class="btn primary" style="flex:1" disabled>ساخت فضای زنده</button>
         <button id="dsTapReset" class="btn ghost">از نو</button>
       </div>
     </div>
@@ -537,11 +607,9 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
     <div class="store-meter" id="dsStoreMeter" title="میزان استفاده از حافظهٔ مرورگر"></div>
     <div class="btn-row" style="margin-top:8px">
       <button id="dsBackupDl" class="btn ghost" style="flex:1" type="button">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M17 8l-5 5-5-5M12 13V1"/></svg>
         دانلود پشتیبان طرح‌ها
       </button>
       <button id="dsBackupUp" class="btn ghost" style="flex:1" type="button">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M7 8l5-5 5 5M12 3v12"/></svg>
         بازیابی طرح‌ها
         <input type="file" id="dsBackupFile" accept="application/json,.json" hidden>
       </button>
@@ -915,7 +983,6 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </div>
       <div id="tmPhotoBox">
         <label class="btn ghost block">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h9M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM21 16l-3.5-3.5L11 19"/></svg>
           انتخاب عکس از گوشی
           <input type="file" id="tmFile" accept="image/*" hidden>
         </label>
@@ -938,7 +1005,6 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
           </div>
         </div>
         <button id="tmShuffle" class="btn ghost block">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
           یک نمونهٔ دیگر از طرح (تکرار بزنید)
         </button>
       </div>
@@ -984,10 +1050,10 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>استودیوی کاشی هلدینگ سامان v2.42</b> — استودیوی لوکس چیدمان، شبیه‌سازی و برآورد متراژ کاشی با آلبوم اختصاصی هر شرکت و «اتاق فکر طراحی». شامل چیدمان آینه‌ای (بوک‌مچ)، حصیری و سه‌مرحله‌ای، دیوار دوتکه با قرنیز، نقشهٔ برش‌ها و هشدار تکهٔ باریک، مقایسهٔ قبل/بعد روی عکس واقعی، دستیار پیشنهاد هوشمند و خروجی نقشهٔ اجرایی PDF چندصفحه‌ای. پیش‌نمایش زنده با بندکشی برجسته و نوسان رنگ هر کاشی، و امکان گذاشتن کاشی روی عکس اتاق خودتان — با چند تکهٔ جدا و ماسکِ مبل و اشیا تا کاشی رویشان نیفتد؛ فضاهای آماده با معیار «کفِ خالی» انتخاب شده‌اند تا چیدمان مبلمان هیچ‌وقت به‌هم نریزد. جست‌وجوی چندکلمه‌ای با فیلتر اندازه و ترتیب، لینک قابل‌ارسال برای مشتری، پیشنهاد فروش PDF با تعداد کارتن و مبلغ نهایی، همراه فایل اکسل جزئیات، و آلبوم «یک نمونه در هر شرکت» با فرستادن عکس و دانلود ZIP. هفت محیط با مبلمان سه‌بعدی، و نمای ساختمان چندطبقه با قاب کاشی‌شماری.</p>
+      <p class="about-txt"><b>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</b><br>نسخه v2.63</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
-        <input type="text" id="abShopName" placeholder="مثلاً هلدینگ سامان — شعبه مرکزی" maxlength="50">
+        <input type="text" id="abShopName" placeholder="نام فروشگاه" maxlength="50">
       </div>
       <div class="field">
         <label>نام مشتری یا پروژه (اختیاری در نقشه PDF)</label>
@@ -999,18 +1065,23 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
       </div>
       <div class="btn-row">
         <button id="abExport" class="btn ghost" style="flex:1">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M17 8l-5 5-5-5M12 13V1"/></svg>
           پشتیبان‌گیری
         </button>
         <button id="abImport" class="btn ghost" style="flex:1">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v3a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3M7 8l5-5 5 5M12 3v12"/></svg>
           بازیابی
           <input type="file" id="abFile" accept="application/json,.json" hidden>
         </button>
       </div>
       <div class="store-meter" id="abStoreMeter" title="میزان استفاده از حافظهٔ مرورگر"></div>
       <button id="abReset" class="btn danger block">پاک کردن همهٔ داده‌ها</button>
-      <div class="mfs-settings-brand"><img id="mfsSettingsLogo" alt="MFS"></div>
+            <button id="kcLogoutBtn" class="btn ghost block" type="button">خروج و قفل برنامه</button>
+      <div class="kc-activity" id="kcActivity" hidden>
+        <div class="panel-title">گزارش فعالیت — فقط مدیر اصلی</div>
+        <p class="hint" id="kcActivityNote"></p>
+        <button id="kcActivityRefresh" class="btn ghost block" type="button">تازه کردن گزارش</button>
+        <div class="kc-activity-list" id="kcActivityList"></div>
+      </div>
+      <div class="mfs-settings-brand"><img id="mfsSettingsLogo" alt="MFS"><span>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</span></div>
       <p class="hint">با «پشتیبان‌گیری» یک فایل JSON می‌گیرید؛ با «بازیابی» هر وقت خواستید کاشی‌ها، طرح‌ها و چیدمان‌ها برمی‌گردند.</p>
     </div>
   </div>
@@ -1035,45 +1106,11 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
   </div>
 </div>
 
-<!-- دکمهٔ شناور دستیار یکپارچه -->
-<button type="button" id="btnAssist" class="assist-fab" aria-label="دستیار طراحی و چیدمان" title="دستیار طراحی (آفلاین و آنلاین)">
-  <span>✨</span>
-  <span>دستیار</span>
-</button>
-
-<!-- ============ مودال: دستیار یکپارچه ============ -->
-<div id="assistModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="assistTitle">
-  <div class="modal-sheet assist-sheet">
-    <div class="modal-head">
-      <div class="assist-head-title">
-        <h3 id="assistTitle">دستیار طراحی و چیدمان</h3>
-        <span id="assistModeBadge" class="assist-badge">آفلاین هوشمند</span>
-      </div>
-      <button class="icon-btn dark" id="assistClose" aria-label="بستن">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </div>
-    <div class="modal-body assist-body">
-      <div class="assist-prompts" id="assistPrompts">
-        <button type="button" class="chip" data-q="فضای کم‌نور و روشن با بندکشی هم‌رنگ">فضای کم‌نور و روشن</button>
-        <button type="button" class="chip" data-q="کمترین پرت و بدون تکه باریک">کمترین پرت و بدون برش باریک</button>
-        <button type="button" class="chip" data-q="ست کف و دیوار دوتکه با قرنیز">ست دیوار دوتکه</button>
-        <button type="button" class="chip" data-q="چیدمان لوکس مرمر بوک‌مچ">مرمر بوک‌مچ</button>
-        <button type="button" class="chip" data-q="طرح چوب گرم با چیدمان حصیری">چوب حصیری</button>
-      </div>
-      <div id="assistFeed" class="assist-feed"></div>
-    </div>
-    <div class="modal-foot assist-foot">
-      <input type="text" id="assistInput" placeholder="مثلاً: حمام کم‌نور، متراژ کم، بدون تکه باریک..." autocomplete="off">
-      <button type="button" id="assistSend" class="btn primary">پیشنهاد</button>
-    </div>
-  </div>
-</div>
-
 <div id="toast" class="toast" hidden></div>
 
 <!-- v2.13: three.js/GLTFLoader/RGBELoader دیگر در بار اول نیستند؛
      فقط هنگام باز شدن نمای سه‌بعدی به‌صورت پویا لود می‌شوند (loadThreeDeps در app.js). -->
+<script defer src="auth.js"></script>
 <script defer src="lib/backup.js"></script>
   <script defer src="lib/albums.js"></script>
   <script defer src="lib/relief.js"></script>
@@ -1097,13 +1134,15 @@ if(d==='1')document.documentElement.classList.add('dark');}catch(e){}})();
 <script defer src="room3d.js"></script>
 <script defer src="lib/cf-quota.js"></script>
 <script defer src="lib/semantic.js"></script>
-<script defer src="assist.js"></script>
 <script defer src="lib/env-core.js"></script>
 <script defer src="lib/real-core.js"></script>
 <script defer src="lib/setareh-catalog.js"></script>
 <script defer src="lib/design-gen.js"></script>
 <script defer src="lib/design-params.js"></script>
 <script defer src="lib/design-tools.js"></script>
+<script defer src="lib/company-env.js"></script>
+<script defer src="lib/surface-assign.js"></script>
+<script defer src="lib/mobo-brain.js"></script>
 <script defer src="env.js"></script>
 <script defer src="lib/mobo-parse.js"></script>
 <script defer src="mobo.js"></script>

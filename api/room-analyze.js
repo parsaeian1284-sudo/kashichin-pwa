@@ -8,6 +8,7 @@
  * چهره، سند یا پلاک نباید فرستاده شود (در رابط هم هشدار داده می‌شود).
  * کلیدها را کاربر خودش در Vercel می‌گذارد؛ مقدارها هرگز به مرورگر نمی‌رود. */
 const { check: rlCheck, prune: rlPrune } = require('../lib/ratelimit.js');
+const AUTH = require('../lib/auth.js');
 const CF = require('../lib/cf-ai.js');
 const Q = require('../lib/cf-quota.js');
 
@@ -48,6 +49,7 @@ function isImageDataUrl(s) {
 }
 
 module.exports = async function handler(req, res) {
+  if (!AUTH.requireAuth(req, res, process.env)) return;
   const env = process.env;
   if (req.method === 'GET') {
     const orReady = CF.openRouterConfigured(env);

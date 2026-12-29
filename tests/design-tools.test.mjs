@@ -2,11 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { setupAuthEnv } from './auth-helper.mjs';
+const AUTH_COOKIE = setupAuthEnv().adminCookie; /* v2.63 endpointها نشست می‌خواهند */
 const require = createRequire(import.meta.url);
 const DT = require('../lib/design-tools.js');
 
 function mockRes() {
-  return { statusCode: 200, headers: {}, body: null,
+  return { statusCode: 200, headers: { cookie: AUTH_COOKIE, cookie: AUTH_COOKIE }, body: null,
     status(c) { this.statusCode = c; return this; },
     json(b) { this.body = b; return this; },
     setHeader(k, v) { this.headers[k] = v; } };
@@ -49,8 +51,8 @@ test('v2.37 compare pair + whatsapp text/url', () => {
   const p = DT.comparePair(g, 0, 0);
   assert.notEqual(p.ai, p.bi);
   assert.equal(DT.comparePair([g[0]], 0, 1), null);
-  const t = DT.whatsappText({ company: 'هلدینگ سامان', tileName: 'آرتیام ۶۰×۱۲۰', calcText: '۱۱ کارتن' });
-  assert.match(t, /هلدینگ سامان/);
+  const t = DT.whatsappText({ company: 'EMPARS', tileName: 'آرتیام ۶۰×۱۲۰', calcText: '۱۱ کارتن' });
+  assert.match(t, /EMPARS/);
   assert.match(DT.whatsappUrl(t), /^https:\/\/wa\.me\/\?text=/);
 });
 
@@ -71,16 +73,16 @@ test('v2.37 render: Gemini 429 -> Cloudflare room+decor in one step', async () =
     calls.push(String(url));
     if (String(url).includes('generativelanguage')) {
       return { ok: false, status: 429, text: async () => 'quota exceeded',
-        headers: { get: () => 'application/json' } };
+        headers: { cookie: AUTH_COOKIE, get: () => 'application/json' } };
     }
     return { ok: true, status: 200,
-      headers: { get: () => 'application/json' },
+      headers: { cookie: AUTH_COOKIE, get: () => 'application/json' },
       json: async () => ({ success: true, result: { image: jpg.toString('base64') } }) };
   };
   try {
     const handler = fresh('../api/render.js');
     const res = mockRes();
-    await handler({ method: 'POST', headers: { 'content-length': '100', 'x-forwarded-for': '10.0.0.37' },
+    await handler({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'content-length': '100', 'x-forwarded-for': '10.0.0.37' },
       body: { image: img, tileImage: img, tileName: 'آرتیام', surface: 'floor',
         decorItems: [{ type: 'plant', x: .2, y: .8 }], design: { engine: 'auto' },
         panels: { floor: 'tile' }, room: { W: 3.5, L: 4, H: 2.7 } } }, res);
@@ -102,7 +104,7 @@ test('v2.37 assist: Groq env documented, no key leaks in GET', async () => {
   try {
     let handler = fresh('../api/assist.js');
     let res = mockRes();
-    await handler({ method: 'GET', headers: {} }, res);
+    await handler({ method: 'GET', headers: { cookie: AUTH_COOKIE, cookie: AUTH_COOKIE } }, res);
     assert.equal(res.body.configured, false);
     assert.deepEqual(res.body.missingEnv, ['AI_API_KEY', 'AI_BASE_URL', 'AI_MODEL']);
     assert.equal(res.body.groqVars.AI_BASE_URL, 'https://api.groq.com/openai/v1');
@@ -110,7 +112,7 @@ test('v2.37 assist: Groq env documented, no key leaks in GET', async () => {
     process.env.AI_BASE_URL = 'https://api.groq.com/openai/v1';
     handler = fresh('../api/assist.js');
     res = mockRes();
-    await handler({ method: 'GET', headers: {} }, res);
+    await handler({ method: 'GET', headers: { cookie: AUTH_COOKIE, cookie: AUTH_COOKIE } }, res);
     assert.equal(res.body.configured, true);
     assert.equal(res.body.provider, 'groq');
     assert.equal(res.body.model, 'llama-3.3-70b-versatile');
@@ -127,11 +129,11 @@ test('v2.37 bgremove: env-gated Poof hook', async () => {
   try {
     const handler = fresh('../api/bgremove.js');
     let res = mockRes();
-    await handler({ method: 'GET', headers: {} }, res);
+    await handler({ method: 'GET', headers: { cookie: AUTH_COOKIE, cookie: AUTH_COOKIE } }, res);
     assert.equal(res.body.configured, false);
     assert.deepEqual(res.body.missingEnv, ['POOF_API_KEY']);
     res = mockRes();
-    await handler({ method: 'POST', headers: { 'content-length': '10', 'x-forwarded-for': '10.0.0.38' },
+    await handler({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'content-length': '10', 'x-forwarded-for': '10.0.0.38' },
       body: { image: 'data:image/jpeg;base64,' + 'A'.repeat(400) } }, res);
     assert.equal(res.body.ok, false);
     assert.equal(res.body.mode, 'offline');

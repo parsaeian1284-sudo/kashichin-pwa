@@ -5,6 +5,7 @@
  * تا دیکته هرگز سهمیهٔ طراحی Flux را نخورد (lib/cf-quota.js).
  * کلیدها: CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN (در Vercel). */
 const { check: rlCheck, prune: rlPrune } = require('../lib/ratelimit.js');
+const AUTH = require('../lib/auth.js');
 const CF = require('../lib/cf-ai.js');
 const Q = require('../lib/cf-quota.js');
 
@@ -47,6 +48,7 @@ function splitAudio(s) {
 }
 
 module.exports = async function handler(req, res) {
+  if (!AUTH.requireAuth(req, res, process.env)) return;
   const env = process.env;
   if (req.method === 'GET') {
     res.status(200).json({ ok: true, configured: CF.configured(env),

@@ -21,7 +21,7 @@ test('chain: Gemini room then free Cloudflare Flux decor; BFL only fallback', ()
   assert.deepEqual(P.missingEnvNames({ GEMINI_API_KEY: 'g', CLOUDFLARE_ACCOUNT_ID: 'a' }),
     ['CLOUDFLARE_API_TOKEN']);
   assert.deepEqual(P.missingEnvNames({ GEMINI_API_KEY: 'g', ...CF }), []);
-  assert.equal(P.label('cloudflare'), 'Flux رایگان (Cloudflare)');
+  assert.equal(P.label('cloudflare'), 'Flux · Cloudflare');
   assert.equal(P.defaultModel('cloudflare', {}), '@cf/black-forest-labs/flux-2-klein-4b');
 });
 

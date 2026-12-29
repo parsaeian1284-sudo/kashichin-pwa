@@ -92,7 +92,7 @@ test('v2.34 real tile size and decor staging plan', () => {
   assert.deepEqual(RC.tileRealCm(60, 120, 1), { w: 60, h: 120 });
   assert.deepEqual(RC.tileRealCm(40, 40, 1), { w: 40, h: 40 });
   const plan = RC.stagePlan('living').map(d => d.type);
-  assert.deepEqual(plan, ['rug', 'sofa', 'table', 'plant', 'lamp']);
+  assert.deepEqual(plan, ['sofa', 'plant']);
   for (const d of RC.stagePlan('living')) { RC.clampDecor(d); assert.ok(d.x > 0 && d.x < 1 && d.y > .45 && d.y <= .99); }
 });
 test('v2.34 mobo decor and surface voice', () => {

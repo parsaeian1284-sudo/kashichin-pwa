@@ -1,4 +1,4 @@
-/* MOBO هلدینگ سامان — یک لمس، میکروفن پیوسته و ساکت؛ فرم استودیو جلوی چشم پر می‌شود.
+/* MOBO EMPARS — یک لمس، میکروفن پیوسته و ساکت؛ فرم استودیو جلوی چشم پر می‌شود.
  * صدا: سروری (Gemini/OpenAI با کلید Vercel) ← آفلاین داخل اپ (eSpeak NG فارسی).
  * MOBO هیچ‌وقت خودش چیزی ارسال/ثبت نمی‌کند؛ تأیید نهایی با کاربر است. */
 'use strict';
@@ -14,7 +14,7 @@
   btn.innerHTML = '<img src="mobo-face.svg" alt=""><span>MOBO</span>';
   const bar = document.createElement('div');
   bar.id = 'moboBar'; bar.hidden = true;
-  bar.innerHTML = '<span id="moboStatus">🔴 گوش می‌دم… بگو: «حمام سه در چهار، کاشی پرادو، چیدمان آجری»</span>' +
+  bar.innerHTML = '<span id="moboStatus">● گوش می‌دم… بگو: «دیوار سرویس، چند نمونه بساز»</span>' +
     '<button type="button" id="moboDone">تمام شد</button><button type="button" id="moboStop">توقف</button>';
   document.body.append(btn, bar);
 
@@ -55,20 +55,47 @@
     if (env) {
       if (p.scene) { env.setScene(p.scene); state.roomName = { bath: 'حمام', living: 'پذیرایی', kitchen: 'آشپزخانه', pool: 'استخر' }[p.scene]; }
       if (p.layout) env.setLayout(p.layout);
-      if (p.createDesign) { const ds = env.createDesigns(); state.tileName = ds[0].title; setStatus('✨ سه طرح زیبا ساختم؛ اولی رو نشوندم. بگو «بعدی» تا بعدی رو ببینی.'); }
+      if (p.createDesign) { const a2 = env.proposeDesigns ? env.proposeDesigns() : null; if (a2) { state.tileName = a2.proposals[0].titleFa; setStatus(a2.understoodFa); speak(a2.understoodFa); } else { const ds = env.createDesigns(); state.tileName = ds[0].title; } }
       if (p.nextDesign) { const d = env.nextDesign(); if (d && d.title) state.tileName = d.title; }
       if (p.uploadTile) env.openTileUpload();
       if (p.uploadCompany) env.openCompanyUpload();
-      if (p.preset && env.applyPreset) { env.applyPreset(p.preset); setStatus('🎨 پیش‌تنظیم نشست؛ بگو «بسازش» تا با Gemini و Flux واقعی شود.'); }
-      if (p.design && env.setDesign) { env.setDesign(p.design); setStatus('🎨 پارامترهای طراحی نشستند؛ بگو «بسازش» تا واقعی شود.'); }
-      if (p.aiEnhance) env.aiEnhance();
+      if (p.preset && env.applyPreset) { env.applyPreset(p.preset); setStatus('پیش‌تنظیم نشست؛ بگو «بسازش» تا با Gemini و Flux واقعی شود.'); }
+      if (p.design && env.setDesign) { env.setDesign(p.design); setStatus('پارامترهای طراحی نشستند؛ بگو «بسازش» تا واقعی شود.'); }
+      if (p.companyId && env.setCompany) {
+        const co = env.setCompany(p.companyId);
+        state.companyName = p.companyName;
+        if (co) setStatus('شرکت ' + co.name + ' نشست عزیزم؛ ' + co.infoFa + ' اطلاعاتش را به طراح می‌دهم.');
+      }
+      if (p.environmentId && env.selectEnv) { env.selectEnv(p.environmentId, true); state.environmentId = p.environmentId; }
+      if ((p.environmentId || p.tileId || p.catalogSize || p.companyId) && env.proposeDesigns && !p.samples) { const a3 = env.proposeDesigns(); if (a3) setStatus(a3.understoodFa); }
+      if (p.samples && env.generateSamples) { env.generateSamples(p.samples); setStatus('دارم چند نمونهٔ چیدمان با هوش مصنوعی می‌سازم عزیزم…'); }
+      else if (p.aiEnhance) env.aiEnhance();
       if (p.exportImage) env.exportImage();
-      if (p.catalogSize) env.setCatalogSize(p.catalogSize);
+      if (p.catalogSize) { env.setCatalogSize(p.catalogSize); const m = p.catalogSize.split('×').map(Number); if (env.setTileSize && m[0] && m[1]) env.setTileSize(m[0], m[1]); }
+      if (p.surfaceTiles && env.assignCatalogTo && env.catalog) {
+        (async () => {
+          for (const st of p.surfaceTiles) {
+            if (st.tileId && st.tileId.startsWith('cat:'))
+              await env.assignCatalogTo(st.surface, env.catalog.find(st.tileId.slice(4)), { quiet: true });
+          }
+          const names = { facing: 'دیوار روبه‌رو', left: 'دیوار چپ', right: 'دیوار راست', floor: 'کف' };
+          state.surfaceSummary = p.surfaceTiles.map(st => names[st.surface] + ': ' + st.tileName).join('، ');
+          setStatus('نشست عزیزم؛ ' + state.surfaceSummary + ' — بگو «بسازش» تا طبیعی‌اش کنم.');
+        })();
+      } else if (p.activeSurface && env.setActiveSurface) {
+        env.setActiveSurface(p.activeSurface, false);
+        setStatus('سطح انتخاب شد؛ حالا اسم کاشی را بگو یا از کاتالوگ بزن.');
+      }
+      if (p.rotateSurface && env.rotateSurface) {
+        const rot = env.rotateSurface(p.rotateSurface);
+        const names2 = { facing: 'دیوار روبه‌رو', left: 'دیوار چپ', right: 'دیوار راست', floor: 'کف' };
+        setStatus(names2[p.rotateSurface] + ' چرخید عزیزم؛ حالا ' + rot + ' درجه است.');
+      }
       if (p.surface) env.setSurface(p.surface);
-      if (p.stageDecor) { env.stageDecor(); setStatus('🛋 خودم چیدم؛ مبل و گلدون روی کف نشستن.'); }
+      if (p.stageDecor) { env.stageDecor(); setStatus('خودم چیدم؛ مبل و گلدون روی کف نشستن.'); }
       if (p.clearDecor) env.clearDecor();
       if (p.decor && !p.stageDecor) p.decor.forEach(t => env.addDecor(t));
-      if (p.tileId && p.tileId.startsWith('cat:') && env.catalog) {
+      if (p.tileId && !p.surfaceTiles && p.tileId.startsWith('cat:') && env.catalog) {
         env.applyCatalog(env.catalog.find(p.tileId.slice(4)));
         state.tileName = p.tileName;
       }
@@ -161,7 +188,7 @@
       const j = await r.json().catch(() => ({}));
       if (j.ok && j.text) {
         if (window.kcRecordQuota) window.kcRecordQuota('whisper', j.neurons);
-        setStatus('🔴 شنیدم: «' + j.text + '» — ادامه بده، آخرش «تمام شد»');
+        setStatus('● شنیدم: «' + j.text + '» — ادامه بده، آخرش «تمام شد»');
         handle(j.text);
       } else if (j.mode === 'quota') {
         stopListening();
@@ -186,7 +213,7 @@
       listening = false; setStatus('اجازهٔ میکروفن داده نشد عزیزم.'); return;
     }
     listening = true;
-    setStatus('🔴 با Whisper گوش می‌دم… بگو: «حمام سه در چهار، کاشی پرادو» و آخرش «تمام شد»');
+    setStatus('● با Whisper گوش می‌دم… بگو: «حمام سه در چهار، کاشی پرادو» و آخرش «تمام شد»');
     const recordChunk = () => {
       if (!listening || !whisperStream) return;
       const chunks = [], started = Date.now();
@@ -213,7 +240,7 @@
     document.querySelector('[data-tab="env"]')?.click();
     if (!SR) { startWhisper(); loadOffline().catch(() => {}); return; }
     listening = true; backoff = 300;
-    setStatus('🔴 سلام عزیزم، MOBO هلدینگ سامان گوش می‌دم… بگو: «حمام سه در چهار، کاشی پرادو، چیدمان آجری» و آخرش «تمام شد»');
+    setStatus('● سلام عزیزم، MOBO EMPARS گوش می‌دم… بگو: «دیوار سرویس، چند نمونه بساز» و آخرش «تمام شد»');
     const open = () => {
       if (!listening) return;
       rec = new SR();

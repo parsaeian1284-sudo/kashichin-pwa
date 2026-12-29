@@ -1,5 +1,5 @@
 /* ============================================================
-   هلدینگ سامان v2.11 — «اتاق فکر طراحی» (طراح هوشمند)
+   EMPARS v2.11 — «اتاق فکر طراحی» (طراح هوشمند)
    عکس فضا تحلیل رنگی می‌شود (k-means روی LAB)، کاشی‌های کاتالوگ
    با پالِت + سبک انتخابی + قواعد فرمت/روشنی نمره می‌گیرند و سه
    پیشنهاد کامل (هم‌آوا / تضاد / امضا) با دلیل و آمار کارتن ساخته
@@ -433,7 +433,7 @@ async function dsRun() {
     toast('اتاق فکر خطا داد: ' + (e && e.message || e));
   }
   DS.running = false;
-  if (runBtn) { runBtn.disabled = false; runBtn.textContent = '✨ دوباره بیندیش'; }
+  if (runBtn) { runBtn.disabled = false; runBtn.textContent = 'دوباره بیندیش'; }
 }
 
 /* ---------- نتایج ---------- */
@@ -484,7 +484,7 @@ function dsRenderResult(sp) {
       ${stats.length ? `<div class="ds-stats">${stats.map(dsEsc).join(' &nbsp;·&nbsp; ')}</div>` : ''}
       <div class="btn-row">
         <button type="button" class="btn primary ds-apply" data-p="${i}" style="flex:1">▶ نمایش زنده روی عکس فضا</button>
-        <button type="button" class="btn ghost ds-save" data-p="${i}">💾 ذخیره</button>
+        <button type="button" class="btn ghost ds-save" data-p="${i}">ذخیره</button>
         <button type="button" class="btn ghost ds-card" data-p="${i}">کارت پیشنهاد</button>
       </div>
     </div>`;
@@ -543,7 +543,7 @@ async function dsCard(p) {
   // سربرگ
   g.fillStyle = '#181612';
   g.font = '800 52px Vazir, sans-serif'; g.textAlign = 'right';
-  g.fillText('هلدینگ سامان', W - 60, 108);
+  g.fillText('EMPARS', W - 60, 108);
   g.font = '600 27px Vazir, sans-serif'; g.fillStyle = '#8a7a63';
   g.fillText('اتاق فکر طراحی — پیشنهاد ' + p.name, W - 60, 152);
   let dateStr = '';
@@ -602,14 +602,14 @@ async function dsCard(p) {
     if (!b) { toast('ساخت عکس ناموفق بود'); return; }
     const file = new File([b], 'کارت-پیشنهاد-' + sp.title + '.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'هلدینگ سامان — ' + p.name }).catch(() => {});
+      navigator.share({ files: [file], title: 'EMPARS — ' + p.name }).catch(() => {});
       return;
     }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(b); a.download = file.name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast('کارت پیشنهاد ذخیره شد 🎴');
+    toast('کارت پیشنهاد ذخیره شد ');
   }, 'image/png');
 }
 
@@ -751,8 +751,8 @@ function dsPhotoChosen(file) {
       if (wrap) wrap.style.display = 'block';
       dsTapHintUpdate();
       const btn = document.getElementById('dsPhotoBtn');
-      if (btn) btn.textContent = '📷 عکس دیگری بگذار';
-      toast('عکس دریافت شد — حالا گوشه‌های کف را لمس کنید 📐');
+      if (btn) btn.textContent = 'عکس دیگری بگذار';
+      toast('عکس دریافت شد — حالا گوشه‌های کف را لمس کنید ');
     };
     im.onerror = () => toast('خواندن عکس ناموفق بود');
     im.src = fr.result;
@@ -802,7 +802,7 @@ function dsTapBuild() {
   const wrap = document.getElementById('dsTapWrap');
   if (wrap) wrap.style.display = 'none';
   dsTapHintUpdate();
-  toast(saved ? 'فضای شما ساخته شد — کاشی‌ها را امتحان کنید! 🎨' : 'فضا ساخته شد (حافظه پر بود؛ موقت است) 🎨');
+  toast(saved ? 'فضای شما ساخته شد — کاشی‌ها را امتحان کنید! ' : 'فضا ساخته شد (حافظه پر بود؛ موقت است) ');
 }
 
 function dsTapReset() {
@@ -850,7 +850,7 @@ function dsSaveProp(i) {
   const list = dsSavedLoad();
   list.unshift(rec);
   while (list.length > DS_MAX_SAVED) list.pop();
-  if (dsSavedStore(list)) { toast('در «طرح‌های من» ذخیره شد 💾'); dsSavedRender(); }
+  if (dsSavedStore(list)) { toast('در «طرح‌های من» ذخیره شد '); dsSavedRender(); }
 }
 
 function dsOpenSaved(id) {
@@ -880,7 +880,7 @@ function dsOpenSaved(id) {
   dsRenderResult(LIVE_SPACES[idx]);
   const think = document.getElementById('dsThink');
   if (think) think.style.display = 'none';
-  toast('طرح بازگشایی شد — «نمایش زنده» یا «کارت پیشنهاد» ✨');
+  toast('طرح بازگشایی شد — «نمایش زنده» یا «کارت پیشنهاد» ');
 }
 
 function dsDeleteSaved(id) {
@@ -898,7 +898,7 @@ function dsSavedRender() {
   const cnt = document.getElementById('dsSavedCount');
   if (cnt) cnt.textContent = list.length ? fa(list.length) + ' طرح ذخیره‌شده' : '';
   if (!list.length) {
-    host.innerHTML = '<p class="hint" style="margin:0">بعد از اجرای اتاق فکر، با دکمهٔ «💾 ذخیره» هر پیشنهادی را نگه دار تا همیشه قابل بازکردن و اشتراک باشد.</p>';
+    host.innerHTML = '<p class="hint" style="margin:0">بعد از اجرای اتاق فکر، با دکمهٔ «ذخیره» هر پیشنهادی را نگه دار تا همیشه قابل بازکردن و اشتراک باشد.</p>';
     return;
   }
   host.innerHTML = list.map(r => {
@@ -912,7 +912,7 @@ function dsSavedRender() {
         <i>${dsEsc(fname)} — ${dsEsc(r.spaceTitle || '')}${r.ts ? ' · ' + dsEsc(dsSavedDate(r.ts)) : ''}</i>
       </div>
       <button type="button" class="btn primary ds-open" data-s="${dsEsc(r.id)}">بازکردن</button>
-      <button type="button" class="btn ghost ds-del" data-s="${dsEsc(r.id)}" aria-label="حذف">🗑</button>
+      <button type="button" class="btn ghost ds-del" data-s="${dsEsc(r.id)}" aria-label="حذف"></button>
     </div>`;
   }).join('');
   host.querySelectorAll('.ds-open').forEach(b => b.onclick = () => dsOpenSaved(b.dataset.s));
@@ -932,7 +932,7 @@ function dsBackupDownload() {
   const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'saman-designs-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.download = 'empars-designs-' + new Date().toISOString().slice(0, 10) + '.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast('پشتیبان طرح‌ها ساخته شد ⬇');
@@ -993,7 +993,7 @@ function dsRenderRooms() {
   rooms.innerHTML = LIVE_SPACES.map((sp, i) => `
       <button type="button" class="ds-room${i === DS.spIdx ? ' active' : ''}" data-r="${i}">
         <img loading="lazy" src="${dsEsc(sp.img)}" alt="${dsEsc(sp.title)}">
-        <span class="ds-room-meta"><b>${dsEsc(sp.title)}${sp.custom ? ' 🏠' : ''}</b><i>${fa(sp.dims.W)}×${fa(sp.dims.L)}${sp.wall ? ' · کف+دیوار' : ' · فقط کف'}</i></span>
+        <span class="ds-room-meta"><b>${dsEsc(sp.title)}${sp.custom ? ' ' : ''}</b><i>${fa(sp.dims.W)}×${fa(sp.dims.L)}${sp.wall ? ' · کف+دیوار' : ' · فقط کف'}</i></span>
       </button>`).join('');
   rooms.querySelectorAll('.ds-room').forEach(b => b.onclick = () => {
     DS.spIdx = +b.dataset.r;

@@ -2,13 +2,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { setupAuthEnv } from './auth-helper.mjs';
+const AUTH_COOKIE = setupAuthEnv().adminCookie; /* v2.63 endpointها نشست می‌خواهند */
 const require = createRequire(import.meta.url);
 const Q = require('../lib/cf-quota.js');
 const CF = require('../lib/cf-ai.js');
 const SEM = require('../lib/semantic.js');
 
 function mockRes() {
-  return { statusCode: 200, headers: {}, body: null,
+  return { statusCode: 200, headers: { cookie: AUTH_COOKIE, cookie: AUTH_COOKIE }, body: null,
     status(c) { this.statusCode = c; return this; },
     json(b) { this.body = b; return this; },
     setHeader(k, v) { this.headers[k] = v; } };
@@ -49,15 +51,15 @@ test('v2.38 quota guard: non-design caps sum to 1100, design reserve 8900', () =
 });
 
 test('v2.38 quota guard: whisper/chat/search/moondream hard caps + refund + UTC rollover', () => {
-  const st = Q.createState(Date.UTC(2026, 11, 28, 23, 0));
-  for (let i = 0; i < 12; i++) assert.ok(Q.reserve(st, 'whisper', Q.estimate.whisper(30)).ok);
-  assert.equal(Q.reserve(st, 'whisper', 8).ok, false, '13th whisper chunk blocked');
-  for (let i = 0; i < 15; i++) assert.ok(Q.reserve(st, 'chat', Q.estimate.chat()).ok);
-  assert.equal(Q.reserve(st, 'chat', 20).ok, false);
-  for (let i = 0; i < 4; i++) assert.ok(Q.reserve(st, 'moondream', Q.estimate.moondream()).ok);
-  assert.equal(Q.reserve(st, 'moondream', 100).ok, false);
-  Q.refund(st, 'moondream', 100);
-  assert.ok(Q.reserve(st, 'moondream', 100).ok, 'refund frees one analysis');
+  const t0 = Date.UTC(2026, 11, 28, 23, 0); const st = Q.createState(t0);
+  for (let i = 0; i < 12; i++) assert.ok(Q.reserve(st, 'whisper', Q.estimate.whisper(30), t0).ok);
+  assert.equal(Q.reserve(st, 'whisper', 8, t0).ok, false, '13th whisper chunk blocked');
+  for (let i = 0; i < 15; i++) assert.ok(Q.reserve(st, 'chat', Q.estimate.chat(), t0).ok);
+  assert.equal(Q.reserve(st, 'chat', 20, t0).ok, false);
+  for (let i = 0; i < 4; i++) assert.ok(Q.reserve(st, 'moondream', Q.estimate.moondream(), t0).ok);
+  assert.equal(Q.reserve(st, 'moondream', 100, t0).ok, false);
+  Q.refund(st, 'moondream', 100, t0);
+  assert.ok(Q.reserve(st, 'moondream', 100, t0).ok, 'refund frees one analysis');
   const next = Q.snapshot(st, Date.UTC(2026, 11, 29, 0, 1));
   assert.equal(next.usedToday, 0, 'resets at 00:00 UTC');
   assert.match(Q.counterTextFa(Q.addUsage(null, 'design', 130)), /۸٬۹۰۰|8900|رزرو/);
@@ -115,14 +117,14 @@ test('v2.38 transcribe endpoint: whisper text + quota, no key leak', async () =>
     try {
       const handler = fresh('../api/transcribe.js');
       const res = mockRes();
-      await handler({ method: 'POST', headers: { 'x-forwarded-for': '10.0.0.81' },
+      await handler({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'x-forwarded-for': '10.0.0.81' },
         body: { audio: 'data:audio/webm;base64,' + 'A'.repeat(800), durationSec: 8 } }, res);
       assert.equal(res.body.ok, true, JSON.stringify(res.body));
       assert.equal(res.body.text, 'حمام سه در چهار');
       assert.ok(res.body.neurons > 0 && res.body.quota.features.whisper.used > 0);
       assert.ok(!JSON.stringify(res.body).includes('tok-test'));
       const bad = mockRes();
-      await handler({ method: 'POST', headers: { 'x-forwarded-for': '10.0.0.82' },
+      await handler({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'x-forwarded-for': '10.0.0.82' },
         body: { audio: 'data:audio/webm;base64,' + 'A'.repeat(800), durationSec: 90 } }, bad);
       assert.equal(bad.statusCode, 400, 'over-long clip rejected before quota');
     } finally { global.fetch = realFetch; }
@@ -144,7 +146,7 @@ test('v2.38 room-analyze + search endpoints with mock Cloudflare', async () => {
     try {
       const analyze = fresh('../api/room-analyze.js');
       const res = mockRes();
-      await analyze({ method: 'POST', headers: { 'x-forwarded-for': '10.0.0.83' },
+      await analyze({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'x-forwarded-for': '10.0.0.83' },
         body: { image: img } }, res);
       assert.equal(res.body.ok, true, JSON.stringify(res.body));
       assert.equal(res.body.hints.room, 'bath');
@@ -152,7 +154,7 @@ test('v2.38 room-analyze + search endpoints with mock Cloudflare', async () => {
 
       const search = fresh('../api/search.js');
       const res2 = mockRes();
-      await search({ method: 'POST', headers: { 'x-forwarded-for': '10.0.0.84' },
+      await search({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'x-forwarded-for': '10.0.0.84' },
         body: { query: 'روشن لوکس', candidates: [
           { id: 'a', text: 'آرتیام روشن لوکس' }, { id: 'b', text: 'مشکی تیره' }] } }, res2);
       assert.equal(res2.body.ok, true, JSON.stringify(res2.body));
@@ -165,7 +167,7 @@ test('v2.38 search offline fallback without Cloudflare keys', async () => {
   await withEnv({}, async () => {
     const search = fresh('../api/search.js');
     const res = mockRes();
-    await search({ method: 'POST', headers: { 'x-forwarded-for': '10.0.0.85' },
+    await search({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'x-forwarded-for': '10.0.0.85' },
       body: { query: 'طوسی مدرن', candidates: [
         { id: 'a', text: 'سفید کلاسیک' }, { id: 'b', text: 'طوسی بتن مدرن' }] } }, res);
     assert.equal(res.body.mode, 'offline');
@@ -184,11 +186,11 @@ test('v2.38 assist: Cloudflare chat fallback when Groq missing/fails', async () 
     try {
       const handler = fresh('../api/assist.js');
       const get = mockRes();
-      await handler({ method: 'GET', headers: {} }, get);
+      await handler({ method: 'GET', headers: { cookie: AUTH_COOKIE, cookie: AUTH_COOKIE } }, get);
       assert.equal(get.body.configured, true);
       assert.equal(get.body.provider, 'cloudflare');
       const res = mockRes();
-      await handler({ method: 'POST', headers: { 'x-forwarded-for': '10.0.0.86' },
+      await handler({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'x-forwarded-for': '10.0.0.86' },
         body: { query: 'حمام کم‌نور', context: {}, candidates: [] } }, res);
       assert.equal(res.body.ok, true, JSON.stringify(res.body));
       assert.equal(res.body.provider, 'cloudflare');
@@ -207,7 +209,7 @@ test('v2.38 render final quality: klein-9b once, third blocked by quota', async 
     const urls = [];
     global.fetch = async (url) => {
       urls.push(String(url));
-      return { ok: true, status: 200, headers: { get: () => 'application/json' },
+      return { ok: true, status: 200, headers: { cookie: AUTH_COOKIE, get: () => 'application/json' },
         json: async () => ({ success: true, result: { image: jpg.toString('base64') } }) };
     };
     try {
@@ -218,13 +220,13 @@ test('v2.38 render final quality: klein-9b once, third blocked by quota', async 
       for (let i = 0; i < 2; i++) {
         const res = mockRes();
         await handler({ method: 'POST',
-          headers: { 'content-length': '100', 'x-forwarded-for': '10.0.0.9' + i }, body }, res);
+          headers: { cookie: AUTH_COOKIE, 'content-length': '100', 'x-forwarded-for': '10.0.0.9' + i }, body }, res);
         assert.equal(res.body.ok, true, JSON.stringify(res.body).slice(0, 200));
         assert.equal(res.body.neurons, 1450);
       }
       const third = mockRes();
       await handler({ method: 'POST',
-        headers: { 'content-length': '100', 'x-forwarded-for': '10.0.0.93' }, body }, third);
+        headers: { cookie: AUTH_COOKIE, 'content-length': '100', 'x-forwarded-for': '10.0.0.93' }, body }, third);
       assert.equal(third.body.ok, false);
       assert.equal(third.body.mode, 'quota');
       assert.equal(urls.length, 2, 'third final never reaches Cloudflare');
@@ -255,11 +257,11 @@ test('v2.38 openrouter vision: builder/parse + preferred before Moondream, zero 
     try {
       const handler = fresh('../api/room-analyze.js');
       const get = mockRes();
-      await handler({ method: 'GET', headers: {} }, get);
+      await handler({ method: 'GET', headers: { cookie: AUTH_COOKIE, cookie: AUTH_COOKIE } }, get);
       assert.equal(get.body.provider, 'openrouter-vision');
       assert.match(get.body.warningFa, /شخصی/);
       const res = mockRes();
-      await handler({ method: 'POST', headers: { 'x-forwarded-for': '10.0.0.87' },
+      await handler({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'x-forwarded-for': '10.0.0.87' },
         body: { image: img } }, res);
       assert.equal(res.body.ok, true, JSON.stringify(res.body));
       assert.equal(res.body.provider, 'openrouter-vision');
@@ -285,7 +287,7 @@ test('v2.38 openrouter failure falls back to Moondream with quota', async () => 
     try {
       const handler = fresh('../api/room-analyze.js');
       const res = mockRes();
-      await handler({ method: 'POST', headers: { 'x-forwarded-for': '10.0.0.88' },
+      await handler({ method: 'POST', headers: { cookie: AUTH_COOKIE, 'x-forwarded-for': '10.0.0.88' },
         body: { image: img } }, res);
       assert.equal(res.body.ok, true, JSON.stringify(res.body));
       assert.equal(res.body.provider, 'cloudflare-moondream');

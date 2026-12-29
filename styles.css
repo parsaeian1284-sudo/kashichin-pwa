@@ -2,12 +2,16 @@
    هلدینگ سامان v2.0 — استودیو
    تم روشن چینی با لهجهٔ مسی — مدرن، تمیز، حرفه‌ای
    ================================================================ */
-@font-face { font-family: 'Vazir'; src: url('fonts/Vazirmatn-Regular.woff2') format('woff2'), url('fonts/Vazirmatn-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Vazir'; src: url('fonts/Vazirmatn-Medium.woff2') format('woff2'), url('fonts/Vazirmatn-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'Vazir'; src: url('fonts/Vazirmatn-Bold.woff2') format('woff2'), url('fonts/Vazirmatn-Bold.ttf') format('truetype'); font-weight: 700 900; font-display: swap; }
+/* v2.58 تایپوگرافی فارسی: وزیرمتن خودمیزبان (OFL)، نام رسمی + نام قدیمی برای بوم‌ها */
+@font-face { font-family: 'Vazirmatn'; src: url('fonts/Vazirmatn-Regular.woff2') format('woff2'), url('fonts/Vazirmatn-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Vazirmatn'; src: url('fonts/Vazirmatn-Medium.woff2') format('woff2'), url('fonts/Vazirmatn-Medium.ttf') format('truetype'); font-weight: 500 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Vazirmatn'; src: url('fonts/Vazirmatn-Bold.woff2') format('woff2'), url('fonts/Vazirmatn-Bold.ttf') format('truetype'); font-weight: 700 900; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Vazir'; src: url('fonts/Vazirmatn-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Vazir'; src: url('fonts/Vazirmatn-Medium.woff2') format('woff2'); font-weight: 500 600; font-display: swap; }
+@font-face { font-family: 'Vazir'; src: url('fonts/Vazirmatn-Bold.woff2') format('woff2'); font-weight: 700 900; font-display: swap; }
 
 :root {
-  --font: 'Vazir', Tahoma, sans-serif;
+  --font: 'Vazirmatn', 'Vazir', Tahoma, sans-serif;
   --bg: #f4f1ea;
   --card: #ffffff;
   --ink: #1a1815;
@@ -30,7 +34,7 @@
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { scroll-behavior: smooth; }
 body {
-  font-family: 'Vazir', Tahoma, sans-serif;
+  font-family: var(--font); font-weight: 500; line-height: 1.9; letter-spacing: 0; font-kerning: normal; font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1; font-synthesis: none; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
   background:
     radial-gradient(90% 50% at 85% -5%, #fdfbf7 0%, rgba(253,251,247,0) 60%),
     radial-gradient(70% 40% at 10% 0%, #f8f5ee 0%, rgba(248,245,238,0) 55%),
@@ -1537,5 +1541,5 @@ html.dark .tile-card .thumb-gen{background:linear-gradient(115deg,rgba(242,201,7
 
 
 /* v2.42 MFS brand in settings */
-.mfs-settings-brand{display:flex;align-items:center;justify-content:center;margin:14px 0 4px;padding:9px;background:transparent}
+.mfs-settings-brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;padding:9px;font-weight:800;font-size:13px;background:transparent}
 .mfs-settings-brand img{height:34px;width:auto;opacity:1}
