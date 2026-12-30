@@ -11,7 +11,7 @@ test('v2.63 MOBO wizard asks design/layout/size/env/walls then generates', () =>
   assert.match(env, /کجا ببینیمش؟/);
   assert.match(env, /چند وجه دارد؟ هر کدام چه طرحی؟/);
   assert.match(env, /اطلاعات کامل شد؛ بسازمش؟/);
-  assert.match(env, /عکس را بساز/);
+  assert.match(env, /چند عکس بسازم؟/); assert.match(env, /عکس را بساز/);
   // environments parsa named are all offered via company-env list
   for (const e of ['room-wall', 'kitchen', 'facade', 'yard-outdoor', 'bath-wall'])
     assert.ok(env.includes(`'${e}'`), e);
@@ -19,12 +19,12 @@ test('v2.63 MOBO wizard asks design/layout/size/env/walls then generates', () =>
   assert.match(env, /'bath-wall': \['facing','left','right'\]/);
   assert.match(env, /data-wz-same/); assert.match(env, /data-wz-upload/); assert.match(env, /data-wz-catalog/);
   // generation keeps chosen layout and unselected surfaces stay plain
-  assert.match(env, /generateSamples\(3, \{ wizard: true \}\)/);
+  assert.match(env, /generateSamples\(wzSampleCount, \{ wizard: true \}\)/);
   assert.match(env, /wizardVariants/);
   assert.match(env, /plain surface, keep completely unchanged, no tile/);
   assert.match(css, /\.kc-wizard\{/); assert.match(css, /\.wz-card\{/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.64.0');
-  assert.match(read('sw.js'), /empars-v2\.64-r1/);
+  assert.equal(JSON.parse(read('package.json')).version, '2.65.0');
+  assert.match(read('sw.js'), /empars-v2.65-r2/);
 });
 test('v2.63 save generated image to photo album', () => {
   const env = read('env.js'), css = read('studio.css');
