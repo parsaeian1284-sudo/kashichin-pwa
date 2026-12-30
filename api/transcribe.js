@@ -9,7 +9,7 @@ const AUTH = require('../lib/auth.js');
 const CF = require('../lib/cf-ai.js');
 const Q = require('../lib/cf-quota.js');
 
-const RL_SHORT = { limit: 6, windowMs: 60 * 1000 };
+const RL_SHORT = { limit: 12, windowMs: 60 * 1000 };
 const RL_DAY = { limit: 30, windowMs: 24 * 60 * 60 * 1000 };
 const MAX_BODY_BYTES = 2.2 * 1024 * 1024;
 const MAX_SECONDS = 30;
@@ -42,7 +42,7 @@ function rateLimitHit(req, res) {
   return false;
 }
 function splitAudio(s) {
-  const m = /^data:audio\/[a-z0-9.+-]+;base64,([A-Za-z0-9+/=]+)$/i.exec(String(s || ''));
+  const m = /^data:audio\/[a-z0-9.+-]+(?:;[^;,=]+(?:=[^;,]+)?)*;base64,([A-Za-z0-9+/=]+)$/i.exec(String(s || ''));
   if (!m || m[1].length < 400 || m[1].length > 1.8 * 1024 * 1024) return null;
   return m[1];
 }

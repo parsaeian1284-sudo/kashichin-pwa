@@ -17,13 +17,13 @@
   const state = {
     sceneId: 'ls-living-cream', room: 'living', layout: 'brick', grout: 2,
     cols: 5, crop: 6, rotate: 0, compare: false, split: .5,
-    company: 'EMPARS', tileName: '', tileData: '', logoData: '', groutColor: '#d8d2c4', catalogId: '', catalogSize: 'all', catalogCompany: 'all', tileW: 60, tileH: 60, surface: 'floor', decor: [], tileScale: 1, tileRot: false, design: DP ? DP.normalize(null) : {}, customImg: '', customQuad: null, cornerEdit: false, calc: { roomW: 350, roomL: 400, waste: 10, perCarton: 0 }, cmpA: 0, cmpB: 1, companyId: 'all', envId: 'living-floor', assignments: SA ? SA.empty() : {}, activeSurface: 'floor',
+    company: 'EMPARS', tileName: '', tileData: '', logoData: '', groutColor: '#d8d2c4', catalogId: '', catalogSize: 'all', catalogCompany: 'all', tileW: 60, tileH: 60, surface: 'floor', decor: [], tileScale: 1, tileRot: false, design: DP ? DP.normalize(null) : {}, customImg: '', customQuad: null, cornerEdit: false, calc: { roomW: 350, roomL: 400, waste: 10, perCarton: 0 }, cmpA: 0, cmpB: 1, companyId: 'all', envId: 'living-floor', assignments: SA ? SA.empty() : {}, activeSurface: 'floor', sampleCount: 1,
   };
   try {
     const old = JSON.parse(localStorage.getItem('kcEnv231') || '{}');
     ['company', 'tileData', 'logoData', 'tileName', 'grout', 'cols', 'crop', 'rotate', 'layout']
       .forEach(k => { if (old[k] != null) state[k] = old[k]; });
-    Object.assign(state, JSON.parse(localStorage.getItem('kcEnv232') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv233') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv234') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv235') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv237') || '{}')); if (DP) state.design = DP.normalize(state.design); if (!Array.isArray(state.decor)) state.decor = []; state.decor = state.decor.filter(d => d && d.type !== 'rug'); if (!localStorage.getItem('kcEnv234') && state.sceneId === 'ls-living-rattan') state.sceneId = 'ls-living-cream'; if (['گروه امپارس','امپارس','کاشی‌چین','هلدینگ سامان'].includes(state.company)) state.company = 'EMPARS'; if (SA) state.assignments = SA.normalize(state.assignments); if (!SA || !SA.SURFACES.includes(state.activeSurface)) state.activeSurface = 'floor';
+    Object.assign(state, JSON.parse(localStorage.getItem('kcEnv232') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv233') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv234') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv235') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv237') || '{}')); if (DP) state.design = DP.normalize(state.design); if (!Array.isArray(state.decor)) state.decor = []; state.decor = state.decor.filter(d => d && d.type !== 'rug'); if (!localStorage.getItem('kcEnv234') && state.sceneId === 'ls-living-rattan') state.sceneId = 'ls-living-cream'; if (['گروه امپارس','امپارس','کاشی‌چین','هلدینگ سامان'].includes(state.company)) state.company = 'EMPARS'; state.sampleCount = Math.max(1, Math.min(3, +state.sampleCount || 1)); if (SA) state.assignments = SA.normalize(state.assignments); if (!SA || !SA.SURFACES.includes(state.activeSurface)) state.activeSurface = 'floor';
   } catch (e) {}
   let texture = null, logoImg = null, aiImg = null, sceneImg = null, proposals = [], proposalIdx = 0, lastRect = null;
   const surfTex = {}; /* بافت هر سطح: کلید = catalogId یا نام */
@@ -298,22 +298,6 @@
       ? sp.title + ' · ' + SA.summaryFa(state.assignments)
       : sp.title + ' · ' + ({floor:'کف',wall:'دیوار',both:'کف و دیوار'}[state.surface] || 'کف') + ' · چیدمان ' + R.LAYOUT_FA[state.layout] +
         (state.tileName ? ' · ' + state.tileName : ' · عکس کاشی را بده تا روی همین فضا بنشیند');
-  }
-  function brandBadge(W, H) {
-    const name = (state.company || '').trim(); if (!name && !logoImg) return;
-    ctx.save();
-    const bw = Math.min(W * .56, 560), bh = 76, bx = W - bw - 26, by = 24;
-    ctx.fillStyle = 'rgba(10,10,12,.58)';
-    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 38); ctx.fill();
-    ctx.strokeStyle = 'rgba(217,180,91,.9)'; ctx.lineWidth = 2; ctx.stroke();
-    if (logoImg) {
-      ctx.save(); ctx.beginPath(); ctx.arc(bx + bw - 42, by + 38, 30, 0, 7); ctx.clip();
-      ctx.drawImage(logoImg, bx + bw - 72, by + 8, 60, 60); ctx.restore();
-    }
-    ctx.fillStyle = '#f3e5bd'; ctx.font = '700 34px Vazirmatn, sans-serif';
-    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-    ctx.fillText(name, bx + bw - (logoImg ? 88 : 28), by + 40);
-    ctx.restore();
   }
 
 
@@ -603,7 +587,7 @@
     if (wizardOpen) renderWizard();
     else if (assignReturnPicker) { assignReturnPicker = false; setMore(false); enterPicker(); }
     else { exitPicker(); draw(); }
-    toastSafe('عکس کاشی نشست ✅ حالا بگو کجا — مثلاً «دیوار سرویس، چند نمونه بساز»');
+    toastSafe('عکس کاشی نشست ✅ حالا بگو کجا — مثلاً «دیوار سرویس، یک عکس بساز»');
   }
   async function processLogo(file) {
     const url = URL.createObjectURL(file);
@@ -1324,7 +1308,7 @@
   document.querySelectorAll('[data-surface-pick]').forEach(b =>
     b.addEventListener('click', () => setActiveSurface(b.dataset.surfacePick, true)));
   const surfAi = $('#surfAiBtn');
-  if (surfAi) surfAi.addEventListener('click', () => { document.body.classList.add('kc-result'); generateSamples(3); });
+  if (surfAi) surfAi.addEventListener('click', () => askSampleCount());
   const backBtn = $('#surfBackBtn');
   if (backBtn) backBtn.addEventListener('click', () => { setMore(false); enterPicker(); });
   const allBtn = $('#surfAllBtn');
@@ -1340,7 +1324,7 @@
     if (!pickerMode) draw(); toastSafe('سطح‌ها پاک شدند');
   });
   const buildBtn = $('#envBuildBtn');
-  if (buildBtn) buildBtn.addEventListener('click', () => { document.body.classList.add('kc-result'); generateSamples(3); });
+  if (buildBtn) buildBtn.addEventListener('click', () => askSampleCount());
   /* ---------- v2.59 ویزارد MOBO: طرح ← چیدمان ← سایز ← محیط ← دیوارها ← ساخت ----------
      MOBO قدم‌به‌قدم می‌پرسد؛ اطلاعات که کامل شد عکس ساخته می‌شود.
      هر دیوار/کف می‌تواند طرح خودش را داشته باشد (مثل سرویس سه‌دیواره). */
@@ -1353,7 +1337,7 @@
     'pool-inside': ['facing','left','right','floor'], 'pool-around': ['floor','facing'],
     'facade': ['facing'], 'traditional': ['facing','floor'],
   };
-  let wizardOpen = false, wzStep = 0, wzUploadSurface = '';
+  let wizardOpen = false, wzStep = 0, wzUploadSurface = '', wzSampleCount = Math.max(1, Math.min(3, +state.sampleCount || 1));
   let wzSurfaces = { facing: true, left: true, right: true, floor: false };
   const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function wzSetDefaultSurfaces() {
@@ -1451,7 +1435,11 @@
         <li><b>محیط:</b> ${envName}</li>
         ${surfLines}
       </ul>
-      <p class="wz-q">بدون فرش، دکور خیلی کم، کاشی واضح و قهرمان صحنه.</p>`;
+      <p class="wz-q">محیط آرام و خلوت می‌شود؛ بدون فرش، دکور خیلی کم، کاشی واضح و قهرمان صحنه.</p>
+      <h3>چند عکس بسازم؟</h3>
+      <p class="wz-q">خودت انتخاب کن؛ هر عکس یک ساخت جداست و سهمیه مصرف می‌کند. پیش‌فرض فقط یکی است.</p>
+      <div class="wz-grid wz-count-grid" role="group" aria-label="تعداد عکس">${[1,2,3].map(n =>
+        `<button type="button" class="wz-chip${wzSampleCount === n ? ' active' : ''}" data-wz-count="${n}" aria-pressed="${wzSampleCount === n}">${fa(n)} عکس</button>`).join('')}</div>`;
   }
   function renderWizard() {
     const box = $('#kcWizard'); if (!box) return;
@@ -1465,7 +1453,7 @@
         <div class="wz-body">${wzBody()}</div>
         <div class="wz-nav">
           ${wzStep > 0 ? '<button type="button" class="wz-back" id="wzBack">برگرد</button>' : '<span></span>'}
-          <button type="button" class="wz-next" id="wzNext">${wzStep === WZ_STEPS.length - 1 ? 'عکس را بساز' : 'بعدی'}</button>
+          <button type="button" class="wz-next" id="wzNext">${wzStep === WZ_STEPS.length - 1 ? fa(wzSampleCount) + ' عکس را بساز' : 'بعدی'}</button>
         </div>
       </div>`;
     const on = (sel, fn) => { const el = box.querySelector(sel); if (el) el.addEventListener('click', fn); };
@@ -1473,9 +1461,14 @@
     on('#wzBack', () => { wzStep = Math.max(0, wzStep - 1); renderWizard(); });
     on('#wzNext', wzNext);
     on('#wzUploadMain', () => { wzUploadSurface = 'main'; assignReturnPicker = false; tileInput.click(); });
+    box.querySelectorAll('[data-wz-count]').forEach(b => b.addEventListener('click', () => {
+      wzSampleCount = Math.max(1, Math.min(3, +b.dataset.wzCount || 1));
+      state.sampleCount = wzSampleCount; save(); renderWizard();
+    }));
     box.querySelectorAll('[data-wz-company]').forEach(b => b.addEventListener('click', () => {
       state.companyId = b.dataset.wzCompany;
-      if (state.companyId !== 'setareh') state.catalogId = '';
+      const selectedCatalog = state.catalogId && CAT ? CAT.find(state.catalogId) : null;
+      if (selectedCatalog && selectedCatalog.company !== state.companyId) state.catalogId = '';
       const list = CE ? CE.envsFor(state.companyId) : [];
       if (list.length && !list.some(e => e.id === state.envId)) selectEnv(list[0].id, false);
       save(); syncPicker(); renderWizard();
@@ -1539,7 +1532,14 @@
     return rot;
   }
   function openWizard() {
-    wizardOpen = true; wzStep = 0; wzSetDefaultSurfaces();
+    wizardOpen = true; wzStep = 0; wzSampleCount = Math.max(1, Math.min(3, +state.sampleCount || 1)); wzSetDefaultSurfaces();
+    document.body.classList.add('kc-wizard-open'); renderWizard();
+  }
+  function askSampleCount() {
+    wizardOpen = true;
+    wzSampleCount = Math.max(1, Math.min(3, +state.sampleCount || 1));
+    wzStep = state.tileData ? WZ_STEPS.length - 1 : 0;
+    wzSetDefaultSurfaces();
     document.body.classList.add('kc-wizard-open'); renderWizard();
   }
   function closeWizard() {
@@ -1561,7 +1561,7 @@
     state.wizardStrict = true;
     save(); syncSurfaces(); closeWizard();
     document.body.classList.add('kc-result');
-    generateSamples(3, { wizard: true });
+    state.sampleCount = wzSampleCount; save(); generateSamples(wzSampleCount, { wizard: true });
   }
   /* v2.56 صفحه اول ساده: عکس کاشی ← محیط ← چند نمونه */
   const homeTile = $('#homeTileBtn');
@@ -1633,7 +1633,7 @@
     exitHero();
     const btn = $('#envAi'), top = $('#envAiTop'), fin = $('#envFinalBtn'), build = $('#envBuildBtn'), surfB = $('#surfAiBtn');
     const allBtns = [btn, top, fin, build, surfB];
-    allBtns.forEach(b => { if (b) { b.disabled = true; b.dataset.old = b.textContent; b.textContent = opts.progress || (finalQ ? 'کیفیت نهایی klein-9b در حال ساخت…' : 'Gemini اتاق را می‌سازد، Flux رایگان دکور را می‌نشاند…'); } });
+    allBtns.forEach(b => { if (b) { if (!b.disabled) b.dataset.old = b.textContent; b.disabled = true; b.textContent = opts.progress || (finalQ ? 'کیفیت نهایی klein-9b در حال ساخت…' : 'Gemini اتاق را می‌سازد، Flux رایگان دکور را می‌نشاند…'); } });
     try {
       aiImg = null; await draw();
       const body = {
@@ -1698,7 +1698,7 @@
         const pr = a.proposals[+b.dataset.brain];
         state.layout = pr.layout; state.grout = pr.groutMm; setDesign(pr.design); syncChips();
         cards.querySelectorAll('[data-brain]').forEach(x => x.classList.toggle('active', x === b));
-        toastSafe(pr.titleFa + ' نشست؛ «چند نمونه بساز» را بزن');
+        toastSafe(pr.titleFa + ' نشست؛ «عکس بساز» را بزن تا تعداد را انتخاب کنی');
       }));
     }
     const st = $('#envStatus'); if (st) st.textContent = a.understoodFa;
@@ -1736,21 +1736,23 @@
   }
   async function generateSamples(count, opts) {
     const brain = proposeDesigns();
-    const wizardVariants = ['modern', 'luxury', 'classic'].map((style, i) => ({
+    const wanted = Math.max(1, Math.min(3, Math.round(+count || state.sampleCount || 1)));
+    state.sampleCount = wanted; save();
+    const wizardVariants = ['minimal', 'modern', 'classic'].map((style, i) => ({
       layout: state.layout, fa: (R.LAYOUT_FA[state.layout] || state.layout) + ' · نمونه ' + fa(i + 1),
-      design: { style, camera: ['wide', 'corner', 'eye'][i] }, groutMm: state.grout,
+      design: { style, lighting: 'day', palette: i === 1 ? 'sage' : 'creamGold', camera: ['eye', 'wide', 'corner'][i], density: 'none' }, groutMm: state.grout,
     }));
     const variants = ((opts && opts.wizard) ? wizardVariants
-      : brain ? brain.proposals.map(pr => ({ layout: pr.layout, fa: pr.titleFa, design: pr.design, groutMm: pr.groutMm, reasonFa: pr.reasonFa })) : SAMPLE_VARIANTS).slice(0, Math.max(2, Math.min(3, count || 3)));
+      : brain ? brain.proposals.map(pr => ({ layout: pr.layout, fa: pr.titleFa, design: pr.design, groutMm: pr.groutMm, reasonFa: pr.reasonFa })) : SAMPLE_VARIANTS).slice(0, wanted);
     const envName = (CE && CE.env(state.envId) ? CE.env(state.envId).name : 'فضای واقعی');
-    stageDecor();
+    /* دکور دستی کاربر حفظ می‌شود؛ خودکار صحنه را شلوغ نمی‌کنیم. */
     toastSafe('دارم ' + fa(variants.length) + ' نمونهٔ ' + envName + ' با هوش مصنوعی می‌سازم…');
     sampleList = []; renderSamples();
     const oldLayout = state.layout, oldDesign = state.design;
     for (let i = 0; i < variants.length; i++) {
       const v = variants[i];
       state.layout = v.layout; if (v.groutMm) state.grout = v.groutMm;
-      const design = DP ? DP.normalize({ ...oldDesign, ...v.design, density: 'light' }) : oldDesign;
+      const design = DP ? DP.normalize({ ...oldDesign, ...v.design, density: 'none', lighting: 'day' }) : oldDesign;
       const r = await aiEnhance('standard', {
         layout: v.layout, design, quiet: true,
         label: envName + ' · ' + v.fa, short: v.fa,
@@ -1856,7 +1858,7 @@
     openTileUpload() { tileInput.click(); },
     openCompanyUpload() { logoInput.click(); },
     setCompany(name) { state.company = name; if (nameEl) nameEl.value = name; save(); syncBrand(); draw(); },
-    exportImage, aiEnhance, generateSamples, proposeDesigns, openWizard, closeWizard, saveToAlbum, tileSpec, tileSpecFa, setTileSize, shareWhatsApp, bgRemove, roomAnalyze, semanticSearch, renderQuota, processRoomPhoto, currentCalc, syncTools, createDesigns, nextDesign, applyDesign, applyCatalog, assignCatalogTo, assignSurface, setActiveSurface, enterPicker, exitPicker, syncSurfaces, catalog: CAT, addDecor, stageDecor, clearDecor, setSurface, selectEnv, syncPicker, setDesign, applyPreset, syncDesign,
+    exportImage, aiEnhance, generateSamples, proposeDesigns, openWizard, askSampleCount, closeWizard, saveToAlbum, tileSpec, tileSpecFa, setTileSize, shareWhatsApp, bgRemove, roomAnalyze, semanticSearch, renderQuota, processRoomPhoto, currentCalc, syncTools, createDesigns, nextDesign, applyDesign, applyCatalog, assignCatalogTo, assignSurface, setActiveSurface, enterPicker, exitPicker, syncSurfaces, catalog: CAT, addDecor, stageDecor, clearDecor, setSurface, selectEnv, syncPicker, setDesign, applyPreset, syncDesign,
     setCatalogSize(v) { state.catalogSize = v; save(); syncCatalog(); },
     setTileFromDataUrl(data, name) {
       return loadImg(data).then(i => {

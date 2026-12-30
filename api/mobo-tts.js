@@ -6,7 +6,7 @@
 const rate = require('../lib/ratelimit.js');
 const AUTH = require('../lib/auth.js');
 const state = new Map();
-const MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
+const MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
 
 function pcmToWav(pcm, sampleRate) {
   const rateHz = Number(sampleRate) > 0 ? Math.round(Number(sampleRate)) : 24000;
@@ -32,7 +32,7 @@ async function geminiTts(key, text) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text }] }],
+          contents: [{ role: 'user', parts: [{ text: 'این متن فارسی را آرام، طبیعی، واضح و با مکث کوتاه بخوان: ' + text }] }],
           generationConfig: {
             responseModalities: ['AUDIO'],
             speechConfig: {
@@ -97,4 +97,4 @@ module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).send(out.buffer);
 };
-module.exports._test = { pcmToWav };
+module.exports._test = { pcmToWav, MODELS };

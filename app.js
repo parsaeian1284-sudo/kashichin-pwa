@@ -1586,7 +1586,11 @@ function moveTabBubble() {
   bub.style.width = act.offsetWidth + 'px';
   bub.style.transform = 'translateX(' + act.offsetLeft + 'px)';
 }
+let _tabHistory=['env'],_tabBack=false;
 function switchTab(name) {
+  const cur=document.querySelector('.tab.active');
+  if(!_tabBack&&cur&&cur.id!=='tab-'+name)_tabHistory.push(name);
+  const bb=document.querySelector('#btnBack'); if(bb)bb.hidden=_tabHistory.length<2;
   $$('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   $$('.tb').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   moveTabBubble();
@@ -1652,6 +1656,7 @@ function init() {
 
   // تب‌ها
   $$('.tb').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  const bb=$('#btnBack'); if(bb)bb.onclick=()=>{if(_tabHistory.length<2)return;_tabHistory.pop();_tabBack=true;switchTab(_tabHistory[_tabHistory.length-1]);_tabBack=false;bb.hidden=_tabHistory.length<2;};
   initTabBubble();
 
   // آلبوم شرکت‌ها (v2.14)
