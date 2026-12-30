@@ -14,7 +14,7 @@ test('v2.63 MOBO knows every company info for the designer', () => {
   assert.match(CE.designerInfo('nano').useEn, /decorative/);
   assert.match(CE.designerInfo('hafez').infoFa, /بزرگ‌تر/);
   assert.equal(CE.designerInfo('setareh').catalog, true);
-  assert.equal(CE.designerInfo('amin').catalog, true); // v2.65 عکس واقعی امین وارد شد
+  assert.equal(CE.designerInfo('amin').catalog, true); // v2.66 عکس واقعی امین وارد شد
   assert.equal(CE.designerInfo('all'), null);
   assert.equal(CE.designerInfo('bogus'), null);
 });
@@ -54,7 +54,7 @@ test('v2.63 wiring: wizard asks company, spec and server brief carry it', () => 
   // سرور اطلاعات شرکت را از فهرست سفید خودش می‌گیرد، نه متن مرورگر
   assert.match(api, /CE\.designerInfo\(body\.companyId \|\| ts\.companyId\)/);
   assert.match(api, /DESIGNER BRIEF FROM MOBO/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.65.0');
-  assert.match(read('sw.js'), /empars-v2.65-r2/);
-  assert.match(read('index.html'), /id="appVer">v2.65</);
+  assert.equal(JSON.parse(read('package.json')).version, '2.66.0');
+  assert.match(read('sw.js'), /empars-v2.66-r2/);
+  assert.match(read('index.html'), /id="appVer">v2.66</);
 });

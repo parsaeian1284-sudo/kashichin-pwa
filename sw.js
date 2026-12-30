@@ -6,7 +6,7 @@
  * نمی‌شوند تا نصب سرویس‌ورکر چند صد کیلوبایت ترافیک مصرف نکند؛ بعد از
  * اولین استفاده، همان fetch handler معمولی آن‌ها را کش می‌کند (آفلاینِ
  * بعد از اولین استفاده). */
-const CACHE = 'empars-v2.65-r2';
+const CACHE = 'empars-v2.66-r2';
 const ASSETS = [
   './',
   './index.html',
@@ -33,6 +33,7 @@ const ASSETS = [
   './lib/semantic.js',
   './mobo.css',
   './auth.js',
+  './catalog-admin.js',
   './auth.css',
   './mobo-face.svg',
   './lib/mobo-brain.js',
@@ -120,7 +121,7 @@ self.addEventListener('fetch', e => {
     p.endsWith('/index.html') || p.endsWith('/') ||
     p.endsWith('/app.js') || p.endsWith('/liveSpace.js') ||
     p.endsWith('/designer.js') || p.endsWith('/plan.js') ||
-    p.endsWith('/mobo.js') || p.endsWith('/env.js') || p.endsWith('/env.css') || p.endsWith('/studio.css') || p.endsWith('/lib/env-core.js') || p.endsWith('/lib/real-core.js') || p.endsWith('/lib/setareh-catalog.js') || p.endsWith('/lib/design-gen.js') || p.endsWith('/lib/design-params.js') || p.endsWith('/lib/cf-quota.js') || p.endsWith('/lib/semantic.js') || p.endsWith('/lib/design-tools.js') || p.endsWith('/lib/company-env.js') || p.endsWith('/lib/mobo-brain.js') || p.endsWith('/lib/mobo-parse.js') || p.endsWith('/lib/surface-assign.js') || p.endsWith('/mobo.css') || p.endsWith('/auth.js') || p.endsWith('/auth.css') || p.endsWith('/lib/backup.js') ||
+    p.endsWith('/mobo.js') || p.endsWith('/env.js') || p.endsWith('/env.css') || p.endsWith('/studio.css') || p.endsWith('/lib/env-core.js') || p.endsWith('/lib/real-core.js') || p.endsWith('/lib/setareh-catalog.js') || p.endsWith('/lib/design-gen.js') || p.endsWith('/lib/design-params.js') || p.endsWith('/lib/cf-quota.js') || p.endsWith('/lib/semantic.js') || p.endsWith('/lib/design-tools.js') || p.endsWith('/lib/company-env.js') || p.endsWith('/lib/mobo-brain.js') || p.endsWith('/lib/mobo-parse.js') || p.endsWith('/lib/surface-assign.js') || p.endsWith('/mobo.css') || p.endsWith('/auth.js') || p.endsWith('/catalog-admin.js') || p.endsWith('/auth.css') || p.endsWith('/lib/backup.js') ||
     p.endsWith('/styles.css');
   if (netFirst) {
     e.respondWith(

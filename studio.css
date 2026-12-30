@@ -173,7 +173,7 @@ body.kc-studio #envCanvas{opacity:1!important}
 /* v2.56 ساده و قشنگ — صفحه اول روشن و خلوت، دستیار هوشمند MOBO */
 body.kc-studio .env-stage::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
   background:linear-gradient(180deg,rgba(246,244,239,.34),transparent 34%,transparent 62%,rgba(28,36,32,.20))}
-body.kc-studio #envCanvas{filter:brightness(1.07) saturate(.94)}
+body.kc-studio #envCanvas{filter:none}
 body.kc-studio .photo-first-hint,body.kc-studio .photo-ai{display:none!important}
 body:not(.kc-result) .photo-surface{opacity:0;pointer-events:none!important;transform:scale(.9)}
 body.kc-result .photo-surface{opacity:1}
@@ -205,7 +205,7 @@ body.kc-more #moboBtn{display:none}
 .sample-strip{bottom:calc(196px + env(safe-area-inset-bottom,0px))}
 .mobo-brain .env-prop{border-radius:16px}
 @media (max-height:760px){.kc-home{top:12px;padding:18px}.kc-home h2{font-size:26px}.kc-sub{margin-bottom:12px}}
-body:not(.kc-result) #envCanvas{filter:blur(2px) brightness(1.10) saturate(.88);transform:scale(1.03)}
+body:not(.kc-result) #envCanvas{filter:blur(2px);transform:scale(1.03)}
 body.kc-studio .env-stage::after{background:linear-gradient(180deg,rgba(246,244,239,.42),transparent 36%,transparent 58%,rgba(246,244,239,.38))}
 body.kc-result .photo-surface{padding:6px 12px}
 body.kc-result .photo-surface span{display:none}
@@ -291,7 +291,7 @@ body.kc-wizard-open .kc-home{display:none}
 .wz-surf-list{display:grid;gap:10px;margin-top:14px}
 .wz-surf-row{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--st-line);
   border-radius:18px;padding:12px;background:#fff}
-.wz-thumb{flex:none;width:58px;height:58px;border-radius:13px;object-fit:cover;border:1px solid var(--st-line);
+.wz-thumb{flex:none;width:58px;height:58px;border-radius:13px;object-fit:contain;background:#e9e2d4;border:1px solid var(--st-line);
   display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--st-ink2);text-align:center}
 .wz-surf-info{flex:1;min-width:0}
 .wz-surf-info b{display:block;font-size:15px;font-weight:800;line-height:1.7}

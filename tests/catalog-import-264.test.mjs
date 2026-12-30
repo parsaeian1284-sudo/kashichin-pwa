@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import fs
 import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);
 const CAT = require('../lib/setareh-catalog.js');
 const read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-test('v2.65 real company catalog imported by company/size/faces', () => {
+test('v2.66 real company catalog imported by company/size/faces', () => {
   const s60=CAT.bySize('60×60','setareh');
   assert.deepEqual(s60.map(i=>i.name),['آوش ۰۰۱','آیراد ۰۰۲','آنیکا ۰۰۲','دوحه ۰۰۱','کاران ۰۰۱','گلاره ۰۰۱','ماهین ۰۰۲','نولان ۰۰۵','هالین ۰۰۱','هانا ۰۰۱','هژین ۰۰۵','آرسا','مهدیس','گلاره','کاپریس ۰۰۱','کاپریس ۰۰۲']);
   assert.equal(s60.filter(i=>i.img).length,2); // فقط عکس تک‌کاشی بدون نوشته/گروه/صحنه
@@ -19,11 +19,11 @@ test('v2.65 real company catalog imported by company/size/faces', () => {
   }
   assert.deepEqual(CAT.companies().map(c=>c.id), ['setareh','amin']);
 });
-test('v2.65 wiring: company filter, wizard company catalog, exact size kept', () => {
+test('v2.66 wiring: company filter, wizard company catalog, exact size kept', () => {
   const env=read('env.js'), html=read('index.html');
   assert.match(html,/کاتالوگ شرکت‌ها/); assert.match(html,/envCatalogCompanies/);
   assert.match(env,/data-company/); assert.match(env,/CAT\.bySize\(state\.catalogSize, state\.catalogCompany\)/);
   assert.match(env,/i\.company === state\.companyId/);
   assert.match(env,/state\.tileW = item\.w; state\.tileH = item\.h/);
-  assert.equal(JSON.parse(read('package.json')).version,'2.65.0');
+  assert.equal(JSON.parse(read('package.json')).version,'2.66.0');
 });

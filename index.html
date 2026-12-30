@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f4ef">
 <script>
-(function(){try{localStorage.setItem('kcDark','0');}catch(e){}document.documentElement.classList.remove('dark');})();/* v2.65 فقط یک تم روز شیک */
+(function(){try{localStorage.setItem('kcDark','0');}catch(e){}document.documentElement.classList.remove('dark');})();/* v2.66 فقط یک تم روز شیک */
 </script>
 <meta name="description" content="EMPARS — استودیوی لوکس طراحی، چیدمان و پیش‌نمایش سه‌بعدی کاشی و سرامیک">
 <title>EMPARS — استودیوی طراحی کاشی و سرامیک</title>
@@ -22,7 +22,7 @@
 </head>
 <body class="kc-simple kc-studio kc-locked">
 
-<!-- قفل ورود v2.65: حساب EMPARS (empars؛ holding هم پذیرفته می‌شود) برای گوشی شرکت + مدیر اصلی جدا -->
+<!-- قفل ورود v2.66: حساب EMPARS (empars؛ holding هم پذیرفته می‌شود) برای گوشی شرکت + مدیر اصلی جدا -->
 <div class="kc-auth-gate" id="kcAuthGate" role="dialog" aria-modal="true" aria-label="ورود به EMPARS">
   <div class="kc-auth-card">
     <div class="kc-auth-brand">
@@ -67,7 +67,7 @@
     </span>
     <div class="brand-txt">
       <h1>هلدینگ سامان</h1>
-      <p><span dir="ltr">EMPARS</span> · <span id="appVer">v2.65</span></p>
+      <p><span dir="ltr">EMPARS</span> · <span id="appVer">v2.66</span></p>
     </div>
   </div>
   <button id="btnBack" class="more-btn" type="button" hidden>برگشت</button>
@@ -1051,7 +1051,7 @@
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</b><br>نسخه v2.65</p>
+      <p class="about-txt"><b>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</b><br>نسخه v2.66</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="نام فروشگاه" maxlength="50">
@@ -1076,6 +1076,13 @@
       <div class="store-meter" id="abStoreMeter" title="میزان استفاده از حافظهٔ مرورگر"></div>
       <button id="abReset" class="btn danger block">پاک کردن همهٔ داده‌ها</button>
             <button id="kcLogoutBtn" class="btn ghost block" type="button">خروج و قفل برنامه</button>
+      <div class="kc-catalog-photos" id="kcCatalogPhotos" hidden>
+        <div class="panel-title">عکس‌های کاتالوگ — فقط مدیر اصلی</div>
+        <p class="hint">اگر عکس طرحی اشتباه، خورده یا رنگش به‌هم‌ریخته است، همین‌جا حذفش کن یا عکس خود کاشی را جایگزین کن. حساب شرکت نمی‌تواند عکس‌ها را عوض کند.</p>
+        <p class="hint" id="kcCatalogPhotoStatus"></p>
+        <input type="search" id="kcCatalogPhotoSearch" placeholder="جست‌وجوی طرح، شرکت یا سایز" aria-label="جست‌وجوی طرح">
+        <div class="kc-catalog-photo-list" id="kcCatalogPhotoList"></div>
+      </div>
       <div class="kc-activity" id="kcActivity" hidden>
         <div class="panel-title">گزارش فعالیت — فقط مدیر اصلی</div>
         <p class="hint" id="kcActivityNote"></p>
@@ -1144,6 +1151,7 @@
 <script defer src="lib/company-env.js"></script>
 <script defer src="lib/surface-assign.js"></script>
 <script defer src="lib/mobo-brain.js"></script>
+<script defer src="catalog-admin.js"></script>
 <script defer src="env.js"></script>
 <script defer src="lib/mobo-parse.js"></script>
 <script defer src="mobo.js"></script>

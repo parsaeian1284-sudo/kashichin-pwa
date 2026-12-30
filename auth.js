@@ -33,6 +33,9 @@
     if (accountChip) accountChip.textContent = state.authenticated ? state.displayName : '';
     var act = $('kcActivity');
     if (act) act.hidden = state.role !== 'admin';
+    var catPhotos = $('kcCatalogPhotos');
+    if (catPhotos) catPhotos.hidden = state.role !== 'admin';
+    if (window.kcCatalogPhotos) window.kcCatalogPhotos.render();
     var lockBtn = $('btnLock');
     if (lockBtn) lockBtn.hidden = !state.authenticated;
   }

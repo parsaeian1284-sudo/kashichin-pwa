@@ -168,7 +168,7 @@
     surfTex[key] = item ? catalogTexture(item) : texture;
     if (item && item.img) loadImg(item.img).then(im => {
       const c = document.createElement('canvas');
-      c.width = 512; c.height = Math.round(512 * item.h / item.w);
+      c.width = 768; c.height = Math.round(768 * item.h / item.w);
       c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
       surfTex[key] = c; if (!pickerMode) draw();
     }).catch(() => {});
@@ -545,12 +545,12 @@
     state.tileW = item.w; state.tileH = item.h; state.tileScale = 1; state.groutColor = '#d8d2c4';
     if (item.img) {
       try { const im = await loadImg(item.img); const c = document.createElement('canvas');
-        c.width = 512; c.height = Math.round(512 * item.h / item.w);
+        c.width = 768; c.height = Math.round(768 * item.h / item.w);
         c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); texture = c;
       } catch (e) { texture = catalogTexture(item); }
     } else texture = catalogTexture(item);
     surfTex[item.id] = texture;
-    state.tileData = texture.toDataURL('image/jpeg', .86);
+    state.tileData = item.img || texture.toDataURL('image/jpeg', .92); /* مرجع اصلی دوباره فشرده نمی‌شود */
     assignSurface(surface, { catalogId: item.id, companyId: item.company || 'setareh', companyName: item.companyFa || 'ستاره', name: item.name, size: item.size,
       w: item.w, h: item.h, base: item.base, vein: item.vein, tileData: '' }, opts);
     syncCatalog();
@@ -657,17 +657,13 @@
   /* ---------- کاتالوگ ستاره میبد ---------- */
   const CAT = window.kcSetarehCatalog;
   function catalogTexture(item) {
+    /* بدون عکس واقعی، طرح جعلی شبیه بقیه ساخته نمی‌شود؛ جای خالی ساده و صادقانه است. */
     const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * item.h / item.w);
-    const x = c.getContext('2d'); x.fillStyle = item.base; x.fillRect(0, 0, c.width, c.height);
-    let seed = [...item.id].reduce((a, ch) => a + ch.charCodeAt(0) * 17, 7);
-    const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
-    for (let i = 0; i < 34; i++) {
-      x.strokeStyle = item.vein; x.globalAlpha = .10 + rnd() * .28; x.lineWidth = .7 + rnd() * 2.6;
-      x.beginPath(); let px = rnd() * c.width, py = -10; x.moveTo(px, py);
-      while (py < c.height + 10) { py += 26 + rnd() * 42; px += (rnd() - .5) * 90; x.lineTo(px, py); }
-      x.stroke();
-    }
-    x.globalAlpha = 1; return c;
+    const x = c.getContext('2d'); x.fillStyle = item.base || '#e7ddcb'; x.fillRect(0, 0, c.width, c.height);
+    x.strokeStyle = 'rgba(90,75,50,.35)'; x.lineWidth = 6; x.strokeRect(3, 3, c.width - 6, c.height - 6);
+    x.fillStyle = 'rgba(70,58,38,.72)'; x.font = '700 34px Vazirmatn, sans-serif'; x.textAlign = 'center';
+    x.fillText('عکس ندارد', c.width / 2, c.height / 2);
+    return c;
   }
   async function applyCatalog(item) {
     return assignCatalogTo(state.activeSurface, item);
@@ -692,7 +688,7 @@
       return head +
       `<button type="button" class="env-cat${state.catalogId === it.id ? ' active' : ''}" data-id="${it.id}">
         ${it.img ? `<img src="${it.img}" alt="${it.name}" loading="lazy">` : `<span class="env-cat-sw" style="background:linear-gradient(135deg,${it.base} 55%,${it.vein})"></span>`}
-        <b>${it.name}</b><small>${it.companyFa || ''} · ${it.size.replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d])}${it.faces && it.faces.length > 1 ? ' · ' + fa(it.faces.length) + ' فیس' : ''}${it.finish ? ' · ' + it.finish : ''}${it.img ? '' : ' · عکس در راه'}</small></button>`; }).join('');
+        <b>${it.name}</b><small>${it.companyFa || ''} · ${it.size.replace(/[0-9]/g, d => '۰۱۲۳۴۵۶۷۸۹'[+d])}${it.faces && it.faces.length > 1 ? ' · ' + fa(it.faces.length) + ' فیس' : ''}${it.finish ? ' · ' + it.finish : ''}${it.img ? '' : ' · عکس ندارد'}</small></button>`; }).join('');
     box.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', () => applyCatalog(CAT.find(b.dataset.id))));
   }
 
@@ -1792,6 +1788,7 @@
     if (cmpEl) cmpEl.checked = !!state.compare;
     if (splitEl) splitEl.value = Math.round(R.clampSplit(state.split) * 100);
     syncPicker(); syncChips(); syncCatalog(); syncBrand(); syncDesign(); syncGallery(); syncTools(); syncSurfaces(); checkAiState();
+    document.addEventListener('empars:catalog-photos', () => { Object.keys(surfTex).forEach(k => delete surfTex[k]); syncCatalog(); syncSurfaces(); const cur = state.catalogId && CAT ? CAT.find(state.catalogId) : null; if (cur) assignCatalogTo(state.activeSurface, cur, { quiet: true }); else draw(); });
     // حالت نمایشی برای عکس/نمایش فروشگاه: ?demo=stage&scene=ls-bath-dark&cat=artiam-005
     try { const q = new URLSearchParams(location.search);
       if (q.get('scene')) setSceneId(q.get('scene'));
