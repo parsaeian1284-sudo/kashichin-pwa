@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f4ef">
 <script>
-(function(){try{localStorage.setItem('kcDark','0');}catch(e){}document.documentElement.classList.remove('dark');})();/* v2.66 فقط یک تم روز شیک */
+(function(){try{localStorage.setItem('kcDark','0');}catch(e){}document.documentElement.classList.remove('dark');})();/* v2.72 فقط یک تم روز شیک */
 </script>
 <meta name="description" content="EMPARS — استودیوی لوکس طراحی، چیدمان و پیش‌نمایش سه‌بعدی کاشی و سرامیک">
 <title>EMPARS — استودیوی طراحی کاشی و سرامیک</title>
@@ -19,10 +19,13 @@
 <link rel="stylesheet" href="env.css">
 <link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="auth.css">
+<link rel="stylesheet" href="extras.css">
+<link rel="stylesheet" href="design.css">
+<link rel="stylesheet" href="hub.css">
 </head>
 <body class="kc-simple kc-studio kc-locked">
 
-<!-- قفل ورود v2.66: حساب EMPARS (empars؛ holding هم پذیرفته می‌شود) برای گوشی شرکت + مدیر اصلی جدا -->
+<!-- قفل ورود v2.72: حساب EMPARS (empars؛ holding هم پذیرفته می‌شود) برای گوشی شرکت + مدیر اصلی جدا -->
 <div class="kc-auth-gate" id="kcAuthGate" role="dialog" aria-modal="true" aria-label="ورود به EMPARS">
   <div class="kc-auth-card">
     <div class="kc-auth-brand">
@@ -67,7 +70,7 @@
     </span>
     <div class="brand-txt">
       <h1>هلدینگ سامان</h1>
-      <p><span dir="ltr">EMPARS</span> · <span id="appVer">v2.66</span></p>
+      <p><span dir="ltr">EMPARS</span> · <span id="appVer">v2.72</span></p>
     </div>
   </div>
   <button id="btnBack" class="more-btn" type="button" hidden>برگشت</button>
@@ -75,32 +78,31 @@
   <span class="kc-account-chip" id="kcAccountChip"></span>
   <button id="btnLock" class="kc-lock-btn" type="button" hidden>قفل کن</button>
   <button id="btnMore" class="more-btn" type="button" aria-label="تنظیمات و بیشتر">سطح‌ها و کاشی</button>
-  <button id="btnSettings" class="icon-btn" aria-label="تنظیمات و پشتیبان">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.09a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.09a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1z"/></svg>
-  </button>
+  <button id="btnSettings" class="icon-btn" aria-label="تنظیمات و پشتیبان" hidden>تنظیمات</button>
+  <button id="btnHome" class="more-btn" type="button">خانه</button>
+  <button id="btnMenu" class="kc-menu-btn" type="button" aria-label="منوی سه‌خط" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true"></span>منو</button>
   </div>
 </header>
 
+<!-- v2.72 منوی سه‌خط: ابزارهای فرعی اینجاست، نه ناوبری اصلی -->
+<div class="kc-menu-backdrop" id="kcMenuBackdrop" hidden></div>
+<nav class="kc-menu" id="kcMenu" role="dialog" aria-modal="true" aria-label="منوی سه‌خط" hidden>
+  <div class="kc-menu-head"><b>منو</b><button type="button" id="kcMenuClose">بستن</button></div>
+  <button type="button" class="kc-menu-item" id="kcMenuPhoneAdd" data-admin-only>عکس شرکت از گوشی</button>
+  <button type="button" class="kc-menu-item" id="kcMenuCatalog" data-admin-only>عکس‌های کاتالوگ</button>
+  <button type="button" class="kc-menu-item" data-menu-tab="room">استودیو</button>
+  <button type="button" class="kc-menu-item" data-menu-tab="designer">اتاق فکر</button>
+  <button type="button" class="kc-menu-item" id="kcMenuSurfaces">سطح‌ها و کاشی</button>
+  <button type="button" class="kc-menu-item" id="kcMenuSettings">تنظیمات و پشتیبان</button>
+  <button type="button" class="kc-menu-item" id="kcMenuLock">قفل کن</button>
+</nav>
+
 <!-- ناوبری -->
-<nav class="tabbar" aria-label="بخش‌ها"><i class="tb-bubble" aria-hidden="true"></i>
-  <button class="tb active" data-tab="env">
-    <span>محیط</span>
-  </button>
-  <button class="tb" data-tab="room">
-    <span>استودیو</span>
-  </button>
-  <button class="tb" data-tab="preview">
-    <span>پیش‌نمایش</span>
-  </button>
-  <button class="tb" data-tab="tiles">
-    <span>کاشی‌ها</span>
-  </button>
-  <button class="tb" data-tab="spaces">
-    <span>فضاها</span>
-  </button>
-  <button class="tb" data-tab="designer">
-    <span>اتاق فکر</span>
-  </button>
+<nav class="tabbar" aria-label="بخش‌های اصلی"><i class="tb-bubble" aria-hidden="true"></i>
+  <button class="tb active" data-tab="env"><span>محیط</span></button>
+  <button class="tb" data-tab="tiles"><span>کاشی‌ها</span></button>
+  <button class="tb" data-tab="preview"><span>پیش‌نمایش</span></button>
+  <button class="tb" data-tab="spaces"><span>فضاها</span></button>
 </nav>
 
 <div id="updateBar" hidden>نسخهٔ جدید برنامه آماده است <button type="button" id="updateBtn">بروزرسانی</button></div>
@@ -282,9 +284,9 @@
         </details>
       </div>
     </div>
-    <input type="file" id="envTileFile" accept="image/*" capture="environment" hidden>
+    <input type="file" id="envTileFile" accept="image/*" hidden>
     <input type="file" id="envLogoFile" accept="image/*" hidden>
-    <input type="file" id="envRoomFile" accept="image/*" capture="environment" hidden>
+    <input type="file" id="envRoomFile" accept="image/*" hidden>
   </section>
 
   <!-- ============ استودیوی فضا ============ -->
@@ -478,6 +480,52 @@
       <h2>کاشی‌های من</h2>
       <span class="sec-sub" id="tileCount"></span>
     </div>
+    <!-- v2.72: عکس شرکت از گوشی مدیر اصلی؛ برنامه با عکس پر نمی‌شود -->
+    <section class="kc-phone-add" id="kcPhoneAdd" hidden aria-label="افزودن عکس شرکت از گوشی">
+      <h3>عکس شرکت از گوشی</h3>
+      <p class="hint">فقط چند نمونه داخل برنامه است؛ بقیه را خودت از گوشی اضافه کن. عکسِ یک کاشیِ تنها و روبه‌رو بگیر، بدون نوشته و چیز اضافه؛ رنگش دست نمی‌خورد.</p>
+      <div class="kc-phone-modes" role="group" aria-label="نوع افزودن">
+        <button type="button" id="kcPhoneModeExisting" class="on">برای طرح موجود</button>
+        <button type="button" id="kcPhoneModeNew">طرح تازه</button>
+      </div>
+      <div id="kcPhoneExisting">
+        <input type="search" id="kcPhoneSearch" placeholder="جست‌وجوی طرح، شرکت یا سایز" aria-label="جست‌وجوی طرح موجود">
+        <select id="kcPhoneDesign" aria-label="انتخاب طرح موجود"></select>
+      </div>
+      <div id="kcPhoneNew" hidden>
+        <input type="text" id="kcPhoneName" placeholder="نام طرح، مثلاً پرادو ۲۰۱" maxlength="60" aria-label="نام طرح تازه">
+        <div class="kc-phone-grid">
+          <select id="kcPhoneCompany" aria-label="شرکت">
+            <option value="setareh">ستاره</option>
+            <option value="amin">امین</option>
+            <option value="hafez">حافظ</option>
+            <option value="nano">نانو سرامیک</option>
+          </select>
+          <select id="kcPhoneSize" aria-label="سایز آماده">
+            <option value="60x60">۶۰×۶۰</option>
+            <option value="60x120">۶۰×۱۲۰</option>
+            <option value="80x80">۸۰×۸۰</option>
+            <option value="40x40">۴۰×۴۰</option>
+            <option value="40x100">۴۰×۱۰۰</option>
+            <option value="40x120">۴۰×۱۲۰</option>
+            <option value="30x30">۳۰×۳۰</option>
+            <option value="100x100">۱۰۰×۱۰۰</option>
+          </select>
+          <label>عرض (سم)<input type="number" id="kcPhoneW" min="5" max="300" inputmode="numeric" value="60"></label>
+          <label>طول (سم)<input type="number" id="kcPhoneH" min="5" max="300" inputmode="numeric" value="60"></label>
+        </div>
+      </div>
+      <div class="kc-phone-actions">
+        <label class="kc-phone-main">عکس بگیر<input type="file" id="kcPhoneCamera" accept="image/*" capture="environment" hidden></label>
+        <label class="kc-phone-alt">از گوشی اضافه کن<input type="file" id="kcPhoneGallery" accept="image/*" multiple hidden></label>
+      </div>
+      <div class="kc-phone-preview" id="kcPhonePreview" hidden></div>
+      <p class="hint" id="kcPhoneStatus" aria-live="polite"></p>
+      <div class="kc-phone-confirm" id="kcPhoneConfirm" hidden>
+        <button type="button" id="kcPhoneSave" class="kc-phone-main">همین عکس را ذخیره کن</button>
+        <button type="button" id="kcPhoneCancel" class="kc-phone-alt">لغو</button>
+      </div>
+    </section>
     <div class="tile-tools">
       <input type="search" id="tileSearch" class="tile-search" placeholder="جست‌وجو: نام، برند، طرح…" autocomplete="off" aria-label="جست‌وجوی کاشی">
       <select id="tileSize" class="tile-select" aria-label="فیلتر اندازه">
@@ -1051,7 +1099,7 @@
       </button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</b><br>نسخه v2.66</p>
+      <p class="about-txt"><b>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</b><br>نسخه v2.72</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="نام فروشگاه" maxlength="50">
@@ -1151,9 +1199,15 @@
 <script defer src="lib/company-env.js"></script>
 <script defer src="lib/surface-assign.js"></script>
 <script defer src="lib/mobo-brain.js"></script>
+<script defer src="lib/phone-catalog.js"></script>
 <script defer src="catalog-admin.js"></script>
 <script defer src="env.js"></script>
 <script defer src="lib/mobo-parse.js"></script>
 <script defer src="mobo.js"></script>
+<script defer src="phone-pics.js"></script>
+<script defer src="effects.js"></script>
+<script defer src="sales.js"></script>
+<script defer src="menu.js"></script>
+<script defer src="hub.js"></script>
 </body>
 </html>

@@ -572,6 +572,7 @@
     const wzOther = wizardOpen && wzUploadSurface && wzUploadSurface !== 'main';
     if (!wzOther) {
       state.tileData = dataUrl;
+      document.body.classList.add('kc-tile-ready');
       if (!state.tileName || state.tileName === 'کاشی شما') state.tileName = 'کاشی شما';
       state.catalogId = '';
       surfTex[state.tileName] = c;
@@ -1333,7 +1334,7 @@
     'pool-inside': ['facing','left','right','floor'], 'pool-around': ['floor','facing'],
     'facade': ['facing'], 'traditional': ['facing','floor'],
   };
-  let wizardOpen = false, wzStep = 0, wzUploadSurface = '', wzSampleCount = Math.max(1, Math.min(3, +state.sampleCount || 1));
+  let wizardOpen = false, wzStep = 0, wzUploadSurface = '', wzSampleCount = Math.max(1, Math.min(3, +state.sampleCount || 1)), wzQuality = 'standard';
   let wzSurfaces = { facing: true, left: true, right: true, floor: false };
   const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function wzSetDefaultSurfaces() {
@@ -1435,7 +1436,13 @@
       <h3>چند عکس بسازم؟</h3>
       <p class="wz-q">خودت انتخاب کن؛ هر عکس یک ساخت جداست و سهمیه مصرف می‌کند. پیش‌فرض فقط یکی است.</p>
       <div class="wz-grid wz-count-grid" role="group" aria-label="تعداد عکس">${[1,2,3].map(n =>
-        `<button type="button" class="wz-chip${wzSampleCount === n ? ' active' : ''}" data-wz-count="${n}" aria-pressed="${wzSampleCount === n}">${fa(n)} عکس</button>`).join('')}</div>`;
+        `<button type="button" class="wz-chip${wzSampleCount === n ? ' active' : ''}" data-wz-count="${n}" aria-pressed="${wzSampleCount === n}"${wzQuality === 'final' && n === 3 ? ' disabled aria-disabled="true"' : ''}>${fa(n)} عکس</button>`).join('')}</div>
+      <h3>کیفیت عکس؟</h3>
+      <p class="wz-q">معمولی پیش‌فرض است. کیفیت نهایی برای خروجی مشتری است و حداکثر ۲ عکس در روز ساخته می‌شود تا سهمیهٔ طراحی بماند.</p>
+      <div class="wz-grid wz-quality-grid" role="group" aria-label="کیفیت عکس">
+        <button type="button" class="wz-chip${wzQuality === 'standard' ? ' active' : ''}" data-wz-quality="standard" aria-pressed="${wzQuality === 'standard'}"><b>معمولی</b><small>سریع‌تر، سهمیهٔ کمتر</small></button>
+        <button type="button" class="wz-chip${wzQuality === 'final' ? ' active' : ''}" data-wz-quality="final" aria-pressed="${wzQuality === 'final'}"><b>کیفیت نهایی</b><small>حداکثر ۲ عکس در روز</small></button>
+      </div>`;
   }
   function renderWizard() {
     const box = $('#kcWizard'); if (!box) return;
@@ -1458,8 +1465,13 @@
     on('#wzNext', wzNext);
     on('#wzUploadMain', () => { wzUploadSurface = 'main'; assignReturnPicker = false; tileInput.click(); });
     box.querySelectorAll('[data-wz-count]').forEach(b => b.addEventListener('click', () => {
-      wzSampleCount = Math.max(1, Math.min(3, +b.dataset.wzCount || 1));
+      wzSampleCount = Math.max(1, Math.min(wzQuality === 'final' ? 2 : 3, +b.dataset.wzCount || 1));
       state.sampleCount = wzSampleCount; save(); renderWizard();
+    }));
+    box.querySelectorAll('[data-wz-quality]').forEach(b => b.addEventListener('click', () => {
+      wzQuality = b.dataset.wzQuality === 'final' ? 'final' : 'standard';
+      if (wzQuality === 'final' && wzSampleCount > 2) { wzSampleCount = 2; state.sampleCount = 2; save(); }
+      renderWizard();
     }));
     box.querySelectorAll('[data-wz-company]').forEach(b => b.addEventListener('click', () => {
       state.companyId = b.dataset.wzCompany;
@@ -1528,11 +1540,11 @@
     return rot;
   }
   function openWizard() {
-    wizardOpen = true; wzStep = 0; wzSampleCount = Math.max(1, Math.min(3, +state.sampleCount || 1)); wzSetDefaultSurfaces();
+    wizardOpen = true; wzStep = 0; wzQuality = 'standard'; wzSampleCount = Math.max(1, Math.min(3, +state.sampleCount || 1)); wzSetDefaultSurfaces();
     document.body.classList.add('kc-wizard-open'); renderWizard();
   }
   function askSampleCount() {
-    wizardOpen = true;
+    wizardOpen = true; wzQuality = 'standard';
     wzSampleCount = Math.max(1, Math.min(3, +state.sampleCount || 1));
     wzStep = state.tileData ? WZ_STEPS.length - 1 : 0;
     wzSetDefaultSurfaces();
@@ -1557,7 +1569,7 @@
     state.wizardStrict = true;
     save(); syncSurfaces(); closeWizard();
     document.body.classList.add('kc-result');
-    state.sampleCount = wzSampleCount; save(); generateSamples(wzSampleCount, { wizard: true });
+    state.sampleCount = wzSampleCount; save(); generateSamples(wzSampleCount, { wizard: true, quality: wzQuality });
   }
   /* v2.56 صفحه اول ساده: عکس کاشی ← محیط ← چند نمونه */
   const homeTile = $('#homeTileBtn');
@@ -1656,18 +1668,24 @@
         if (!opts.quiet) toastSafe('عکس واقعی آماده شد ✅ (' + (j.used || []).join(' + ') + ') در گالری ذخیره شد');
         return { ok: true, image: j.image, label };
       } else if (j.mode === 'quota') {
-        toastSafe(j.messageFa || 'سقف سهمیهٔ امروز پر شد؛ چیدمان آفلاین کامل کار می‌کند.');
+        const messageFa = j.messageFa || 'سقف سهمیهٔ امروز پر شد؛ چیدمان آفلاین کامل کار می‌کند.';
+        if (!opts.quiet) toastSafe(messageFa);
         renderQuota();
+        return { ok: false, mode: 'quota', messageFa };
       } else if (j.mode === 'rate-limited') {
-        toastSafe('کمی صبر کن عزیزم؛ سقف ساخت عکس در دقیقه پر شده.');
+        const messageFa = 'کمی صبر کن عزیزم؛ سقف ساخت عکس در دقیقه پر شده.';
+        if (!opts.quiet) toastSafe(messageFa);
+        return { ok: false, mode: 'rate-limited', messageFa };
       } else {
         toastSafe('AI هنوز روشن نیست؛ در Vercel EMPARS خودت بگذار: ' +
           ((j.missingEnv || ['GEMINI_API_KEY', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']).join(' و ')) +
           '. چیدمان روی عکس واقعی آفلاین کامل کار می‌کند.');
         checkAiState();
+        return { ok: false, mode: j.mode || 'upstream', messageFa: finalQ ? 'کیفیت نهایی ساخته نشد؛ برای حفظ سهمیه، ساخت دیگری خودکار انجام نشد.' : '' };
       }
     } catch (e) {
-      toastSafe('AI در دسترس نیست؛ چیدمان روی عکس واقعی آفلاین کامل کار می‌کند.');
+      if (!opts.quiet) toastSafe('AI در دسترس نیست؛ چیدمان روی عکس واقعی آفلاین کامل کار می‌کند.');
+      return { ok: false, mode: 'offline', messageFa: finalQ ? 'کیفیت نهایی ساخته نشد؛ برای حفظ سهمیه، ساخت دیگری خودکار انجام نشد.' : '' };
     } finally {
       allBtns.forEach(b => { if (b) { b.disabled = false; b.textContent = b.dataset.old || 'واقعی‌تر با AI'; } });
     }
@@ -1732,7 +1750,8 @@
   }
   async function generateSamples(count, opts) {
     const brain = proposeDesigns();
-    const wanted = Math.max(1, Math.min(3, Math.round(+count || state.sampleCount || 1)));
+    const quality = opts && opts.quality === 'final' ? 'final' : 'standard';
+    const wanted = Math.max(1, Math.min(quality === 'final' ? 2 : 3, Math.round(+count || state.sampleCount || 1)));
     state.sampleCount = wanted; save();
     const wizardVariants = ['minimal', 'modern', 'classic'].map((style, i) => ({
       layout: state.layout, fa: (R.LAYOUT_FA[state.layout] || state.layout) + ' · نمونه ' + fa(i + 1),
@@ -1742,25 +1761,30 @@
       : brain ? brain.proposals.map(pr => ({ layout: pr.layout, fa: pr.titleFa, design: pr.design, groutMm: pr.groutMm, reasonFa: pr.reasonFa })) : SAMPLE_VARIANTS).slice(0, wanted);
     const envName = (CE && CE.env(state.envId) ? CE.env(state.envId).name : 'فضای واقعی');
     /* دکور دستی کاربر حفظ می‌شود؛ خودکار صحنه را شلوغ نمی‌کنیم. */
-    toastSafe('دارم ' + fa(variants.length) + ' نمونهٔ ' + envName + ' با هوش مصنوعی می‌سازم…');
+    toastSafe('دارم ' + fa(variants.length) + ' نمونهٔ ' + envName + (quality === 'final' ? ' با کیفیت نهایی' : '') + ' با هوش مصنوعی می‌سازم…');
     sampleList = []; renderSamples();
     const oldLayout = state.layout, oldDesign = state.design;
+    let failure = null;
     for (let i = 0; i < variants.length; i++) {
       const v = variants[i];
       state.layout = v.layout; if (v.groutMm) state.grout = v.groutMm;
       const design = DP ? DP.normalize({ ...oldDesign, ...v.design, density: 'none', lighting: 'day' }) : oldDesign;
-      const r = await aiEnhance('standard', {
+      const r = await aiEnhance(quality, {
         layout: v.layout, design, quiet: true,
-        label: envName + ' · ' + v.fa, short: v.fa,
+        label: envName + ' · ' + v.fa + (quality === 'final' ? ' · کیفیت نهایی' : ''), short: v.fa,
         progress: 'نمونهٔ ' + fa(i + 1) + ' از ' + fa(variants.length) + ' — ' + v.fa + '…',
       });
-      if (!r || !r.ok) break;
+      if (!r || !r.ok) { failure = r || { mode: 'upstream' }; break; }
       sampleList.push({ ...r, spec: fa(tileSpec().size) + (tileSpec().finish ? ' · ' + tileSpec().finish : '') + ' · بند ' + fa(state.grout) }); renderSamples();
     }
     state.layout = oldLayout; state.design = oldDesign; save(); syncChips(); syncDesign();
-    if (!sampleList.length) {
+    if (!sampleList.length && quality === 'final') {
+      toastSafe((failure && failure.messageFa) || 'سقف کیفیت نهایی امروز پر شد (۲ بار در روز)؛ ساخت معمولی هنوز کار می‌کند.');
+    } else if (!sampleList.length) {
       sampleList = await offlineSamples(variants, envName);
       toastSafe('AI روشن نیست؛ ' + fa(sampleList.length) + ' چیدمان آفلاین روی عکس واقعی ساختم');
+    } else if (failure && failure.messageFa) {
+      toastSafe(fa(sampleList.length) + ' نمونه آماده شد؛ ' + failure.messageFa);
     } else {
       toastSafe(fa(sampleList.length) + ' نمونهٔ ' + envName + ' آماده شد ✅ روی هر نمونه بزن تا بزرگ ببینیش');
     }

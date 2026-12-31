@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert'; import fs from '
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
 const idx=read('index.html'), css=read('studio.css'), render=read('api/render.js'), prov=read('lib/providers.js');
 test('v2.63 new atelier look, one chic day theme',()=>{
- assert.match(idx,/kc-studio/); assert.match(idx,/studio\.css/); assert.match(idx,/v2.66/);
+ assert.match(idx,/kc-studio/); assert.match(idx,/studio\.css/); assert.match(idx,/v2.72/);
  assert.doesNotMatch(idx,/btnTheme/); assert.match(idx,/فقط یک تم روز شیک/);
  assert.match(css,/--st-bg:#f6f4ef/); assert.match(css,/photo-first/); assert.match(css,/photo-ai/);});
 test('photo-first workflow + real AI models named',()=>{

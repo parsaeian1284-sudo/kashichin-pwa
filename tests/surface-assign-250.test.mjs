@@ -67,5 +67,5 @@ test('clean first screen, tap surface instant, research documented', () => {
   const doc = read('docs/SURFACE-VISUALIZER-RESEARCH-fa.md');
   for (const name of ['Roomvo', 'Floor & Decor', 'Marazzi', 'Coohom', 'Floori'])
     assert.ok(doc.includes(name), name);
-  assert.equal(JSON.parse(read('package.json')).version, '2.66.0');
+  assert.equal(JSON.parse(read('package.json')).version, '2.72.0');
 });

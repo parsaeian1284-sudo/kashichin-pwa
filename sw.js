@@ -6,7 +6,7 @@
  * نمی‌شوند تا نصب سرویس‌ورکر چند صد کیلوبایت ترافیک مصرف نکند؛ بعد از
  * اولین استفاده، همان fetch handler معمولی آن‌ها را کش می‌کند (آفلاینِ
  * بعد از اولین استفاده). */
-const CACHE = 'empars-v2.66-r2';
+const CACHE = 'empars-v2.72-r1';
 const ASSETS = [
   './',
   './index.html',
@@ -33,7 +33,16 @@ const ASSETS = [
   './lib/semantic.js',
   './mobo.css',
   './auth.js',
+  './lib/phone-catalog.js',
   './catalog-admin.js',
+  './extras.css',
+  './design.css',
+  './phone-pics.js',
+  './effects.js',
+  './sales.js',
+  './menu.js',
+  './hub.css',
+  './hub.js',
   './auth.css',
   './mobo-face.svg',
   './lib/mobo-brain.js',
@@ -103,7 +112,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== 'empars-photos').map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -114,6 +123,11 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;
   const p = url.pathname;
   if (p.startsWith('/api/')) return;
+  if (p.includes('/tiles/img/') && /\.(jpe?g|png|webp)$/i.test(p)) {
+    e.respondWith(caches.open('empars-photos').then(c => c.match(e.request).then(hit => hit ||
+      fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()).catch(() => {}); return res; }))));
+    return;
+  }
   // صفحهٔ اصلی، اسکریپت‌های اصلی و کاتالوگ: اول شبکه (برای جلوگیری از قفل شدن روی نسخهٔ قدیمی)، در حالت آفلاین کش
   const netFirst = e.request.mode === 'navigate' ||
     p.endsWith('/tiles/brands.json') ||

@@ -19,12 +19,12 @@ test('v2.63 MOBO wizard asks design/layout/size/env/walls then generates', () =>
   assert.match(env, /'bath-wall': \['facing','left','right'\]/);
   assert.match(env, /data-wz-same/); assert.match(env, /data-wz-upload/); assert.match(env, /data-wz-catalog/);
   // generation keeps chosen layout and unselected surfaces stay plain
-  assert.match(env, /generateSamples\(wzSampleCount, \{ wizard: true \}\)/);
+  assert.match(env, /generateSamples\(wzSampleCount, \{ wizard: true, quality: wzQuality \}\)/);
   assert.match(env, /wizardVariants/);
   assert.match(env, /plain surface, keep completely unchanged, no tile/);
   assert.match(css, /\.kc-wizard\{/); assert.match(css, /\.wz-card\{/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.66.0');
-  assert.match(read('sw.js'), /empars-v2.66-r2/);
+  assert.equal(JSON.parse(read('package.json')).version, '2.72.0');
+  assert.match(read('sw.js'), /empars-v2.72/);
 });
 test('v2.63 save generated image to photo album', () => {
   const env = read('env.js'), css = read('studio.css');

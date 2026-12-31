@@ -10,6 +10,6 @@ test('v2.63 beautiful simple home: tile, environment, build',()=>{
  assert.match(css,/body:not\(\.kc-result\) \.env-sheet/);
  assert.match(env,/homeBuildBtn/); assert.match(env,/syncHomeEnv/);
  assert.doesNotMatch(env,/proposeDesigns\(\) \{[^}]*setMore\(true\)/s);
- assert.equal(JSON.parse(read('package.json')).version,'2.66.0');
- assert.match(read('sw.js'),/empars-v2.66-r2/);
+ assert.equal(JSON.parse(read('package.json')).version,'2.72.0');
+ assert.match(read('sw.js'),/empars-v2.72/);
 });

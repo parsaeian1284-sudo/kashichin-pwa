@@ -1,0 +1,380 @@
+/* ================================================================
+   EMPARS v2.72 — هویت زرشکی/کهربایی پارسا + بند قطعه‌قطعه
+   ایدهٔ اختصاصی: زرشکی عمیق + کهربایی گل‌همیشه‌بهار + بند باریک
+   روی پورسلان روشن. توکن معنایی (Material 3 / shadcn)، فاصلهٔ
+   ۴/۸ (Apple HIG + Material)، هدف لمسی ≥۴۴، کنتراست WCAG AA،
+   تایپوگرافی فارسی وزیرمتن بدون فاصلهٔ حروف. هیچ فریم‌ورکی
+   نصب نشده؛ فقط الگوها با CSS خالص روی همین PWA نشسته‌اند.
+   ================================================================ */
+:root{
+  --em-porcelain:#f0e6d9; --em-surface:#fbf6ee; --em-surface-2:#e9dbc4;
+  --em-ink:#3b0f17; --em-ink-2:#6a3a3f; --em-ink-3:#7a4a4d;
+  --em-glaze:#5a1722; --em-glaze-deep:#3b0f17; --em-glaze-soft:#f7e1bd;
+  --em-brass:#d9861a; --em-brass-ink:#7c3f06; --em-brass-soft:#f7e1bd;
+  --em-line:#dccbb6; --em-line-2:#c4a98d; --em-danger:#b42318;
+  --em-r-sm:12px; --em-r-md:16px; --em-r-lg:20px; --em-r-xl:28px;
+  --em-s1:4px; --em-s2:8px; --em-s3:12px; --em-s4:16px; --em-s5:20px; --em-s6:24px; --em-s8:32px;
+  --em-shadow:0 1px 2px rgba(59,15,23,.05),0 10px 30px rgba(59,15,23,.08);
+  --em-shadow-lg:0 2px 6px rgba(59,15,23,.06),0 24px 56px rgba(59,15,23,.16);
+  --em-ease:cubic-bezier(.22,.9,.28,1);
+  /* بند برنجی قطعه‌قطعه — امضای EMPARS، مثل بندکشی بین کاشی‌ها */
+  --em-grout:repeating-linear-gradient(90deg,var(--em-glaze) 0 26px,transparent 26px 30px,var(--em-brass) 30px 56px,transparent 56px 60px);
+  /* نگاشت توکن‌های قدیمی تا همهٔ صفحه‌ها یک زبان داشته باشند */
+  --bg:var(--em-porcelain); --card:var(--em-surface); --ink:var(--em-ink);
+  --ink2:var(--em-ink-2); --ink3:var(--em-ink-3); --line:var(--em-line); --line2:var(--em-line-2);
+  --acc:var(--em-brass-ink); --acc-deep:var(--em-brass-ink); --acc-soft:var(--em-brass-soft);
+  --acc-solid:var(--em-glaze); --lapis:var(--em-glaze); --lapis-deep:var(--em-glaze-deep);
+  --gold:#f2a52e; --gold-hi:#ffd28a; --danger:var(--em-danger);
+  --glass:var(--em-surface); --glass-line:var(--em-line);
+  --sh-sm:var(--em-shadow); --sh-md:var(--em-shadow-lg);
+  --sh-acc:0 12px 28px rgba(90,23,34,.30);
+  --st-bg:var(--em-porcelain); --st-paper:var(--em-surface); --st-ink:var(--em-ink);
+  --st-ink2:var(--em-ink-2); --st-line:var(--em-line); --st-bronze:var(--em-brass-ink);
+  --st-sage:var(--em-glaze-soft); --st-sage2:#ecd9bd; --st-deep:var(--em-glaze-deep);
+}
+html,body{background:var(--em-porcelain)!important;color:var(--em-ink)}
+body{background:
+  radial-gradient(80% 34% at 88% -6%,rgba(90,23,34,.10),transparent 62%),
+  radial-gradient(60% 28% at 4% 0%,rgba(154,107,31,.10),transparent 58%),
+  var(--em-porcelain)!important}
+::selection{background:var(--em-glaze);color:#fff}
+:focus-visible{outline:3px solid var(--em-glaze);outline-offset:2px;border-radius:8px}
+button,input,select,textarea{letter-spacing:0}
+button{min-height:44px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- سربرگ: هلدینگ سامان + EMPARS، بدون آیکن ---------- */
+.appbar{padding:10px 12px;background:rgba(255,254,250,.92)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
+  border-bottom:1px solid var(--em-line)!important;box-shadow:0 8px 24px rgba(59,15,23,.06)!important}
+.appbar::after{content:'';position:absolute;inset-inline:0;bottom:-1px;height:3px;background:var(--em-grout);opacity:.9}
+.brand{gap:9px;min-width:0}
+.brand-mark{width:40px;height:40px;border-radius:12px;background:var(--em-surface)!important;
+  border:1px solid var(--em-line-2)!important;box-shadow:var(--em-shadow)!important}
+.brand-mark img{width:32px;height:32px}
+.brand-txt h1{font-size:16.5px;font-weight:800;line-height:1.45;color:var(--em-ink)!important;
+  background:none!important;-webkit-text-fill-color:var(--em-ink);white-space:nowrap}
+.brand-txt p{font-size:11px;font-weight:700;color:var(--em-brass-ink);line-height:1.5}
+#appVer{color:var(--em-ink-2);font-weight:700}
+.appbar-actions{gap:6px!important;min-width:0}
+.appbar .more-btn,.appbar .kc-lock-btn,.appbar #btnSettings{
+  min-height:44px;padding:8px 11px;border-radius:var(--em-r-sm);font-size:12px;font-weight:800;
+  line-height:1.6;white-space:nowrap;box-shadow:none;transition:background .18s var(--em-ease),transform .18s var(--em-ease)}
+.appbar #btnMore{background:var(--em-glaze);border:1px solid var(--em-glaze);color:#fff}
+.appbar #btnSettings{width:auto;height:auto;background:var(--em-surface);border:1px solid var(--em-line-2);color:var(--em-ink)}
+.appbar .kc-lock-btn{background:transparent;border:1px solid transparent;color:var(--em-ink-2)}
+.appbar #btnBack{background:var(--em-surface);border:1px solid var(--em-line-2);color:var(--em-ink)}
+.appbar button:active{transform:scale(.96)}
+.kc-account-chip{display:none!important}
+@media (max-width:430px){
+  .brand-mark{width:36px;height:36px;border-radius:11px}
+  .brand-txt h1{font-size:15px}.brand-txt p{font-size:10px}
+  .appbar .more-btn,.appbar .kc-lock-btn,.appbar #btnSettings{padding:8px 8px;font-size:11.5px}
+}
+
+/* ---------- ناوبری پایین: متن تنها، فعال = لعاب ---------- */
+.tabbar{background:rgba(255,254,250,.94)!important;border:1px solid var(--em-line)!important;
+  border-radius:22px!important;box-shadow:var(--em-shadow-lg)!important;padding:5px!important}
+.tb{min-height:48px;border-radius:17px!important;color:var(--em-ink-2)!important;font-size:12.5px;font-weight:800}
+.tb span{font-size:12.5px!important}
+.tb-bubble{background:var(--em-glaze)!important;border-radius:17px!important;box-shadow:0 8px 20px rgba(90,23,34,.35)!important}
+.tb.active{color:#fff!important;background:transparent!important;box-shadow:none!important}
+.tb:not(.active):hover{color:var(--em-ink)!important;background:var(--em-surface-2)}
+
+/* ---------- تیتر بخش + بند امضا ---------- */
+.sec-head{margin:10px 2px 16px}
+.sec-head h2{font-size:27px;font-weight:800;line-height:1.5;color:var(--em-ink)!important;
+  background:none!important;-webkit-text-fill-color:var(--em-ink)}
+.sec-head h2::after{content:'';display:block;width:96px;height:4px;margin-top:8px;border-radius:2px;background:var(--em-grout)}
+.sec-sub{font-size:13px;font-weight:600;color:var(--em-ink-2);line-height:1.9}
+.panel-title{font-size:15.5px;font-weight:800;color:var(--em-ink)}
+.panel-title::before{content:none!important} /* آیکن کنار متن حذف شد */
+.brands-head h3,.tiles-head h3,.tpl-head h3{font-size:16px;font-weight:800;color:var(--em-ink)}
+.hint{font-size:12.5px;line-height:2;color:var(--em-ink-2)}
+
+/* ---------- کارت‌ها و پنل‌ها ---------- */
+.panel,.canvas-card,.stat,.tile-card,.sp-card,.ls-card,.tpl-card,.ds-prop,.ds-think,
+.brand-card,.album-panel,.ds-saved-row,.spz-card,.wall-line,.pick-card,.studio-card{
+  background:var(--em-surface)!important;border:1px solid var(--em-line)!important;
+  border-radius:var(--em-r-lg)!important;box-shadow:var(--em-shadow)!important}
+.brand-card{padding:16px 14px 14px}
+.brand-card::before{content:'';position:absolute;top:0;inset-inline:14px;height:3px;border-radius:0 0 3px 3px;background:var(--em-grout)}
+.brand-card-top b{font-size:16px;font-weight:800}
+.brand-badge{background:var(--em-glaze-soft);color:var(--em-glaze-deep);font-weight:800;padding:3px 9px}
+.brand-note{font-size:12px;line-height:1.95;color:var(--em-ink-2)}
+.brand-stats{font-size:12px;color:var(--em-ink-2);font-weight:700}
+.tile-card{overflow:hidden}
+.tile-card .meta{padding:11px 12px 13px}
+.tile-card .meta b{font-size:13.5px;font-weight:800}
+.tile-card .meta span{font-size:11.5px;color:var(--em-ink-2);line-height:1.8}
+
+/* ---------- دکمه‌ها و چیپ‌ها: شعاع یکدست، نه قرص همه‌جا ---------- */
+.btn,.btn-ghost,.env-chip,.chip,.type-chip,.wz-chip,.wz-mini,.seg{
+  border-radius:var(--em-r-sm)!important;font-weight:800;min-height:44px;
+  transition:transform .16s var(--em-ease),background .16s var(--em-ease),border-color .16s var(--em-ease)}
+.btn:active,.chip:active,.type-chip:active,.env-chip:active{transform:scale(.97)}
+.btn.primary,.btn.gold,.env-ai-cta,.co-ai,.kc-build,.wz-next,.photo-ai,.sample-album{
+  background:linear-gradient(165deg,#7a2434,var(--em-glaze) 55%,var(--em-glaze-deep))!important;
+  border:1px solid var(--em-glaze-deep)!important;color:#fff!important;
+  box-shadow:0 12px 28px rgba(90,23,34,.32),inset 0 -3px 0 rgba(199,154,59,.85)!important}
+.btn.ghost,.btn-ghost{background:var(--em-surface)!important;border:1px solid var(--em-line-2)!important;color:var(--em-ink)!important;box-shadow:none!important}
+.btn.danger{background:#fbeae8!important;border:1px solid #eec5c0!important;color:var(--em-danger)!important;box-shadow:none!important}
+.chip,.type-chip,.env-chip,.wz-chip{background:var(--em-surface)!important;border:1px solid var(--em-line)!important;color:var(--em-ink-2)!important;box-shadow:none!important}
+.chip.active,.type-chip.active,.env-chip.active,.wz-chip.active,.brand-row .chip.on{
+  background:var(--em-glaze)!important;border-color:var(--em-glaze)!important;color:#fff!important;box-shadow:0 8px 20px rgba(90,23,34,.30)!important}
+input[type="search"],input[type="text"],input[type="tel"],input[type="number"],input[type="password"],select,textarea{
+  min-height:52px;border-radius:var(--em-r-md)!important;border:1px solid var(--em-line-2)!important;
+  background:var(--em-surface)!important;color:var(--em-ink)!important;font-size:15px}
+input:focus,select:focus,textarea:focus{border-color:var(--em-glaze)!important;box-shadow:0 0 0 4px rgba(90,23,34,.14)!important;outline:none}
+
+/* ---------- خانه: کارت آرام روی صحنه، یک کنش اصلی ---------- */
+body.kc-studio #tab-env .env-stage{background:
+  repeating-linear-gradient(0deg,transparent 0 71px,rgba(90,23,34,.05) 71px 72px),
+  repeating-linear-gradient(90deg,transparent 0 71px,rgba(90,23,34,.05) 71px 72px),
+  linear-gradient(175deg,#fbf9f3,#f1eee3 58%,#e7e2d2)!important}
+.kc-home{top:16px;inset-inline:14px;background:rgba(255,254,250,.97)!important;
+  border:1px solid var(--em-line)!important;border-radius:var(--em-r-xl)!important;
+  padding:24px 20px 20px!important;box-shadow:var(--em-shadow-lg)!important;overflow:hidden}
+.kc-home::before{content:'';position:absolute;top:0;inset-inline:0;height:4px;background:var(--em-grout)}
+.kc-eyebrow{font-size:12px;font-weight:800;color:var(--em-brass-ink)}
+.kc-home h2{font-size:30px;font-weight:800;line-height:1.5;color:var(--em-ink)}
+.kc-sub{font-size:14.5px;font-weight:500;line-height:2;color:var(--em-ink-2)}
+.kc-tile{border:1.5px dashed var(--em-brass)!important;background:var(--em-brass-soft)!important;
+  border-radius:var(--em-r-md)!important;padding:17px!important;font-size:16px;font-weight:800;color:var(--em-ink)}
+.kc-envs{gap:8px}
+.kc-envs button{border-radius:var(--em-r-sm)!important;border:1px solid var(--em-line)!important;
+  background:var(--em-surface)!important;min-height:48px;font-size:13px;font-weight:800;color:var(--em-ink-2)}
+.kc-envs button.active{background:var(--em-glaze)!important;border-color:var(--em-glaze)!important;color:#fff}
+.kc-build{border-radius:var(--em-r-md)!important;padding:17px!important;font-size:17px;font-weight:800}
+.kc-note{font-size:12px;font-weight:600;color:var(--em-ink-2)}
+.env-sheet{background:rgba(255,254,250,.97)!important;border:1px solid var(--em-line)!important;
+  border-radius:26px!important;box-shadow:var(--em-shadow-lg)!important;color:var(--em-ink)!important}
+.env-primary .btn{border-radius:var(--em-r-md)!important;min-height:58px!important}
+#envTileBtn,#envShareBtn{background:var(--em-glaze-soft)!important;border:1px solid #ecd9bd!important;color:var(--em-glaze-deep)!important;box-shadow:none!important}
+#envBuildBtn{background:linear-gradient(165deg,#7a2434,var(--em-glaze) 55%,var(--em-glaze-deep))!important;color:#fff!important}
+.photo-surface{border-radius:var(--em-r-md)!important;border:1px solid rgba(255,254,250,.95)!important;box-shadow:var(--em-shadow-lg)}
+.sample-thumb{border-radius:var(--em-r-md)!important;border:1px solid var(--em-line)!important}
+.sample-thumb.active{outline:3px solid var(--em-glaze)!important}
+
+/* ---------- کاتالوگ: عکس گوشی زیر تیتر ---------- */
+#tab-tiles.active{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+#tab-tiles>*{grid-column:1/-1;min-width:0}
+#tab-tiles .sec-head{order:-2}
+#phonePics{order:-1;grid-column:auto;margin:0}
+#phonePics label{display:flex;align-items:center;justify-content:center;width:100%;height:100%;
+  margin:0;padding:13px 10px;border-radius:var(--em-r-md);min-height:52px;
+  font-size:14px;font-weight:800;box-shadow:none}
+#phonePics label{background:var(--em-brass-soft);border:1px solid #e4d2a8;color:var(--em-ink)}
+#phonePics div{margin:8px 0 0}
+.tile-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile-search{grid-column:1/-1}
+.tile-select{max-width:none;width:100%}
+.tile-shown{grid-column:1/-1;text-align:center;font-size:12px;color:var(--em-ink-2)}
+.brand-cards{grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:360px){.brand-cards{grid-template-columns:1fr}}
+.fab{border-radius:var(--em-r-md)!important;background:var(--em-glaze)!important;color:#fff!important;
+  box-shadow:0 14px 32px rgba(90,23,34,.38)!important;min-height:52px;font-weight:800}
+
+/* ---------- ویزارد MOBO ---------- */
+.kc-wizard{background:linear-gradient(180deg,rgba(240,230,217,.72),rgba(240,230,217,.35))!important}
+.wz-card{background:var(--em-surface)!important;border:1px solid var(--em-line)!important;
+  border-radius:var(--em-r-xl)!important;padding:22px 20px!important;box-shadow:var(--em-shadow-lg)!important;overflow:hidden;position:relative}
+.wz-card::before{content:'';position:absolute;top:0;inset-inline:0;height:4px;background:var(--em-grout)}
+.wz-eyebrow{color:var(--em-brass-ink);font-weight:800}
+.wz-close{width:44px;height:44px;border-radius:var(--em-r-sm);border:1px solid var(--em-line);background:var(--em-surface)}
+.wz-progress{gap:5px}
+.wz-progress i{height:5px;border-radius:3px;background:var(--em-surface-2)}
+.wz-progress i.on{background:linear-gradient(90deg,var(--em-glaze),var(--em-brass))}
+.wz-body h3{font-size:25px;font-weight:800;line-height:1.55;color:var(--em-ink)}
+.wz-q{font-size:14px;line-height:2;color:var(--em-ink-2)}
+.wz-upload{border:1.5px dashed var(--em-brass);background:var(--em-brass-soft);border-radius:var(--em-r-md)}
+.wz-summary{background:var(--em-porcelain)!important;border:1px solid var(--em-line)!important;border-radius:var(--em-r-md)!important;padding:8px 16px!important}
+.wz-summary li{padding:7px 0;border-bottom:1px solid var(--em-line);line-height:1.9}
+.wz-summary li:last-child{border-bottom:0}
+.wz-back{border-radius:var(--em-r-md)!important;border:1px solid var(--em-line-2);background:var(--em-surface);min-height:52px}
+.wz-next{border-radius:var(--em-r-md)!important;min-height:52px}
+.wz-surf-row{border-radius:var(--em-r-md);border:1px solid var(--em-line)}
+.wz-thumb{background:var(--em-surface-2);border:1px solid var(--em-line)}
+
+/* ---------- ورود ---------- */
+.kc-auth-gate{background:
+  repeating-linear-gradient(0deg,transparent 0 71px,rgba(90,23,34,.05) 71px 72px),
+  repeating-linear-gradient(90deg,transparent 0 71px,rgba(90,23,34,.05) 71px 72px),
+  linear-gradient(165deg,#fbf9f3,#f1eee3 60%,#e9e4d4)!important;color:var(--em-ink)}
+.kc-auth-card{background:var(--em-surface)!important;border:1px solid var(--em-line)!important;
+  border-radius:var(--em-r-xl)!important;box-shadow:var(--em-shadow-lg)!important;overflow:hidden;position:relative}
+.kc-auth-card::before{content:'';position:absolute;top:0;inset-inline:0;height:4px;background:var(--em-grout)}
+.kc-auth-brand b{color:var(--em-glaze-deep)}
+.kc-auth-brand span{color:var(--em-ink-2)}
+.kc-auth-title{color:var(--em-ink)}
+.kc-auth-sub{color:var(--em-ink-2)}
+.kc-auth-field input{background:var(--em-surface)!important;border:1px solid var(--em-line-2)!important;border-radius:var(--em-r-md)!important}
+.kc-auth-field input:focus{border-color:var(--em-glaze)!important;box-shadow:0 0 0 4px rgba(90,23,34,.14)!important}
+.kc-auth-show{color:var(--em-glaze);min-height:44px}
+.kc-auth-submit{background:linear-gradient(165deg,#7a2434,var(--em-glaze) 55%,var(--em-glaze-deep))!important;
+  border-radius:var(--em-r-md)!important;min-height:56px;box-shadow:0 12px 28px rgba(90,23,34,.32),inset 0 -3px 0 rgba(199,154,59,.85)!important}
+.kc-auth-error{color:var(--em-danger)}
+.kc-auth-note{color:var(--em-ink-2)}
+
+/* ---------- تنظیمات و مودال‌ها ---------- */
+.modal{background:rgba(59,15,23,.48)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.modal-sheet{background:var(--em-surface)!important;border:1px solid var(--em-line)!important;
+  border-radius:26px!important;box-shadow:var(--em-shadow-lg)!important;overflow:hidden;position:relative}
+.modal-sheet::before{content:'';position:absolute;top:0;inset-inline:0;height:4px;background:var(--em-grout);z-index:2}
+.modal-head{padding:18px 18px 10px}
+.modal-head h3{font-size:18px;font-weight:800;color:var(--em-ink)}
+.modal-head .icon-btn{width:44px;height:44px;border-radius:var(--em-r-sm);background:var(--em-surface-2);border:1px solid var(--em-line);color:var(--em-ink)}
+.modal-body{padding:8px 18px 20px}
+.about-txt{font-size:13.5px;line-height:2;color:var(--em-ink-2)}
+.field label{font-size:13px;font-weight:800;color:var(--em-ink)}
+.kc-catalog-photos{border-top:1px solid var(--em-line);padding-top:16px}
+.kc-cat-admin-row{background:var(--em-porcelain);border:1px solid var(--em-line);border-radius:var(--em-r-md)}
+.kc-cat-admin-row img,.kc-cat-admin-empty{background:var(--em-surface-2);border-radius:10px}
+.kc-activity-item{background:var(--em-porcelain);border:1px solid var(--em-line);border-radius:var(--em-r-sm)}
+dialog.sales{border:1px solid var(--em-line);border-radius:24px;background:var(--em-surface);color:var(--em-ink);box-shadow:var(--em-shadow-lg)}
+dialog.sales::backdrop{background:rgba(59,15,23,.48)}
+dialog.sales button{border-radius:var(--em-r-sm);background:var(--em-glaze-soft);border:1px solid #ecd9bd;color:var(--em-glaze-deep);min-height:48px}
+#salesBar button{border-radius:var(--em-r-md);background:var(--em-surface);border:1px solid var(--em-line-2);box-shadow:none;min-height:52px}
+#cmpBox input[type="range"]{accent-color:var(--em-glaze)}
+.kc-result-modal{background:rgba(59,15,23,.96)}
+.kc-rm-actions button,.kc-rm-actions a{border-radius:var(--em-r-sm);min-height:48px}
+.kc-rm-actions .kc-rm-album{background:var(--em-glaze);color:#fff}
+
+/* ---------- MOBO: همان چهره، قاب لعاب و برنج ---------- */
+#moboBtn{background:rgba(255,254,250,.97)!important;border:1.5px solid var(--em-brass)!important;color:var(--em-glaze-deep)!important;
+  box-shadow:0 14px 34px rgba(59,15,23,.24),0 0 0 4px rgba(90,23,34,.10)!important;min-height:52px}
+#moboBtn img{border:2px solid var(--em-glaze)!important}
+#moboBar{background:var(--em-glaze-deep)!important;color:#fff;border:1px solid rgba(199,154,59,.7)!important;border-radius:20px!important}
+#moboBar button{background:var(--em-brass-soft)!important;color:var(--em-ink)!important;border-radius:var(--em-r-sm)!important;min-height:44px}
+#updateBar{background:var(--em-glaze)!important;color:#fff!important;border-radius:var(--em-r-md)!important;box-shadow:var(--em-shadow-lg)}
+#updateBar button{background:#fff;color:var(--em-glaze-deep);border-radius:var(--em-r-sm);min-height:44px}
+.env-quota,.env-analysis{background:var(--em-glaze-soft)!important;border:1px solid #ecd9bd!important;color:var(--em-glaze-deep)!important;border-radius:var(--em-r-md)!important}
+.env-warn{background:#fdf3e3!important;border:1px solid #ecd9a8!important;color:#6b4e00!important;border-radius:var(--em-r-md)!important}
+
+/* دور دوم بعد از دیدن اسکرین‌شات گوشی */
+.appbar{gap:6px}
+.appbar::after{height:2px;opacity:.55}
+.brand{flex:0 1 auto}
+.appbar-actions{flex:none}
+@media (max-width:430px){
+  .brand{gap:7px}.brand-mark{width:34px;height:34px}
+  .brand-txt h1{font-size:14.5px}
+  .appbar .more-btn,.appbar .kc-lock-btn,.appbar #btnSettings{padding:8px 7px;font-size:11px}
+  .appbar-actions{gap:4px!important}
+}
+body:not(.kc-simple) #moboBtn{bottom:calc(98px + env(safe-area-inset-bottom,0px))!important}
+body:not(.kc-result) #envCanvas{filter:blur(1px) saturate(.94)}
+body.kc-studio .env-stage::after{background:linear-gradient(180deg,rgba(240,230,217,.30),transparent 36%,transparent 62%,rgba(59,15,23,.18))!important}
+.brand-note{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+body.kc-studio #envBuildBtn,body.kc-studio .env-primary #envBuildBtn{
+  background:linear-gradient(165deg,#7a2434,var(--em-glaze) 55%,var(--em-glaze-deep))!important;color:#fff!important}
+
+/* ---------- v2.72 عکس شرکت از گوشی مدیر اصلی ---------- */
+.kc-phone-add{background:var(--em-surface);border:1px solid var(--em-line);border-radius:var(--em-r-lg);
+  padding:16px;box-shadow:var(--em-shadow);position:relative;overflow:hidden}
+.kc-phone-add::before{content:'';position:absolute;top:0;inset-inline:0;height:4px;background:var(--em-grout)}
+.kc-phone-add h3{margin:2px 0 4px;font-size:18px;font-weight:800;color:var(--em-ink)}
+.kc-phone-add .hint{margin:0 0 12px;line-height:1.9}
+.kc-phone-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kc-phone-modes button{min-height:48px;border-radius:var(--em-r-sm);border:1px solid var(--em-line-2);
+  background:var(--em-porcelain);color:var(--em-ink);font:inherit;font-weight:800;cursor:pointer}
+.kc-phone-modes button.on{background:var(--em-glaze);border-color:var(--em-glaze);color:#fff}
+.kc-phone-add input[type="search"],.kc-phone-add input[type="text"],.kc-phone-add select,
+.kc-phone-add input[type="number"]{width:100%;box-sizing:border-box;min-height:48px;margin:0 0 8px;
+  padding:11px 12px;border:1px solid var(--em-line-2);border-radius:var(--em-r-sm);
+  background:#fff;color:var(--em-ink);font:inherit;font-size:14px}
+.kc-phone-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kc-phone-grid label{font-size:12px;font-weight:800;color:var(--em-ink-2)}
+.kc-phone-grid label input{margin-top:4px}
+.kc-phone-actions,.kc-phone-confirm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.kc-phone-main,.kc-phone-alt{display:flex;align-items:center;justify-content:center;text-align:center;
+  min-height:54px;padding:12px 10px;border-radius:var(--em-r-md);font:inherit;font-weight:800;
+  font-size:15px;cursor:pointer;box-sizing:border-box}
+.kc-phone-main{background:linear-gradient(165deg,#7a2434,var(--em-glaze) 55%,var(--em-glaze-deep));
+  border:1px solid var(--em-glaze-deep);color:#fff}
+.kc-phone-alt{background:var(--em-brass-soft);border:1px solid #e4d2a8;color:var(--em-ink)}
+.kc-phone-preview{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:2px}
+.kc-phone-preview[hidden],.kc-phone-confirm[hidden]{display:none}
+.kc-phone-preview img{flex:0 0 104px;width:104px;height:104px;object-fit:contain;
+  background:var(--em-surface-2);border:1px solid var(--em-line);border-radius:var(--em-r-sm)}
+#kcPhoneStatus{min-height:24px;margin:10px 0 0}
+dialog.sales h3{margin:0 0 4px;font-size:18px;font-weight:800;color:var(--em-ink)}
+
+/* ---------- v2.72 منوی سه‌خط + ناوبری پایین متنی ---------- */
+#btnMore,#btnLock,#btnSettings{display:none!important}
+#tab-tiles.active #phonePics{grid-column:1/-1}
+.kc-menu-btn{display:flex;align-items:center;gap:8px;min-height:44px;padding:9px 14px;
+  border-radius:var(--em-r-sm);border:1px solid var(--em-line-2);background:var(--em-surface);
+  color:var(--em-ink);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.kc-menu-btn span{position:relative;width:18px;height:2px;border-radius:2px;background:var(--em-glaze);flex:none}
+.kc-menu-btn span::before,.kc-menu-btn span::after{content:'';position:absolute;inset-inline:0;height:2px;
+  border-radius:2px;background:var(--em-glaze)}
+.kc-menu-btn span::before{top:-6px}.kc-menu-btn span::after{top:6px}
+.kc-menu-backdrop{position:fixed;inset:0;z-index:80;background:rgba(59,15,23,.42);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.kc-menu{position:fixed;z-index:81;top:calc(env(safe-area-inset-top,0px) + 64px);inset-inline-start:12px;
+  width:min(300px,calc(100vw - 24px));box-sizing:border-box;padding:14px;
+  background:var(--em-surface);border:1px solid var(--em-line);border-radius:var(--em-r-lg);
+  box-shadow:var(--em-shadow-lg);overflow:hidden}
+.kc-menu::before{content:'';position:absolute;top:0;inset-inline:0;height:4px;background:var(--em-grout)}
+.kc-menu-head{display:flex;align-items:center;justify-content:space-between;margin:2px 0 10px}
+.kc-menu-head b{font-size:17px;font-weight:800;color:var(--em-ink)}
+.kc-menu-head button{min-height:44px;padding:8px 14px;border-radius:var(--em-r-sm);
+  border:1px solid var(--em-line-2);background:var(--em-porcelain);color:var(--em-ink);
+  font:inherit;font-weight:800;cursor:pointer}
+.kc-menu-item{display:block;width:100%;box-sizing:border-box;min-height:52px;margin:0 0 8px;
+  padding:13px 16px;text-align:start;border-radius:var(--em-r-md);
+  border:1px solid var(--em-line);background:var(--em-porcelain);color:var(--em-ink);
+  font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+.kc-menu-item:last-child{margin-bottom:0}
+.kc-menu-item:hover,.kc-menu-item:focus-visible{background:var(--em-glaze-soft);border-color:#ecd9bd}
+.kc-menu-item[hidden]{display:none}
+/* پایین: فقط متن، هر چهار برچسب همیشه خوانا، بدون آیکن */
+.tabbar .tb span{display:inline!important}
+.tabbar .tb svg{display:none!important}
+
+/* ---------- v2.72 هویت خانه از مرجع پارسا: زرشکی/کهربایی/لوزی ----------
+   فقط خانه گرم می‌شود؛ صفحه‌های داخلی روشن و خوانا می‌مانند و
+   سربرگ هلدینگ سامان + EMPARS سر جایش است. */
+body.kc-studio #tab-env .env-stage{background:
+  repeating-linear-gradient(45deg,transparent 0 70px,rgba(255,214,150,.10) 70px 71px),
+  repeating-linear-gradient(-45deg,transparent 0 70px,rgba(255,214,150,.10) 70px 71px),
+  radial-gradient(90% 55% at 85% 0%,rgba(245,166,35,.38),transparent 60%),
+  linear-gradient(165deg,#7a1f1f 0%,#5c1418 52%,#3d0d12 100%)!important}
+.kc-home{background:linear-gradient(170deg,rgba(255,250,238,.98),rgba(250,238,218,.97))!important;
+  border:1px solid rgba(245,166,35,.55)!important}
+.kc-home::after{content:'';position:absolute;top:18px;inset-inline-end:18px;width:16px;height:16px;
+  border:2px solid #b3541e;transform:rotate(45deg);border-radius:3px;opacity:.75}
+.kc-home .kc-eyebrow{color:#8a3b12}
+.kc-home h2{color:#4a1014}
+.kc-home .kc-sub{color:#5b3a2e}
+.kc-home .kc-tile{border:1.5px dashed #c46a1b!important;background:#fdf3df!important;color:#4a1014}
+.kc-home .kc-envs button{background:#fffaf0!important;border-color:#e3cfae!important;color:#5b3a2e}
+.kc-home .kc-envs button.active{background:#5c1418!important;border-color:#5c1418!important;color:#ffe9c4}
+.kc-home .kc-build{background:linear-gradient(165deg,#f7b733,#f59e0b 60%,#d97706)!important;
+  border:1px solid #b45309!important;color:#3d0d12!important;
+  box-shadow:0 14px 30px rgba(180,83,9,.35)!important}
+.kc-home .kc-note{color:#7a5540}
+/* ناوبری پایین دوباره دیده می‌شود: چهار متن اصلی، بدون آیکن */
+body.kc-simple .tabbar{display:flex!important;width:min(430px,calc(100vw - 24px));
+  bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.tabbar .tb{flex:1 1 0;justify-content:center;padding-inline:4px}
+#main{padding-bottom:92px}
+/* زرشکی خانه از پشت عکس صحنه هم دیده شود تا کاشی داده نشده */
+body:not(.kc-tile-ready) #tab-env .env-stage canvas{opacity:.22}
+body.kc-studio #moboBtn{bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+
+/* ---------- v2.72 سربرگ زرشکی کد پارسا؛ هلدینگ سامان خوانا می‌ماند ---------- */
+body.kc-studio .appbar{background:rgba(90,23,34,.96)!important;border-bottom:3px solid #f2a52e!important}
+.appbar::after{display:none}
+body.kc-studio .brand-txt h1{color:#f0e6d9!important;-webkit-text-fill-color:#f0e6d9}
+body.kc-studio .brand-txt p{color:#ffd28a!important}
+#appVer{color:#f0e6d9}
+.appbar .more-btn,.appbar .kc-menu-btn{background:#f0e6d9!important;border:1px solid #f0e6d9!important;color:#5a1722!important}
+.kc-menu-btn span,.kc-menu-btn span::before,.kc-menu-btn span::after{background:#5a1722}
+.brand-mark{background:#fbf6ee!important;border-color:#f2a52e!important}
+.appbar{position:relative;z-index:70}
+body.kc-simple .brand-txt p{display:block!important}
+/* وقتی «برگشت» هست، «خانه» کنار می‌رود تا سربرگ فشرده نشود */
+.appbar:has(#btnBack:not([hidden])) #btnHome{display:none!important}
+.brand-mark{flex:none}

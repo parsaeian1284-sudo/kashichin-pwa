@@ -25,9 +25,9 @@ test('one gold CTA, neutral glass side actions, soft radii', () => {
 
 test('DESIGN.md tokens exist and only MOBO assistant remains', () => {
   const design = read('DESIGN.md');
-  assert.match(design, /accent: "#f2c94c"/);
-  assert.match(design, /sheet: 28px/);
+  assert.match(design, /glaze: "#0d4f4a"/);
+  assert.match(design, /xl: 28px/);
   assert.ok(!html.includes('id="btnAssist"') && !html.includes('دستیار پیشنهاد'));
   assert.match(html, /src="mobo\.js"/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.66.0');
+  assert.equal(JSON.parse(read('package.json')).version, '2.72.0');
 });

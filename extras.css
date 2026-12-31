@@ -1,0 +1,51 @@
+/* v2.71 از فایل‌های Drive پارسا، با پالت و اصول طراحی فعلی EMPARS:
+   مقایسه/کارت مشتری، عکس از گوشی، ریزتعامل‌ها.
+   بدون آیکن کنار متن؛ هلدینگ سامان در سربرگ سر جایش است. */
+#phonePics label{display:block;width:calc(100% - 28px);margin:12px 14px 0;text-align:center;
+  padding:13px 16px;border-radius:999px;border:1px solid var(--line2);background:var(--card);
+  color:var(--ink);font:inherit;font-weight:800;font-size:14px;cursor:pointer;
+  box-shadow:0 6px 16px rgba(60,42,4,.08)}
+#phonePics{margin:0 0 4px}
+#phonePics label{background:var(--acc-soft);border-color:var(--line2)}
+#phonePics div{display:flex;gap:8px;overflow-x:auto;margin:8px 14px 0;padding-bottom:2px}
+#phonePics button{flex:0 0 84px;height:84px;padding:0;border:2px solid var(--line2);
+  border-radius:16px;overflow:hidden;background:var(--card);cursor:pointer}
+#phonePics img{width:100%;height:100%;object-fit:cover;display:block}
+dialog.sales{border:1px solid var(--line);border-radius:22px;padding:18px;width:min(92vw,480px);
+  max-height:86vh;overflow:auto;background:var(--card);color:var(--ink);
+  box-shadow:0 24px 60px rgba(33,29,24,.28);font:inherit}
+dialog.sales::backdrop{background:rgba(26,24,21,.45);backdrop-filter:blur(3px)}
+dialog.sales input[type="search"],dialog.sales label input{display:block;width:100%;box-sizing:border-box;
+  margin-top:6px;padding:11px 12px;border:1px solid var(--line2);border-radius:12px;
+  background:#fff;color:var(--ink);font:inherit;font-size:14px}
+dialog.sales p{font-size:13px;line-height:1.9;color:var(--ink2)}
+dialog.sales label{display:block;font-size:13px;font-weight:700;margin:10px 0}
+dialog.sales button{font:inherit;font-weight:800;font-size:14px;padding:11px 18px;border-radius:999px;
+  border:1px solid var(--line2);background:var(--acc-soft);color:var(--ink);cursor:pointer;margin:8px 4px 0}
+dialog.sales button:focus-visible,#phonePics button:focus-visible{
+  outline:3px solid var(--acc);outline-offset:2px}
+#salesBar{display:flex;gap:10px;margin:12px 14px}
+#salesBar button{flex:1;font:inherit;font-weight:800;font-size:14px;padding:13px 10px;border-radius:999px;
+  border:1px solid var(--line2);background:var(--card);color:var(--ink);cursor:pointer;
+  box-shadow:0 6px 16px rgba(60,42,4,.08)}
+#cmpBox .cmp{position:relative;border-radius:16px;overflow:hidden;background:var(--bg)}
+#cmpBox .cmp img{display:block;width:100%}
+#cmpBox .cmp img:first-child{position:absolute;inset:0;height:100%;object-fit:cover}
+#cmpBox .cmp i{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#fff;
+  box-shadow:0 0 0 1px rgba(26,24,21,.35)}
+#cmpBox input[type="range"]{width:100%;margin:14px 0 4px;accent-color:var(--acc-solid)}
+.fx-pill{position:fixed;z-index:60;pointer-events:none;border-radius:999px;
+  border:2px solid var(--acc);background:rgba(166,124,34,.14)}
+img[loading="lazy"]:not(.fx-loaded){background:linear-gradient(100deg,var(--line) 40%,var(--acc-soft) 50%,var(--line) 60%);
+  background-size:200% 100%;animation:fx-shine 1.2s linear infinite}
+@keyframes fx-shine{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){img[loading="lazy"]:not(.fx-loaded){animation:none}}
+/* بعد از دادن عکس کاشی، کارت خوش‌آمد جمع می‌شود تا کاشی دیده شود */
+body.kc-tile-ready .kc-home{padding:12px}
+body.kc-tile-ready .kc-home :is(.kc-eyebrow,h2,.kc-sub,.kc-note){display:none}
+body.kc-tile-ready .kc-home .kc-tile{margin-top:0}
+.appbar .brand-txt h1{white-space:nowrap}
+.appbar .appbar-actions button{white-space:nowrap}
+.appbar .brand-txt h1{font-size:15px}
+.appbar .appbar-actions{gap:6px!important;min-width:0}
+.appbar .appbar-actions button{font-size:12px;padding-inline:10px}

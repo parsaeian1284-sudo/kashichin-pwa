@@ -3,7 +3,7 @@ const idx=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../studio.css',import.meta.url),'utf8');
 const env=fs.readFileSync(new URL('../env.js',import.meta.url),'utf8');
 test('v2.63 one chic day theme, no night toggle',()=>{
- assert.match(idx,/v2.66/); assert.doesNotMatch(idx,/btnTheme/);
+ assert.match(idx,/v2.72/); assert.doesNotMatch(idx,/btnTheme/);
  assert.match(idx,/فقط یک تم روز شیک/); assert.match(idx,/theme-color" content="#f6f4ef"/);});
 test('photo first, no plan, surfaces + AI',()=>{
  for(const s of ['photo-first','surfAiBtn','۱ عکس کاشی بده']) assert.ok(idx.includes(s),s);

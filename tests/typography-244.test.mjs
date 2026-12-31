@@ -9,10 +9,11 @@ const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const html = read('index.html'), css = read('env.css'), app = read('app.js'), env = read('env.js');
 
 test('tabbar is text-only floating glass pill with sliding bubble', () => {
-  const nav = html.slice(html.indexOf('<nav class="tabbar"'), html.indexOf('</nav>'));
+  const navStart = html.indexOf('<nav class="tabbar"');
+  const nav = html.slice(navStart, html.indexOf('</nav>', navStart));
   assert.ok(!nav.includes('<svg'), 'no tab icons');
   assert.match(nav, /class="tb-bubble"/);
-  for (const label of ['محیط','استودیو','پیش‌نمایش','کاشی‌ها','فضاها','اتاق فکر'])
+  for (const label of ['محیط','کاشی‌ها','پیش‌نمایش','فضاها']) // v2.72: استودیو/اتاق فکر در منوی سه‌خط
     assert.ok(nav.includes('<span>' + label + '</span>'), label);
   assert.match(css, /\.tabbar\{[^}]*backdrop-filter:blur\(24px\)/);
   assert.match(css, /\.tb-bubble\{[^}]*transition:transform \.5s cubic-bezier/);

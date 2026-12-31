@@ -1417,7 +1417,8 @@ function renderTiles() {
       `<span class="use">${fa(t.w)}×${fa(t.h)}</span>` +
       `<div class="meta"><b>${esc(t.name || 'بی‌نام')}</b><span>هر کارتن ≈ ${fmt(t.boxM2 || 0, 2)} متر مربع${t.cartonsPerPallet ? ' · پالت ' + fa(t.cartonsPerPallet) + ' کارتن (' + fmt(t.palletM2 || 0, 1) + ' م²)' : ''}</span>` +
       (t.code || t.use ? `<span class="tile-spec">${esc([t.code, t.use, t.finish].filter(Boolean).join(' · '))}</span>` : '') +
-      (t.placeholder ? '<span class="tile-ph">عکس تولیدی — جای عکس واقعی</span>' : '') + `</div>`;
+      (t.placeholder ? '<span class="tile-ph">عکس تولیدی — جای عکس واقعی</span>' : '') +
+      `</div>`;
     const im = card.querySelector('img');
     if (im) im.addEventListener('error', () => { im.style.display = 'none'; card.classList.add('img-missing'); });
     const fav = card.querySelector('.fav-btn');
