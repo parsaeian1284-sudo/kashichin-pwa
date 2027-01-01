@@ -29,5 +29,5 @@ test('DESIGN.md tokens exist and only MOBO assistant remains', () => {
   assert.match(design, /xl: 28px/);
   assert.ok(!html.includes('id="btnAssist"') && !html.includes('دستیار پیشنهاد'));
   assert.match(html, /src="mobo\.js"/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.72.0');
+  assert.equal(JSON.parse(read('package.json')).version, '2.73.0');
 });

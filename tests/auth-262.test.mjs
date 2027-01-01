@@ -169,7 +169,7 @@ test('v2.63 صفحهٔ ورود و نقش‌ها در رابط؛ رمز در ف�
   assert.match(idx, /EMPARS/);
   assert.match(idx, /id="btnLock"/);
   assert.match(idx, /id="kcActivity"/);
-  assert.match(idx, /v2.72/);
+  assert.match(idx, /v2.73/);
   assert.match(css, /data-kc-role="holding".*#btnSettings/);
   assert.match(authJs, /api\/auth/);
   assert.match(authJs, /kcLogActivity/);

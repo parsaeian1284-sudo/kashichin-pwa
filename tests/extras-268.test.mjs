@@ -1,20 +1,20 @@
-/* v2.72: بخش‌های خوب فایل‌های Drive — مقایسه/کارت، عکس از گوشی، ریزتعامل؛ موجودی حذف شد */
+/* v2.73: بخش‌های خوب فایل‌های Drive — مقایسه/کارت، عکس از گوشی، ریزتعامل؛ موجودی حذف شد */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-test('v2.72 extras wired, final-quality v2.67 preserved', () => {
+test('v2.73 extras wired, final-quality v2.67 preserved', () => {
   const idx = read('index.html'), env = read('env.js');
   for (const f of ['extras.css','phone-pics.js','effects.js','sales.js'])
     assert.match(idx, new RegExp(f.replace('.', '\\.')));
   assert.match(env, /wzQuality = 'standard'/);
-  assert.match(idx, /id="appVer">v2\.72</);
-  assert.equal(JSON.parse(read('package.json')).version, '2.72.0');
-  assert.match(read('sw.js'), /empars-v2\.72/);
+  assert.match(idx, /id="appVer">v2\.73</);
+  assert.equal(JSON.parse(read('package.json')).version, '2.73.0');
+  assert.match(read('sw.js'), /empars-v2\.73/);
 });
 
-test('v2.72: warehouse stock removed entirely at parsa request', () => {
+test('v2.73: warehouse stock removed entirely at parsa request', () => {
   const idx = read('index.html');
   for (const gone of ['stock.js','stock-file.js','kcMenuStock','stockBtn','stockBox','موجودی انبار'])
     assert.ok(!idx.includes(gone), gone);
@@ -29,9 +29,9 @@ test('v2.72: warehouse stock removed entirely at parsa request', () => {
   assert.match(read('sales.js'), /کارت مشتری/);
 });
 
-test('rejected parts stay out: no hold-to-delete, no free-Gemini share (hub adopted v2.72 from parsa code)', () => {
+test('rejected parts stay out: no hold-to-delete, no free-Gemini share (hub adopted v2.73 from parsa code)', () => {
   const idx = read('index.html');
-  assert.match(idx, /hub\.js/); // v2.72: خانهٔ لوزی کد خود پارسا
+  assert.match(idx, /hub\.js/); // v2.73: خانهٔ لوزی کد خود پارسا
   assert.doesNotMatch(read('effects.js'), /confirm\s*=\s*function|fx-holding/);
   assert.doesNotMatch(read('phone-pics.js'), /Gemini|freeAi/);
   assert.match(idx, /هلدینگ سامان/); // header brand not hidden

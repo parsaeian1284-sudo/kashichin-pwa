@@ -8,7 +8,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const C = window.kcEnvCore, R = window.kcRealCore, DP = window.kcDesignParams, DT = window.kcDesignTools, BRAIN = window.kcMoboBrain;
-  const Q = window.kcCfQuota, SEM = window.kcSemantic, CE = window.kcCompanyEnv, SA = window.kcSurfaceAssign;
+  const Q = window.kcCfQuota, SEM = window.kcSemantic, CE = window.kcCompanyEnv, SA = window.kcSurfaceAssign, RD = window.kcRoomDetect;
   if (!C || !R || !$('#envCanvas') || typeof LIVE_SPACES === 'undefined') return;
   const cv = $('#envCanvas'), ctx = cv.getContext('2d');
 
@@ -26,6 +26,7 @@
     Object.assign(state, JSON.parse(localStorage.getItem('kcEnv232') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv233') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv234') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv235') || '{}')); Object.assign(state, JSON.parse(localStorage.getItem('kcEnv237') || '{}')); if (DP) state.design = DP.normalize(state.design); if (!Array.isArray(state.decor)) state.decor = []; state.decor = state.decor.filter(d => d && d.type !== 'rug'); if (!localStorage.getItem('kcEnv234') && state.sceneId === 'ls-living-rattan') state.sceneId = 'ls-living-cream'; if (['گروه امپارس','امپارس','کاشی‌چین','هلدینگ سامان'].includes(state.company)) state.company = 'EMPARS'; state.sampleCount = Math.max(1, Math.min(3, +state.sampleCount || 1)); if (SA) state.assignments = SA.normalize(state.assignments); if (!SA || !SA.SURFACES.includes(state.activeSurface)) state.activeSurface = 'floor';
   } catch (e) {}
   let texture = null, logoImg = null, aiImg = null, sceneImg = null, proposals = [], proposalIdx = 0, lastRect = null;
+  let roomDetected = null, roomOverlay = null, roomOverlayOn = false, roomDetectAbort = null;
   const surfTex = {}; /* بافت هر سطح: کلید = catalogId یا نام */
   /* v2.53: صفحهٔ اول فقط عکس واقعی فضاست؛ بدون پلان و نقشه‌کشی.
      روی خود عکس سطح را لمس می‌کنی، کاشی می‌نشیند، بعد ساخت با AI. */
@@ -273,6 +274,9 @@
       ctx.fillStyle = '#fff'; ctx.font = 'bold 17px Vazirmatn, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('◀ ▶', splitX, H / 2);
       ctx.restore();
+    }
+    if (roomDetected && roomOverlay && roomOverlayOn && sp.id === 'custom-room') {
+      ctx.save(); ctx.globalAlpha = .82; ctx.drawImage(roomOverlay, rect.x, rect.y, rect.w, rect.h); ctx.restore();
     }
     drawDecor(W, H);
     if (state.cornerEdit && state.sceneId === 'custom-room') drawCorners(rect);
@@ -950,6 +954,7 @@
       }
       const sug = DT.suggestFloorQuad(rows); quad = sug.quad; conf = sug.confidence;
     }
+    roomDetected = null; roomOverlay = null; roomOverlayOn = false;
     state.customImg = c.toDataURL('image/jpeg', .82);
     state.customQuad = quad; state.sceneId = 'custom-room'; state.surface = 'floor';
     state.cornerEdit = true; sceneImg = null; aiImg = null;
@@ -1051,6 +1056,76 @@
     if (state.sceneId !== 'custom-room') { toastSafe('اول عکس اتاق مشتری را بده '); return; }
     state.cornerEdit = !state.cornerEdit; save(); syncTools(); draw();
   });
+  /* ---------- v2.73 تشخیص کف و دیوار روی گوشی (دانلود فقط با لمس) ---------- */
+  async function syncRoomDetect() {
+    const dl = $('#roomDetectDownload'), run = $('#roomDetectRun'), del = $('#roomDetectDelete'),
+      hint = $('#roomDetectHint'), ov = $('#roomDetectOverlay');
+    if (!RD || !dl) return;
+    const ready = await RD.isDownloaded().catch(() => false);
+    dl.hidden = ready; run.hidden = !ready; del.hidden = !ready;
+    if (ov) ov.hidden = !roomDetected;
+    if (hint && !roomDetected) hint.textContent = ready
+      ? 'تشخیص روی گوشی آماده است و آفلاین کار می‌کند؛ عکس اتاق مشتری را بده و دکمهٔ تشخیص را بزن.'
+      : 'اختیاری است و فقط با لمس تو حدود ۴۳ مگابایت دانلود می‌شود؛ بعدش آفلاین کار می‌کند و عکس اتاق از گوشی بیرون نمی‌رود.';
+  }
+  function roomDetectLegend() {
+    const box = $('#roomDetectLegend'); if (!box || !RD || !roomDetected) return;
+    box.hidden = false;
+    box.innerHTML = RD.CLASSES.filter(c => c !== 'other' && roomDetected.summary[c].pct >= 1)
+      .map(c => { const col = RD.COLORS[c];
+        return '<span style="background:rgba(' + col.join(',') + ',.35)">' + RD.LABEL_FA[c] + ' ' +
+          fa(roomDetected.summary[c].pct) + '٪</span>'; }).join('') +
+      '<span>روی کف یا دیوار عکس بزن تا همان سطح انتخاب شود</span>';
+  }
+  const rdDl = $('#roomDetectDownload'), rdRun = $('#roomDetectRun'), rdDel = $('#roomDetectDelete'),
+    rdCancel = $('#roomDetectCancel'), rdOv = $('#roomDetectOverlay'), rdProg = $('#roomDetectProgress');
+  if (rdDl && RD) rdDl.addEventListener('click', async () => {
+    roomDetectAbort = new AbortController();
+    rdDl.hidden = true; if (rdCancel) rdCancel.hidden = false; if (rdProg) { rdProg.hidden = false; rdProg.value = 0; }
+    try {
+      await RD.download((done, total) => { if (rdProg) rdProg.value = Math.round(done / total * 100); },
+        roomDetectAbort.signal);
+      toastSafe('تشخیص کف و دیوار روی گوشی آماده شد');
+    } catch (e) {
+      toastSafe(e && e.name === 'AbortError' ? 'دانلود لغو شد؛ هر وقت خواستی دوباره بزن'
+        : 'دانلود کامل نشد؛ اینترنت را چک کن و دوباره بزن');
+    } finally {
+      roomDetectAbort = null;
+      if (rdCancel) rdCancel.hidden = true; if (rdProg) rdProg.hidden = true;
+      syncRoomDetect();
+    }
+  });
+  if (rdCancel) rdCancel.addEventListener('click', () => { if (roomDetectAbort) roomDetectAbort.abort(); });
+  if (rdDel && RD) rdDel.addEventListener('click', async () => {
+    await RD.removeDownload(); roomDetected = null; roomOverlay = null; roomOverlayOn = false;
+    const box = $('#roomDetectLegend'); if (box) box.hidden = true;
+    toastSafe('دانلود تشخیص حذف شد'); syncRoomDetect(); draw();
+  });
+  if (rdOv) rdOv.addEventListener('click', () => {
+    roomOverlayOn = !roomOverlayOn;
+    rdOv.textContent = roomOverlayOn ? 'پنهان کردن رنگ‌ها' : 'نشان دادن رنگ‌ها';
+    draw();
+  });
+  if (rdRun && RD) rdRun.addEventListener('click', async () => {
+    if (state.sceneId !== 'custom-room' || !state.customImg) {
+      toastSafe('اول عکس اتاق مشتری را بده'); return;
+    }
+    rdRun.disabled = true; rdRun.textContent = 'دارد کف و دیوار را می‌بیند…';
+    try {
+      const img = await ensureSceneImg();
+      roomDetected = await RD.detect(img);
+      roomOverlay = RD.overlayCanvas(roomDetected);
+      roomOverlayOn = true;
+      if (roomDetected.floorQuad) { state.customQuad = roomDetected.floorQuad; state.cornerEdit = false; }
+      aiImg = null; save(); syncTools(); roomDetectLegend(); syncRoomDetect(); draw();
+      const f = roomDetected.summary.floor.pct, w = roomDetected.summary.wall.pct;
+      toastSafe('کف ' + fa(f) + '٪ و دیوار ' + fa(w) + '٪ دیده شد؛ روی سطح بزن');
+    } catch (e) {
+      roomDetected = null; roomOverlay = null; roomOverlayOn = false;
+      toastSafe('تشخیص روی این گوشی نشد؛ انتخاب دستی سطح و گوشه‌ها سر جایش است');
+    } finally { rdRun.disabled = false; rdRun.textContent = 'کف و دیوار را تشخیص بده'; }
+  });
+  syncRoomDetect();
   [['#envCalcW', 'roomW'], ['#envCalcL', 'roomL'], ['#envCalcWaste', 'waste'], ['#envCalcPer', 'perCarton']]
     .forEach(([id, key]) => { const el = $(id); if (!el) return;
       if (state.calc && state.calc[key]) el.value = state.calc[key];
@@ -1267,7 +1342,10 @@
         const r = cv.getBoundingClientRect();
         const bx = (ev.clientX - r.left) / r.width * cv.width;
         const by = (ev.clientY - r.top) / r.height * cv.height;
-        const hit = SA.hitSurface(scene(), (bx - lastRect.x) / lastRect.w, (by - lastRect.y) / lastRect.h);
+        const u = (bx - lastRect.x) / lastRect.w, v = (by - lastRect.y) / lastRect.h;
+        const hit = (roomDetected && RD && state.sceneId === 'custom-room')
+          ? (RD.surfaceAt(roomDetected.mask, roomDetected.w, roomDetected.h, u, v) || SA.hitSurface(scene(), u, v))
+          : SA.hitSurface(scene(), u, v);
         if (hit) { setActiveSurface(hit, true); toastSafe(SA.LABEL_FA[hit] + ' انتخاب شد؛ کاشی‌اش را بزن'); }
       };
       addEventListener('pointerup', upTap);
@@ -1642,6 +1720,7 @@
     const btn = $('#envAi'), top = $('#envAiTop'), fin = $('#envFinalBtn'), build = $('#envBuildBtn'), surfB = $('#surfAiBtn');
     const allBtns = [btn, top, fin, build, surfB];
     allBtns.forEach(b => { if (b) { if (!b.disabled) b.dataset.old = b.textContent; b.disabled = true; b.textContent = opts.progress || (finalQ ? 'کیفیت نهایی klein-9b در حال ساخت…' : 'Gemini اتاق را می‌سازد، Flux رایگان دکور را می‌نشاند…'); } });
+    const overlayWasOn = roomOverlayOn; roomOverlayOn = false;
     try {
       aiImg = null; await draw();
       const body = {
@@ -1657,6 +1736,7 @@
         decorItems: state.decor.map(d => ({ type: d.type, x: d.x, y: d.y })),
         design: opts.design || state.design, quality: finalQ ? 'final' : 'standard',
         room: { W: (state.calc.roomW||350)/100, L: (state.calc.roomL||400)/100, H: 2.7 },
+        roomStructure: (roomDetected && RD) ? RD.promptInfo(roomDetected.summary, state.activeSurface) : '',
       };
       const r = await fetch('api/render', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const j = await r.json().catch(() => ({}));
@@ -1687,6 +1767,7 @@
       if (!opts.quiet) toastSafe('AI در دسترس نیست؛ چیدمان روی عکس واقعی آفلاین کامل کار می‌کند.');
       return { ok: false, mode: 'offline', messageFa: finalQ ? 'کیفیت نهایی ساخته نشد؛ برای حفظ سهمیه، ساخت دیگری خودکار انجام نشد.' : '' };
     } finally {
+      roomOverlayOn = overlayWasOn;
       allBtns.forEach(b => { if (b) { b.disabled = false; b.textContent = b.dataset.old || 'واقعی‌تر با AI'; } });
     }
   }

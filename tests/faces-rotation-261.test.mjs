@@ -36,6 +36,6 @@ test('v2.63 wiring: wizard rotation per face incl. floor, offline draw rotates',
   assert.match(env, /rotateTex\(t, rot \|\| 0\)/);
   assert.match(env, /texForLayoutOf\(surfTexture\(a\), a\.rot\)/);
   assert.match(mobo, /p\.rotateSurface && env\.rotateSurface/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.72.0');
-  assert.match(read('sw.js'), /empars-v2.72/);
+  assert.equal(JSON.parse(read('package.json')).version, '2.73.0');
+  assert.match(read('sw.js'), /empars-v2.73/);
 });

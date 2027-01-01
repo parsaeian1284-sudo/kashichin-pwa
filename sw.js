@@ -6,7 +6,7 @@
  * نمی‌شوند تا نصب سرویس‌ورکر چند صد کیلوبایت ترافیک مصرف نکند؛ بعد از
  * اولین استفاده، همان fetch handler معمولی آن‌ها را کش می‌کند (آفلاینِ
  * بعد از اولین استفاده). */
-const CACHE = 'empars-v2.72-r1';
+const CACHE = 'empars-v2.73-r1';
 const ASSETS = [
   './',
   './index.html',
@@ -67,6 +67,7 @@ const ASSETS = [
   './assets/saman-logo.png',
   './lib/mfs-logo-data.js',
   './lib/surface-assign.js',
+  './lib/room-detect.js',
   './lib/watermark.js',
   './icon-192.png',
   './icon-512.png',
@@ -112,7 +113,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== 'empars-photos').map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== 'empars-photos' && k !== 'empars-room-detect-v1').map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

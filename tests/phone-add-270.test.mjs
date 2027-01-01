@@ -1,4 +1,4 @@
-/* v2.72 عکس شرکت از گوشی مدیر اصلی؛ برنامه با عکس پر نمی‌شود */
+/* v2.73 عکس شرکت از گوشی مدیر اصلی؛ برنامه با عکس پر نمی‌شود */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

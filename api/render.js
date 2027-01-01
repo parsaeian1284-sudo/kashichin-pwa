@@ -180,6 +180,7 @@ function buildPrompt(body) {
     'Photorealistic photograph of this environment: ' + ((CE.env(body.environmentId)||{}).prompt || 'tiled interior') + ', ' + w + '×' + l + ' cm floor, ' + h + ' cm walls.',
     surface, specLine, designerLine, facadeLine, staging,
     'PRESERVE EXACTLY: room geometry, camera angle, perspective, window/door positions and every surface boundary of the reference. Reskin surfaces only — do not rebuild the room.',
+    (typeof body.roomStructure === 'string' && /^[A-Za-z0-9 ,.;:%-]+$/.test(body.roomStructure) ? body.roomStructure.slice(0, 320) : ''),
     'SURFACE MAP — apply exactly, surface by surface:',
     '  • FLOOR: ' + floor + ' — ' + finish + ', grout lines ' + grout + ' mm, visible bevel on tile edges.',
     '  • LEFT WALL: ' + left + '.',

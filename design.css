@@ -378,3 +378,10 @@ body.kc-simple .brand-txt p{display:block!important}
 /* وقتی «برگشت» هست، «خانه» کنار می‌رود تا سربرگ فشرده نشود */
 .appbar:has(#btnBack:not([hidden])) #btnHome{display:none!important}
 .brand-mark{flex:none}
+
+/* v2.73 تشخیص کف و دیوار: کارت آرام، بدون آیکن کنار متن */
+.room-detect{margin-top:14px;padding:14px;border:1px solid var(--line,#e3d5c3);border-radius:16px;background:rgba(255,252,246,.72)}
+.room-detect-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.room-detect progress{width:100%;height:10px;margin-top:10px;accent-color:#5a1722}
+.room-detect-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.room-detect-legend span{padding:5px 9px;border-radius:999px;font-size:12px;color:#2b1a12}
