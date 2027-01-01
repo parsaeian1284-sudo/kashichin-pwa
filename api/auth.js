@@ -16,16 +16,16 @@ const FAIL_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 };
 const failState = new Map();
 let lastPrune = 0;
 
-function statusBody(req) {
+function statusBody(req, res) {
   const configured = AUTH.configured(process.env);
-  const session = configured ? AUTH.sessionFromRequest(req, process.env) : null;
+  const session = configured ? AUTH.refreshSession(req, res, process.env) : null;
   return {
     ok: true,
     configured,
     authenticated: Boolean(session),
     account: session ? { role: session.role, displayName: session.displayName } : null,
     expiresAt: session ? session.expiresAt : null,
-    sessionHours: AUTH.sessionHours(process.env),
+    sessionHours: AUTH.sessionHours(process.env, session),
     missingEnv: AUTH.missingEnv(process.env),
   };
 }
@@ -33,7 +33,7 @@ function statusBody(req) {
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'GET') {
-    res.status(200).json(statusBody(req));
+    res.status(200).json(statusBody(req, res));
     return;
   }
   if (!AUTH.originOk(req)) {
@@ -101,8 +101,8 @@ module.exports = async function handler(req, res) {
   failState.delete(rlKey);
   await ACT.record({ type: 'login', role: account.role, account: account.displayName }, process.env);
   const session = AUTH.createSessionToken(account, process.env, now);
-  res.setHeader('Set-Cookie', AUTH.sessionCookieHeader(req, session.token, process.env));
+  res.setHeader('Set-Cookie', AUTH.sessionCookieHeader(req, session.token, process.env, session, now));
   res.status(200).json({ ok: true, authenticated: true,
     account: { role: account.role, displayName: account.displayName },
-    expiresAt: session.expiresAt, sessionHours: AUTH.sessionHours(process.env) });
+    expiresAt: session.expiresAt, sessionHours: AUTH.sessionHours(process.env, account) });
 };

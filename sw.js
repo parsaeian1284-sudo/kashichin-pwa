@@ -6,7 +6,7 @@
  * نمی‌شوند تا نصب سرویس‌ورکر چند صد کیلوبایت ترافیک مصرف نکند؛ بعد از
  * اولین استفاده، همان fetch handler معمولی آن‌ها را کش می‌کند (آفلاینِ
  * بعد از اولین استفاده). */
-const CACHE = 'empars-v2.74-r1';
+const CACHE = 'empars-v2.75-r2';
 const ASSETS = [
   './',
   './index.html',
@@ -49,6 +49,7 @@ const ASSETS = [
   './mobo-face.svg',
   './lib/mobo-brain.js',
   './lib/mobo-parse.js',
+  './lib/mobo-companion.js',
   './lib/backup.js',
   './lib/albums.js',
   './lib/relief.js',
@@ -109,7 +110,10 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // یک فایل ناموفق (مثلاً قطع VPN وسط دانلود) نباید کل نصب آفلاین را خراب کند.
+  e.waitUntil(caches.open(CACHE)
+    .then(c => Promise.allSettled(ASSETS.map(a => c.add(a))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -128,7 +132,8 @@ self.addEventListener('fetch', e => {
   if (p.startsWith('/api/')) return;
   if (p.includes('/tiles/img/') && /\.(jpe?g|png|webp)$/i.test(p)) {
     e.respondWith(caches.open('empars-photos').then(c => c.match(e.request).then(hit => hit ||
-      fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()).catch(() => {}); return res; }))));
+      fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()).catch(() => {}); return res; })
+        .catch(() => new Response('', { status: 504, statusText: 'Offline' })))));
     return;
   }
   // صفحهٔ اصلی، اسکریپت‌های اصلی و کاتالوگ: اول شبکه (برای جلوگیری از قفل شدن روی نسخهٔ قدیمی)، در حالت آفلاین کش
@@ -138,7 +143,7 @@ self.addEventListener('fetch', e => {
     p.endsWith('/index.html') || p.endsWith('/') ||
     p.endsWith('/app.js') || p.endsWith('/liveSpace.js') ||
     p.endsWith('/designer.js') || p.endsWith('/plan.js') ||
-    p.endsWith('/mobo.js') || p.endsWith('/env.js') || p.endsWith('/env.css') || p.endsWith('/studio.css') || p.endsWith('/lib/env-core.js') || p.endsWith('/lib/real-core.js') || p.endsWith('/lib/setareh-catalog.js') || p.endsWith('/lib/design-gen.js') || p.endsWith('/lib/design-params.js') || p.endsWith('/lib/cf-quota.js') || p.endsWith('/lib/semantic.js') || p.endsWith('/lib/design-tools.js') || p.endsWith('/lib/company-env.js') || p.endsWith('/lib/mobo-brain.js') || p.endsWith('/lib/mobo-parse.js') || p.endsWith('/lib/surface-assign.js') || p.endsWith('/mobo.css') || p.endsWith('/auth.js') || p.endsWith('/catalog-admin.js') || p.endsWith('/auth.css') || p.endsWith('/lib/backup.js') ||
+    p.endsWith('/mobo.js') || p.endsWith('/env.js') || p.endsWith('/env.css') || p.endsWith('/studio.css') || p.endsWith('/lib/env-core.js') || p.endsWith('/lib/real-core.js') || p.endsWith('/lib/setareh-catalog.js') || p.endsWith('/lib/design-gen.js') || p.endsWith('/lib/design-params.js') || p.endsWith('/lib/cf-quota.js') || p.endsWith('/lib/semantic.js') || p.endsWith('/lib/design-tools.js') || p.endsWith('/lib/company-env.js') || p.endsWith('/lib/mobo-brain.js') || p.endsWith('/lib/mobo-parse.js') || p.endsWith('/lib/mobo-companion.js') || p.endsWith('/lib/surface-assign.js') || p.endsWith('/mobo.css') || p.endsWith('/auth.js') || p.endsWith('/catalog-admin.js') || p.endsWith('/auth.css') || p.endsWith('/lib/backup.js') ||
     p.endsWith('/styles.css') || p.endsWith('/navigation.js') || p.endsWith('/lib/nav-core.js') || p.endsWith('/design.css') || p.endsWith('/hub.js');
   if (netFirst) {
     e.respondWith(
@@ -148,7 +153,10 @@ self.addEventListener('fetch', e => {
           caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
         }
         return res;
-      }).catch(() => caches.match(e.request, { ignoreSearch: true }))
+      }).catch(async () => await caches.match(e.request, { ignoreSearch: true }) ||
+        (e.request.mode === 'navigate'
+          ? await caches.match('./index.html') || await caches.match('./')
+          : new Response('', { status: 504, statusText: 'Offline' })))
     );
     return;
   }
@@ -161,7 +169,7 @@ self.addEventListener('fetch', e => {
           caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
         }
         return res;
-      }).catch(() => hit);
+      }).catch(() => hit || new Response('', { status: 504, statusText: 'Offline' }));
       return hit || net;
     })
   );

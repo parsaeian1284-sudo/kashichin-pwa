@@ -101,12 +101,13 @@ test('v2.37 assist: Groq env documented, no key leaks in GET', async () => {
   const saved = { ...process.env };
   delete process.env.AI_API_KEY; delete process.env.OPENAI_API_KEY;
   delete process.env.GROQ_API_KEY; delete process.env.AI_BASE_URL; delete process.env.AI_MODEL;
+  delete process.env.GEMINI_API_KEY; delete process.env.GOOGLE_API_KEY; delete process.env.OPENROUTER_API_KEY;
   try {
     let handler = fresh('../api/assist.js');
     let res = mockRes();
     await handler({ method: 'GET', headers: { cookie: AUTH_COOKIE, cookie: AUTH_COOKIE } }, res);
     assert.equal(res.body.configured, false);
-    assert.deepEqual(res.body.missingEnv, ['AI_API_KEY', 'AI_BASE_URL', 'AI_MODEL']);
+    assert.deepEqual(res.body.missingEnv, ['GEMINI_API_KEY', 'OPENROUTER_API_KEY', 'AI_API_KEY']);
     assert.equal(res.body.groqVars.AI_BASE_URL, 'https://api.groq.com/openai/v1');
     process.env.AI_API_KEY = 'gsk-test-secret';
     process.env.AI_BASE_URL = 'https://api.groq.com/openai/v1';
@@ -118,7 +119,7 @@ test('v2.37 assist: Groq env documented, no key leaks in GET', async () => {
     assert.equal(res.body.model, 'llama-3.3-70b-versatile');
     assert.ok(!JSON.stringify(res.body).includes('gsk-test-secret'));
   } finally {
-    for (const k of ['AI_API_KEY', 'OPENAI_API_KEY', 'GROQ_API_KEY', 'AI_BASE_URL', 'AI_MODEL'])
+    for (const k of ['AI_API_KEY', 'OPENAI_API_KEY', 'GROQ_API_KEY', 'AI_BASE_URL', 'AI_MODEL', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'OPENROUTER_API_KEY'])
       if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k];
   }
 });

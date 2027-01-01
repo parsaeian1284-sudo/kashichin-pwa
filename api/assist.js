@@ -1,4 +1,4 @@
-/* Vercel Serverless Function — چت آنلاین MOBO (v2.38: Groq اول، چت Cloudflare پشتیبان)
+/* Vercel Serverless Function — چت آنلاین MOBO (Gemini ← OpenRouter غیرحساس ← Groq/OpenAI ← Cloudflare با سقف)
  * متغیرهای Vercel (Production) که کاربر خودش می‌گذارد؛ مقدارها هرگز در چت/کد:
  *   AI_API_KEY    = کلید Groq (یا OpenAI)
  *   AI_BASE_URL   = https://api.groq.com/openai/v1
@@ -17,6 +17,7 @@ const { check: rlCheck, prune: rlPrune } = require('../lib/ratelimit.js');
 const AUTH = require('../lib/auth.js');
 const CF = require('../lib/cf-ai.js');
 const Q = require('../lib/cf-quota.js');
+const COMPANION = require('../lib/mobo-companion.js');
 const quotaState = Q.createState();
 
 const RL_SHORT = { limit: 10, windowMs: 60 * 1000 };        // ۱۰ درخواست در دقیقه
@@ -52,6 +53,58 @@ function rateLimitHit(req, res) {
   return false;
 }
 
+function cleanHistory(history) {
+  return COMPANION.cleanHistory(history, 8);
+}
+async function fetchJson(url, opts, ms) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms || 9000);
+  try {
+    const r = await fetch(url, Object.assign({}, opts, { signal: ctl.signal }));
+    const j = await r.json().catch(() => null);
+    return { ok: r.ok, status: r.status, json: j };
+  } catch (e) { return { ok: false, status: 0, json: null }; }
+  finally { clearTimeout(timer); }
+}
+async function geminiChat(env, system, history, userMsg) {
+  const key = String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || '').trim();
+  if (!key) return null;
+  const models = [String(env.GEMINI_CHAT_MODEL || '').trim(), 'gemini-2.5-flash-lite', 'gemini-2.5-flash']
+    .filter((m, i, a) => m && a.indexOf(m) === i);
+  const contents = history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] }));
+  contents.push({ role: 'user', parts: [{ text: userMsg }] });
+  for (const model of models) {
+    const out = await fetchJson('https://generativelanguage.googleapis.com/v1beta/models/' +
+      encodeURIComponent(model) + ':generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents,
+        generationConfig: { temperature: 0.55, maxOutputTokens: 360 } }),
+    });
+    const parts = out.json && out.json.candidates && out.json.candidates[0] &&
+      out.json.candidates[0].content && out.json.candidates[0].content.parts;
+    const text = Array.isArray(parts) ? parts.map(x => x.text || '').join('').trim() : '';
+    if (out.ok && text) return { text, provider: 'gemini', model };
+  }
+  return null;
+}
+async function openRouterChat(env, system, userMsg, query) {
+  const key = String(env.OPENROUTER_API_KEY || '').trim();
+  /* مسیر رایگان فقط برای متن غیرحساس و بدون سابقهٔ گفت‌وگو. */
+  if (!key || COMPANION.isSensitive(query)) return null;
+  const model = String(env.OPENROUTER_CHAT_MODEL || 'nvidia/nemotron-3.5-super-vl:free')
+    .replace(/[^a-zA-Z0-9@/_.:\-]/g, '');
+  const out = await fetchJson('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key, 'X-Title': 'EMPARS MOBO' },
+    body: JSON.stringify({ model, temperature: 0.55, max_tokens: 360,
+      messages: [{ role: 'system', content: system }, { role: 'user', content: userMsg }] }),
+  });
+  const c = out.json && out.json.choices && out.json.choices[0] && out.json.choices[0].message;
+  const text = c && typeof c.content === 'string' ? c.content.trim() : '';
+  return out.ok && text ? { text, provider: 'openrouter', model } : null;
+}
+
 module.exports = async function handler(req, res) {
   if (!AUTH.requireAuth(req, res, process.env)) return;
   const apiKey = process.env.AI_API_KEY || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || '';
@@ -60,13 +113,20 @@ module.exports = async function handler(req, res) {
   const isGroq = /groq\.com/i.test(baseUrl0);
   const model0 = String(process.env.AI_MODEL || (isGroq ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini'));
   const cfReady = CF.configured(process.env);
+  const geminiReady = Boolean(String(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim());
+  const openRouterReady = Boolean(String(process.env.OPENROUTER_API_KEY || '').trim());
+  const onlineReady = geminiReady || openRouterReady || Boolean(apiKey) || cfReady;
   if (req.method === 'GET') {
-    res.status(200).json({ ok: true, configured: Boolean(apiKey) || cfReady,
-      provider: apiKey ? (isGroq ? 'groq' : 'openai-compatible') : (cfReady ? 'cloudflare' : null),
-      providerLabel: apiKey ? (isGroq ? 'Groq رایگان' : 'AI آنلاین') : (cfReady ? 'چت Cloudflare' : null),
-      model: apiKey ? model0 : (cfReady ? CF.modelFor('chat', process.env) : null),
+    res.status(200).json({ ok: true, configured: onlineReady,
+      provider: geminiReady ? 'gemini' : openRouterReady ? 'openrouter' :
+        apiKey ? (isGroq ? 'groq' : 'openai-compatible') : (cfReady ? 'cloudflare' : null),
+      providerLabel: geminiReady ? 'Gemini' : openRouterReady ? 'OpenRouter رایگان' :
+        apiKey ? (isGroq ? 'Groq رایگان' : 'AI آنلاین') : (cfReady ? 'چت Cloudflare' : null),
+      model: geminiReady ? String(process.env.GEMINI_CHAT_MODEL || 'gemini-2.5-flash-lite') :
+        openRouterReady ? String(process.env.OPENROUTER_CHAT_MODEL || 'nvidia/nemotron-3.5-super-vl:free') :
+        apiKey ? model0 : (cfReady ? CF.modelFor('chat', process.env) : null),
       cloudflareFallback: cfReady,
-      missingEnv: apiKey ? [] : ['AI_API_KEY', 'AI_BASE_URL', 'AI_MODEL'],
+      missingEnv: onlineReady ? [] : ['GEMINI_API_KEY', 'OPENROUTER_API_KEY', 'AI_API_KEY'],
       cloudflareMissingEnv: CF.missingEnvNames(process.env),
       quota: Q.snapshot(quotaState),
       groqVars: { AI_API_KEY: 'کلید Groq', AI_BASE_URL: 'https://api.groq.com/openai/v1', AI_MODEL: 'llama-3.3-70b-versatile' } });
@@ -88,20 +148,33 @@ module.exports = async function handler(req, res) {
     const query = String(body.query || '').slice(0, 600);
     const ctx = body.context || {};
     const candidates = Array.isArray(body.candidates) ? body.candidates.slice(0, 10) : [];
+    const history = cleanHistory(body.history);
     const baseUrl = baseUrl0;
     const model = model0;
 
     const sys = [
-      'تو MOBO، دستیار حرفه‌ای طراحی و چیدمان کاشی و سرامیک در استودیوی EMPARS هستی و به فارسی روان، کوتاه و کاربردی جواب می‌دهی.',
-      'فقط بر اساس داده‌های واقعی فضا و کاشی‌های کاندید پاسخ بده و پیشنهاد غیرواقعی نساز.',
-      'در ۲ تا ۴ جملهٔ شفاف توضیح بده چرا این ترکیب نور، پرت، بندکشی و چیدمان برای این فضا مناسب است.'
+      'تو MOBO، همراه گرم و حرفه‌ای طراحی کاشی در استودیوی EMPARS هستی؛ مثل رفیق کنار پارسا، فارسی ساده و کوتاه حرف بزن و گاهی طبیعی «خشوک» بگو، نه در هر جمله.',
+      'اگر حرفش درد دل یا سلام است، اول همراهانه جواب بده؛ اگر طراحی خواست، بر اساس دادهٔ واقعی فضا و کاشی‌های کاندید راهنمایی کن و طرح، قیمت یا موجودی نساز. در EMPARS موجودی انبار نیست.',
+      'هیچ عکس یا کاری را خودکار شروع نکن و سهمیه خرج نکن؛ برای ساخت عکس بگو اول تعداد ۱/۲/۳ را خودش انتخاب کند. ثبت و تأیید نهایی با کاربر است.',
+      'معمولاً ۲ تا ۴ جمله کافی است؛ سؤال روشن و کوتاه بپرس وقتی اطلاعات کم است.'
     ].join('\n');
 
     const userMsg = JSON.stringify({ query, space: ctx, candidates });
     const messages = [
       { role: 'system', content: sys },
+      ...history,
       { role: 'user', content: userMsg },
     ];
+    const gemini = await geminiChat(process.env, sys, history, userMsg);
+    if (gemini) {
+      res.status(200).json({ ok: true, mode: 'online', provider: gemini.provider, model: gemini.model, text: gemini.text });
+      return;
+    }
+    const openRouter = await openRouterChat(process.env, sys, userMsg, query);
+    if (openRouter) {
+      res.status(200).json({ ok: true, mode: 'online', provider: openRouter.provider, model: openRouter.model, text: openRouter.text });
+      return;
+    }
     if (apiKey) { try {
     const r = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
@@ -164,4 +237,5 @@ module.exports._internals = {
   MAX_BODY_BYTES,
   rlShortState,
   rlDayState,
+  cleanHistory, geminiChat, openRouterChat,
 };

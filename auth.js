@@ -1,14 +1,16 @@
 /* ===== EMPARS — قفل ورود v2.63 (مرورگر) =====
  * رمز هرگز اینجا نیست و بررسی فقط روی سرور (api/auth.js) انجام می‌شود.
  * حساب EMPARS با نام کاربری empars (holding هم پذیرفته می‌شود) برای گوشی شرکت است و حساب
- * مدیر اصلی پارسا جدا با ایمیل خودش وارد می‌شود. نشست روی سرور منقضی
- * می‌شود؛ اینجا فقط برای کار آفلاین تا همان انقضا، نقش و زمان پایان
- * نشست نگه داشته می‌شود (بدون رمز و بدون توکن). */
+ * مدیر اصلی پارسا جدا با ایمیل خودش وارد می‌شود. نشست سرور مدیر تا ۴۰۰ روز
+ * لغزان تمدید می‌شود و حساب شرکت ۱۲ ساعت است؛ برای بازشدن محلی بدون VPN،
+ * نقشِ آخرین ورود موفق بدون مهلت نگه داشته می‌شود (بدون رمز و بدون توکن)
+ * و فقط با قفل‌کردن دستی یا پاک‌شدن دادهٔ مرورگر پاک می‌شود. */
 (function () {
   'use strict';
   var CACHE_KEY = 'kcAuthCache';
+  var LOCK_KEY = 'kcAuthManualLock';
   var gate, form, errorBox, setupBox, loginBox, submitBtn, accountChip;
-  var state = { authenticated: false, role: '', displayName: '', expiresAt: 0 };
+  var state = { authenticated: false, role: '', displayName: '', expiresAt: 0, offlineOnly: false };
 
   function $(id) { return document.getElementById(id); }
   function faNum(n) { return String(n).replace(/\d/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'[d]; }); }
@@ -16,7 +18,7 @@
   function readCache() {
     try {
       var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-      if (c && c.expiresAt > Date.now() && c.role) return c;
+      if (c && c.role) return c;
     } catch (e) {}
     return null;
   }
@@ -25,6 +27,16 @@
       if (state.authenticated) localStorage.setItem(CACHE_KEY, JSON.stringify({
         role: state.role, displayName: state.displayName, expiresAt: state.expiresAt }));
       else localStorage.removeItem(CACHE_KEY);
+    } catch (e) {}
+  }
+
+  function manuallyLocked() {
+    try { return localStorage.getItem(LOCK_KEY) === '1'; } catch (e) { return false; }
+  }
+  function setManualLock(on) {
+    try {
+      if (on) localStorage.setItem(LOCK_KEY, '1');
+      else localStorage.removeItem(LOCK_KEY);
     } catch (e) {}
   }
 
@@ -46,7 +58,7 @@
     applyRole(); writeCache();
   }
   function lock(message) {
-    state.authenticated = false; state.role = ''; state.displayName = ''; state.expiresAt = 0;
+    state.authenticated = false; state.role = ''; state.displayName = ''; state.expiresAt = 0; state.offlineOnly = false;
     document.body.classList.add('kc-locked');
     if (gate) gate.hidden = false;
     if (loginBox) loginBox.hidden = false;
@@ -75,41 +87,55 @@
   }
 
   function handleStatus(j) {
-    if (!j || !j.configured) { showSetup(j && j.missingEnv); return; }
+    if (manuallyLocked()) { lock('قفل شد. برای ادامه وارد شو.'); return; }
+    if (!j || !j.configured) { if (unlockFromCache()) { state.offlineOnly = true; return; } showSetup(j && j.missingEnv); return; }
     if (j.authenticated && j.account) {
       state.role = j.account.role; state.displayName = j.account.displayName;
       state.expiresAt = j.expiresAt || 0;
+      state.offlineOnly = false;
       unlock();
       return;
     }
+    if (unlockFromCache()) { state.offlineOnly = true; return; }
     lock('');
     var note = $('kcAuthNote');
     if (note) {
-      note.textContent = 'نشست ' + faNum(j.sessionHours || 12) + ' ساعت می‌ماند؛ بعدش دوباره وارد شو.' +
+      note.textContent = 'نشست مدیر اصلی تا ۴۰۰ روز خودکار تمدید می‌شود؛ حساب شرکت ۱۲ ساعت می‌ماند.' +
         ((j.missingEnv && j.missingEnv.length)
           ? ' توجه: این متغیرها هنوز در Vercel تنظیم نشده‌اند: ' + j.missingEnv.join('، ') : '');
     }
   }
 
+  function unlockFromCache() {
+    if (manuallyLocked()) return false;
+    var c = readCache();
+    if (!c) return false;
+    state.role = c.role; state.displayName = c.displayName;
+    state.expiresAt = c.expiresAt || 0;
+    state.offlineOnly = !(state.expiresAt > Date.now());
+    unlock();
+    return true;
+  }
   function check() {
-    return fetch('api/auth', { credentials: 'same-origin', cache: 'no-store' })
+    if (manuallyLocked()) { lock('قفل شد. برای ادامه وارد شو.'); return Promise.resolve(); }
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 4000) : null;
+    return fetch('api/auth', { credentials: 'same-origin', cache: 'no-store',
+        signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) { return r.json(); })
       .then(handleStatus)
       .catch(function () {
-        var c = readCache();
-        if (c) {
-          state.role = c.role; state.displayName = c.displayName; state.expiresAt = c.expiresAt;
-          unlock();
-        } else {
+        if (!unlockFromCache()) {
           lock('برای ورود اینترنت لازم است؛ وصل شو و دوباره تلاش کن.');
         }
-      });
+      })
+      .then(function () { if (timer) clearTimeout(timer); });
   }
 
   function logout() {
-    fetch('api/auth', { method: 'DELETE', credentials: 'same-origin', cache: 'no-store' })
-      .catch(function () {})
-      .then(function () { lock('قفل شد. برای ادامه وارد شو.'); });
+    setManualLock(true);
+    lock('قفل شد. برای ادامه وارد شو.');
+    rawFetch('api/auth', { method: 'DELETE', credentials: 'same-origin', cache: 'no-store' }).catch(function () {});
   }
 
   /* ثبت فعالیت داخل برنامه (فقط ذخیره/اشتراک طرح؛ نقش و زمان با سرور است) */
@@ -129,8 +155,8 @@
         var url = String((input && input.url) || input || '');
         if ((res.status === 401 || res.status === 503) && /api\//.test(url) && !/api\/auth/.test(url)) {
           res.clone().json().then(function (j) {
-            if (j && j.mode === 'auth-required' && state.authenticated) lock('نشست تمام شد؛ دوباره وارد شو.');
-            if (j && j.mode === 'auth-not-configured') showSetup(j.missingEnv);
+            if (j && j.mode === 'auth-required' && state.authenticated) state.offlineOnly = true;
+            if (j && j.mode === 'auth-not-configured' && !state.authenticated) showSetup(j.missingEnv);
           }).catch(function () {});
         }
       } catch (e) {}
@@ -198,7 +224,7 @@
         body: JSON.stringify({ identifier: identifier, password: password }) })
         .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
         .then(function (out) {
-          if (out.j && out.j.ok && out.j.authenticated) { location.reload(); return; }
+          if (out.j && out.j.ok && out.j.authenticated) { setManualLock(false); location.reload(); return; }
           if (out.j && out.j.mode === 'auth-not-configured') { showSetup(out.j.missingEnv); return; }
           errorBox.textContent = (out.j && out.j.messageFa) || 'ورود انجام نشد؛ دوباره تلاش کن.';
         })
@@ -218,6 +244,7 @@
       setTimeout(loadActivity, 60);
     });
 
+    unlockFromCache();
     check();
     setInterval(function () { if (state.authenticated) check(); }, 5 * 60 * 1000);
     document.addEventListener('visibilitychange', function () {

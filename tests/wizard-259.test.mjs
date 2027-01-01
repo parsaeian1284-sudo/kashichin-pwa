@@ -23,8 +23,8 @@ test('v2.63 MOBO wizard asks design/layout/size/env/walls then generates', () =>
   assert.match(env, /wizardVariants/);
   assert.match(env, /plain surface, keep completely unchanged, no tile/);
   assert.match(css, /\.kc-wizard\{/); assert.match(css, /\.wz-card\{/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.74.0');
-  assert.match(read('sw.js'), /empars-v2.74/);
+  assert.equal(JSON.parse(read('package.json')).version, '2.75.0');
+  assert.match(read('sw.js'), /empars-v2.75/);
 });
 test('v2.63 save generated image to photo album', () => {
   const env = read('env.js'), css = read('studio.css');

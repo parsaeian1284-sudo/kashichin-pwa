@@ -64,3 +64,33 @@ html.dark #moboBtn{color:#ffd970;border-color:rgba(242,201,76,.85);
 #moboBar button{background:linear-gradient(150deg,#ffe9a8,#d9a91f);color:#171204;font-weight:900;min-height:42px}
 #moboStop{background:rgba(255,255,255,.16)!important;color:#fff6df!important;border:1px solid rgba(255,233,168,.5)}
 @media (prefers-reduced-motion:reduce){#moboBtn{animation:none}}
+
+/* v2.75: MOBO همراه گفت‌وگو، بدون بستن راه صفحه */
+#moboBar{inset-inline:12px;bottom:calc(148px + env(safe-area-inset-bottom,0px));
+  display:flex;flex-direction:column;align-items:stretch;gap:9px;
+  max-height:min(58dvh,520px);padding:12px}
+#moboHead{display:flex;align-items:center;gap:9px}
+#moboHead img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid rgba(242,201,76,.75)}
+#moboHead>div{flex:1;min-width:0;display:flex;flex-direction:column}
+#moboHead b{letter-spacing:.08em;color:#ffe9a8}
+#moboStatus{font-size:12.5px;line-height:1.7;color:#fff6df;overflow-wrap:anywhere}
+#moboHistory{display:flex;flex-direction:column;gap:7px;overflow-y:auto;max-height:225px;
+  padding:2px 1px;scrollbar-width:thin}
+.mobo-msg{max-width:88%;padding:8px 11px;border-radius:16px;font-size:13px;line-height:1.85;
+  overflow-wrap:anywhere;white-space:pre-wrap}
+.mobo-msg-bot{align-self:flex-start;background:rgba(255,255,255,.11);color:#fff6df;
+  border:1px solid rgba(255,233,168,.22);border-start-start-radius:6px}
+.mobo-msg-user{align-self:flex-end;background:linear-gradient(150deg,#ffe9a8,#d9a91f);
+  color:#171204;border-start-end-radius:6px}
+#moboForm{display:flex;gap:8px}
+#moboInput{flex:1;min-width:0;min-height:44px;border-radius:999px;border:1px solid rgba(255,233,168,.45);
+  background:rgba(255,255,255,.12)!important;color:#fff6df!important;padding:8px 14px;font:inherit;font-size:13.5px}
+#moboInput::placeholder{color:rgba(255,246,223,.62)}
+#moboInput:focus{outline:2px solid #f2c94c;outline-offset:1px}
+#moboActions{display:flex;gap:8px}
+#moboActions button{flex:1}
+#moboClear,#moboClose{flex:none;padding:7px 10px;min-height:36px;font-size:11.5px}
+#moboClose{background:rgba(255,255,255,.14)!important;color:#fff6df!important}
+#moboClear{background:transparent!important;color:#ffe9a8!important;border:1px solid rgba(255,233,168,.35)}
+@media (max-width:420px){#moboBar{bottom:calc(132px + env(safe-area-inset-bottom,0px));max-height:62dvh}
+  #moboHistory{max-height:205px}.mobo-msg{max-width:94%}}

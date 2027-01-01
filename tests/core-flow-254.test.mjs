@@ -19,7 +19,7 @@ test('core flow wired: upload tile, environment, AI samples strip',()=>{
  for(const s of ['straight','brick','herringbone']) assert.ok(env.includes(s),s);
  assert.match(env,/offlineSamples/); assert.match(mobo,/p\.environmentId/); assert.match(mobo,/generateSamples/);
  assert.match(css,/\.sample-strip/);
- assert.equal(JSON.parse(read('package.json')).version,'2.74.0');
+ assert.equal(JSON.parse(read('package.json')).version,'2.75.0');
 });
 test('building facade samples carry size and specs',()=>{
  const p=P.parse('نمای ساختمان سایز شصت در صد و بیست چند نمونه بساز',[]);

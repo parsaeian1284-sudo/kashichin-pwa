@@ -1,10 +1,12 @@
 /* MOBO EMPARS — یک لمس، میکروفن پیوسته و ساکت؛ فرم استودیو جلوی چشم پر می‌شود.
+ * همراه گفت‌وگو: آنلاین با مسیر سروری موجود، آفلاین با مغز محلی و حافظهٔ روی گوشی.
  * صدا: سروری (Gemini/OpenAI با کلید Vercel) ← آفلاین داخل اپ (eSpeak NG فارسی).
  * MOBO هیچ‌وقت خودش چیزی ارسال/ثبت نمی‌کند؛ تأیید نهایی با کاربر است. */
 'use strict';
 (function () {
   const $ = s => document.querySelector(s);
   const P = window.kcMoboParse;
+  const C = window.kcMoboCompanion;
   if (!P) return;
   const state = {};
   let listening = false, rec = null, restartTimer = null, backoff = 300, audioEl = null, audioUrl = '', lastFinal = '', lastFinalAt = 0;
@@ -14,13 +16,118 @@
   btn.innerHTML = '<img src="mobo-face.svg" alt=""><span>MOBO</span>';
   const bar = document.createElement('div');
   bar.id = 'moboBar'; bar.hidden = true;
-  bar.innerHTML = '<span id="moboStatus">● گوش می‌دم… بگو: «دیوار سرویس، یک عکس بساز»</span>' +
-    '<button type="button" id="moboDone">تمام شد</button><button type="button" id="moboStop">توقف</button>';
+  bar.innerHTML =
+    '<div id="moboHead"><img src="mobo-face.svg" alt=""><div><b>MOBO</b><span id="moboStatus">سلام خشوک، اینجام کنارت</span></div>' +
+    '<button type="button" id="moboClear" aria-label="پاک کردن گفت‌وگو">پاک کن</button>' +
+    '<button type="button" id="moboClose" aria-label="بستن MOBO">بستن</button></div>' +
+    '<div id="moboHistory" aria-live="polite"></div>' +
+    '<form id="moboForm"><input id="moboInput" type="text" autocomplete="off" ' +
+    'placeholder="با MOBO حرف بزن یا فرمان بده…" aria-label="پیام به MOBO">' +
+    '<button type="submit" id="moboSend">بفرست</button></form>' +
+    '<div id="moboActions"><button type="button" id="moboMic">میکروفن</button>' +
+    '<button type="button" id="moboDone">تمام شد</button><button type="button" id="moboStop">توقف</button></div>';
   document.body.append(btn, bar);
 
   function setStatus(t) { const el = $('#moboStatus'); if (el) el.textContent = t; }
   function flash(el) { if (!el) return; el.classList.remove('mobo-flash'); void el.offsetWidth; el.classList.add('mobo-flash'); }
   function fire(el) { if (!el) return; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); flash(el); }
+
+  const HISTORY_KEY = 'kcMoboChatV1';
+  let chatHistory = [];
+  try { chatHistory = C ? C.cleanHistory(JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]')) : []; } catch (e) {}
+  function saveHistory() {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(chatHistory.slice(-24))); } catch (e) {}
+  }
+  function renderHistory() {
+    const box = $('#moboHistory');
+    if (!box) return;
+    box.textContent = '';
+    const rows = chatHistory.slice(-8);
+    if (!rows.length) {
+      const empty = document.createElement('div');
+      empty.className = 'mobo-msg mobo-msg-bot';
+      empty.textContent = 'سلام خشوک، اینجام. از کاشی و فضا بپرس یا بگو کجا بریم؛ آفلاین هم کنارت هستم.';
+      box.appendChild(empty);
+    }
+    rows.forEach(m => {
+      const el = document.createElement('div');
+      el.className = 'mobo-msg ' + (m.role === 'user' ? 'mobo-msg-user' : 'mobo-msg-bot');
+      el.textContent = m.text;
+      box.appendChild(el);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+  function addHistory(role, text) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 600);
+    if (!clean) return;
+    const last = chatHistory[chatHistory.length - 1];
+    if (last && last.role === role && last.text === clean) return;
+    chatHistory.push({ role, text: clean });
+    chatHistory = C ? C.cleanHistory(chatHistory) : chatHistory.slice(-24);
+    saveHistory(); renderHistory();
+  }
+  function catalogContext() {
+    const items = window.kcSetarehCatalog ? window.kcSetarehCatalog.ITEMS : [];
+    return items.map(i => ({ name: i.name, companyFa: i.companyFa, size: i.size, finish: i.finish || '' }));
+  }
+  function runCompanionAction(action) {
+    if (!action) return;
+    if (action.type === 'tab') document.querySelector('[data-tab="' + action.tab + '"]')?.click();
+    else if (action.type === 'wizard') {
+      document.querySelector('[data-tab="env"]')?.click();
+      if (window.kcEnv && window.kcEnv.openWizard) window.kcEnv.openWizard();
+      else $('#homeBuildBtn')?.click();
+    } else if (action.type === 'settings') $('#btnSettings')?.click();
+    else if (action.type === 'catalog-size') {
+      document.querySelector('[data-tab="tiles"]')?.click();
+      if (window.kcEnv && window.kcEnv.setCatalogSize) window.kcEnv.setCatalogSize(action.size);
+    }
+  }
+  async function companionReply(text, voice) {
+    const online = navigator.onLine !== false &&
+      !(window.kcAuthState && window.kcAuthState().offlineOnly);
+    const local = C ? C.localReply(text, { catalog: catalogContext(), online }) : null;
+    if (local) {
+      runCompanionAction(local.action);
+      addHistory('assistant', local.text);
+      setStatus(local.text);
+      if (voice) { stopListening(); speak(local.text); }
+      return local.text;
+    }
+    setStatus('دارم فکر می‌کنم خشوک…');
+    try {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 10000);
+      const words = C ? C.norm(text).split(' ').filter(w => w.length >= 3) : [];
+      const candidates = catalogContext()
+        .filter(i => words.some(w => C.norm(i.name + ' ' + i.companyFa + ' ' + i.size).includes(w)))
+        .slice(0, 8);
+      const res = await fetch('/api/assist', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin', cache: 'no-store', signal: ctl.signal,
+        body: JSON.stringify({ query: text, history: chatHistory.slice(-9, -1),
+          context: { ...state, online: true }, candidates }),
+      }).finally(() => clearTimeout(timer));
+      const j = await res.json().catch(() => ({}));
+      if (res.ok && j.ok && j.text) {
+        const answer = String(j.text).trim().slice(0, 900);
+        addHistory('assistant', answer);
+        setStatus(answer);
+        if (voice) { stopListening(); speak(answer); }
+        return answer;
+      }
+      throw new Error('assist_unavailable');
+    } catch (e) {
+      const fallback = C ? C.localReply(text, { catalog: catalogContext(), online: false }) : null;
+      const answer = fallback ? fallback.text :
+        'الان به هوش آنلاین نمی‌رسم خشوک، ولی محلی کنارت هستم؛ اسم کاشی، سایز یا فضا رو بگو تا بچینم.';
+      if (fallback) runCompanionAction(fallback.action);
+      addHistory('assistant', answer);
+      setStatus(answer);
+      if (voice) { stopListening(); speak(answer); }
+      return answer;
+    }
+  }
 
   function applyParsed(p) {
     if (p.room) {
@@ -48,9 +155,23 @@
       .map(i => ({ id: 'cat:' + i.id, name: i.name.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)) }));
     return cat.concat(studio);
   }
-  function handle(text) {
-    const p = P.parse(text, tiles());
-    if (p.stop) { stopListening(); return; }
+  function handle(text, opts) {
+    const voice = !opts || opts.voice !== false;
+    const cleanText = String(text || '').trim();
+    if (!cleanText) return;
+    bar.hidden = false;
+    addHistory('user', cleanText);
+    const p = P.parse(cleanText, tiles());
+    if (p.stop) { stopListening(); setStatus('چشم خشوک، وایسادم.'); return; }
+    const explicitAction = p.samples || p.samplesAsk || p.aiEnhance || p.exportImage ||
+      p.uploadTile || p.uploadCompany || p.createDesign || p.nextDesign || p.rotateSurface ||
+      p.stageDecor || p.clearDecor || p.decor || p.surfaceTiles || p.finish;
+    const questionOrChat = /(؟|\?|چرا|چطور|چگونه|کدوم|بهتره|پیشنهاد|سلام|ممنون|مرسی|خسته|دلم|قهر|دلتنگ|کمک|راهنما|برو|باز کن|نشون بده|بیار|موجودی|انبار|آفلاین|فیلترشکن|فیلتر شکن)/.test(cleanText);
+    if (!explicitAction && (questionOrChat || !Object.keys(p).length)) {
+      companionReply(cleanText, voice);
+      return;
+    }
+    if (explicitAction) document.querySelector('[data-tab="env"]')?.click();
     const env = window.kcEnv;
     if (env) {
       if (p.scene) { env.setScene(p.scene); state.roomName = { bath: 'حمام', living: 'پذیرایی', kitchen: 'آشپزخانه', pool: 'استخر' }[p.scene]; }
@@ -114,6 +235,7 @@
     stopListening();
     const summary = P.summarize(state);
     setStatus(summary); bar.hidden = false;
+    addHistory('assistant', summary);
     speak(summary);
   }
 
@@ -290,11 +412,10 @@
   }
   function startListening() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    bar.hidden = false;
-    document.querySelector('[data-tab="env"]')?.click();
+    bar.hidden = false; renderHistory();
     if (!SR) { startWhisper(); return; }
     listening = true; backoff = 300;
-    setStatus('● سلام عزیزم، MOBO EMPARS گوش می‌دم… بگو: «دیوار سرویس، یک عکس بساز» و آخرش «تمام شد»');
+    setStatus('● سلام خشوک، گوش می‌دم… حرف بزن یا فرمان بده؛ آخرش «تمام شد»');
     const open = () => {
       if (!listening) return;
       rec = new SR();
@@ -348,8 +469,31 @@
       setTimeout(() => stream.getTracks().forEach(t => t.stop()), 1200);
     }
   }
-  btn.addEventListener('click', () => { unlockAudio(); if (listening) finish(); else startListening(); });
+  btn.addEventListener('click', () => {
+    unlockAudio();
+    if (listening) finish();
+    else if (!bar.hidden) { bar.hidden = true; }
+    else startListening();
+  });
+  $('#moboMic').addEventListener('click', () => { unlockAudio(); if (listening) finish(); else startListening(); });
   $('#moboDone').addEventListener('click', finish);
-  $('#moboStop').addEventListener('click', () => { stopListening(); bar.hidden = true; });
-  window.kcMobo = { handle, state, speak };
+  $('#moboStop').addEventListener('click', () => { stopListening(); setStatus('میکروفن وایساد خشوک؛ تایپ کن یا دوباره میکروفن رو بزن.'); });
+  $('#moboClose').addEventListener('click', () => { stopListening(); bar.hidden = true; });
+  $('#moboClear').addEventListener('click', () => {
+    chatHistory = []; saveHistory(); renderHistory();
+    setStatus('گفت‌وگوی قبلی از همین گوشی پاک شد خشوک.');
+  });
+  $('#moboInput').addEventListener('focus', () => { if (listening) stopListening(); });
+  $('#moboForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = $('#moboInput');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    handle(text, { voice: false });
+  });
+  renderHistory();
+  if (new URLSearchParams(location.search).get('mobo') === 'chat') bar.hidden = false;
+  window.kcMobo = { handle, state, speak, companionReply,
+    history: () => chatHistory.slice() };
 })();

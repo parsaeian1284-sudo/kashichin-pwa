@@ -13,7 +13,7 @@ test('tabbar is text-only floating glass pill with sliding bubble', () => {
   const nav = html.slice(navStart, html.indexOf('</nav>', navStart));
   assert.ok(!nav.includes('<svg'), 'no tab icons');
   assert.match(nav, /class="tb-bubble"/);
-  for (const label of ['محیط','کاشی‌ها','پیش‌نمایش','فضاها']) // v2.74: استودیو/اتاق فکر در منوی سه‌خط
+  for (const label of ['محیط','کاشی‌ها','پیش‌نمایش','فضاها']) // v2.75: استودیو/اتاق فکر در منوی سه‌خط
     assert.ok(nav.includes('<span>' + label + '</span>'), label);
   assert.match(css, /\.tabbar\{[^}]*backdrop-filter:blur\(24px\)/);
   assert.match(css, /\.tb-bubble\{[^}]*transition:transform \.5s cubic-bezier/);

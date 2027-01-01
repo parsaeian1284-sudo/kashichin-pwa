@@ -25,5 +25,5 @@ test('v2.66 wiring: company filter, wizard company catalog, exact size kept', ()
   assert.match(env,/data-company/); assert.match(env,/CAT\.bySize\(state\.catalogSize, state\.catalogCompany\)/);
   assert.match(env,/i\.company === state\.companyId/);
   assert.match(env,/state\.tileW = item\.w; state\.tileH = item\.h/);
-  assert.equal(JSON.parse(read('package.json')).version,'2.74.0');
+  assert.equal(JSON.parse(read('package.json')).version,'2.75.0');
 });
