@@ -31,6 +31,7 @@ const DP = require('../lib/design-params.js');
 const CE = require('../lib/company-env.js');
 const BRAIN = require('../lib/mobo-brain.js');
 const CF = require('../lib/cf-ai.js');
+const SV = require('../lib/scene-variants.js');
 const Q = require('../lib/cf-quota.js');
 /* نگهبان سهمیهٔ طراحی: بودجهٔ Flux ‏۸٬۹۰۰ از ۱۰٬۰۰۰ نورون روزانه؛
  * کیفیت نهایی klein-9b داخل همان بودجه، حداکثر ۲ بار در روز. */
@@ -176,10 +177,26 @@ function buildPrompt(body) {
     ? 'BUILDING FACADE SAMPLE: exterior building facade and yard wall in daylight, tile courses perfectly level and aligned across the whole facade, true tile scale, clean architectural presentation, minimal surroundings, no people, no text.'
     : '';
   const surface = 'SURFACE CONTROL (strict): each surface keeps ONLY its own assigned tile below. Never swap, merge or copy a tile from one surface to another. Unassigned surfaces stay plain and unchanged.';
+  const sd = body.surfaceDims || {};
+  const surfWm = Math.min(30, Math.max(.5, Number(sd.w) || w / 100));
+  const surfHm = Math.min(30, Math.max(.5, Number(sd.h) || h / 100));
+  const tileWcm = Number(ts.w) || 60, tileHcm = Number(ts.h) || 60;
+  const cols = Math.max(1, Math.round((surfWm * 100) / Math.max(1, tileWcm + grout)));
+  const rows = Math.max(1, Math.round((surfHm * 100) / Math.max(1, tileHcm + grout)));
+  const dimsLine = 'EXACT SURFACE DIMENSIONS: main surface ' + surfWm + '×' + surfHm +
+    ' metres; tile ' + tileWcm + '×' + tileHcm + ' cm with ' + grout + ' mm grout, so about ' +
+    cols + ' tiles across and ' + rows + ' rows on that surface. Keep every tile that true rectangular size; never stretch, squash or enlarge tiles to fill the wall.';
+  const geometryLine = 'GEOMETRY GUIDE (Roomsmith principle): the code-drawn reference and the stated dimensions define exact surface proportions, tile grid, layout, grout and camera geometry. Preserve that geometry and tile count; the image model adds only photoreal light, material, atmosphere and believable fixtures. Never let styling move walls, openings, surface boundaries or tile joints.';
+  const immersiveLine = 'IMMERSIVE 3D ENVIRONMENT PHOTO: a photorealistic spatial scene with real depth and perspective, floor and multiple walls visible together where the environment allows, believable room proportions from the stated dimensions, natural light falloff and contact shadows. It must feel like standing in the finished space, not a flat tile catalogue backdrop and not a blocky 3D model.';
   return [
     'Photorealistic photograph of this environment: ' + ((CE.env(body.environmentId)||{}).prompt || 'tiled interior') + ', ' + w + '×' + l + ' cm floor, ' + h + ' cm walls.',
-    surface, specLine, designerLine, facadeLine, staging,
-    'PRESERVE EXACTLY: room geometry, camera angle, perspective, window/door positions and every surface boundary of the reference. Reskin surfaces only — do not rebuild the room.',
+    surface, specLine, dimsLine, geometryLine, immersiveLine, designerLine, facadeLine, staging,
+    body.sceneMode === 'customer-room'
+      ? 'PRESERVE the customer room geometry, openings and surface boundaries; change only the assigned tile surfaces, light treatment and minimal staging.'
+      : body.sceneMode === 'multi-view'
+      ? 'Use the code-drawn reference as the exact geometry/layout guide for one room; render matching views of that same room, changing only camera position.'
+      : 'Use the code-drawn reference as exact tile-layout/surface-proportion guide, but rebuild a genuinely different environment, photoreal, architecture and camera composition for this sample; do not copy furniture placement or viewpoint.',
+    SV.promptFragment(body.environmentId, body.variantIndex, body.seed, body.sceneMode, body.view),
     (typeof body.roomStructure === 'string' && /^[A-Za-z0-9 ,.;:%-]+$/.test(body.roomStructure) ? body.roomStructure.slice(0, 320) : ''),
     'SURFACE MAP — apply exactly, surface by surface:',
     '  • FLOOR: ' + floor + ' — ' + finish + ', grout lines ' + grout + ' mm, visible bevel on tile edges.',
@@ -247,6 +264,8 @@ async function cloudflareMultipart(spec, img, tileImg) {
   form.append('prompt', spec.multipart.prompt);
   form.append('width', String(spec.multipart.width));
   form.append('height', String(spec.multipart.height));
+  if (spec.multipart.seed) form.append('seed', String(spec.multipart.seed));
+  if (spec.multipart.steps) form.append('steps', String(spec.multipart.steps));
   form.append('input_image_0', new Blob([Buffer.from(small.b64, 'base64')], { type: small.mime }), 'room.jpg');
   if (tileImg) {
     const t = await resizeForCloudflare(tileImg);
@@ -275,6 +294,7 @@ async function runStep(provider, role, body, img, tileImg, env, modelOverride) {
     accountId: env.CLOUDFLARE_ACCOUNT_ID,
     model: modelOverride || P.defaultModel(provider, env),
     prompt: role === 'decor' ? buildDecorPrompt(body) : buildPrompt(body),
+    seed: SV.cleanSeed(body.seed),
     mime: img.mime,
     b64: img.b64,
     tileB64: tileImg ? tileImg.b64 : '',
@@ -386,8 +406,8 @@ module.exports = async function handler(req, res) {
       missingEnv: P.missingEnvNames(env), /* فقط نام‌ها؛ مقدار کلید هرگز برنمی‌گردد */
       cloudflareConfigured: Boolean(P.keyOf('cloudflare', env)),
       roomFallback: (P.keyOf('gemini', env) && P.keyOf('cloudflare', env)) ? 'cloudflare:room+decor' : null,
-      freeQuotaFa: 'Flux رایگان Cloudflare: از ۱۰٬۰۰۰ نورون روزانه دست‌کم ۸٬۹۰۰ برای طراحی رزرو است (هر ساخت klein-4b حدود ۱۳۰ نورون)؛ کیفیت نهایی klein-9b حدود ۱٬۴۵۰ نورون و حداکثر ۲ بار در روز.',
-      finalModel: CF.modelFor('final', env),
+      freeQuotaFa: 'معمولی: Cloudflare FLUX.2 klein-4b رایگان، حدود ۱۳۰ نورون و نزدیک ۹۱ ساخت در روز. کیفیت نهایی: FLUX.2 dev رایگان، حدود ۴٬۴۰۰ نورون و حداکثر ۲ بار در روز؛ پشتیبان klein-9b. BFL/Gemini/OpenAI فقط اگر کلیدشان از قبل باشد.',
+      finalModel: CF.modelFor('final', env), finalFallbackModel: '@cf/black-forest-labs/flux-2-klein-9b',
       quota: Q.snapshot(quotaState),
       free: chain.some(s => s.provider === 'gemini' || s.provider === 'cloudflare'),
     });
@@ -419,7 +439,7 @@ module.exports = async function handler(req, res) {
   if (rateLimitHit(req, res, chain.length ? chain[0].provider : null)) return;
 
   if (!chain.length && !(body.quality === 'final' && CF.configured(env))) {
-    res.status(200).json({ ok: false, mode: 'offline', missingEnv: P.missingEnvNames(env) });
+    res.status(200).json({ ok: false, mode: 'offline', missingEnv: P.missingEnvNames(env), messageFa: 'هوش مصنوعی روی سرور تنظیم نشده است؛ کلیدهای ساخت عکس در Vercel کامل نیست.' });
     return;
   }
   if (!isImageDataUrl(body.image)) {
@@ -429,31 +449,51 @@ module.exports = async function handler(req, res) {
   const img = splitDataUrl(body.image);
   const tileImg = isImageDataUrl(body.tileImage) ? splitDataUrl(body.tileImage) : null;
 
-  /* کیفیت نهایی: یک گام klein-9b اتاق+دکور، سقف سخت ۲ بار/روز */
+  /* کیفیت نهایی v2.77: بهترین مسیرِ ازقبل‌کلیددار، بدون ثبت‌نام/پرداخت تازه.
+   * BFL FLUX.2 Pro اگر کلیدش هست؛ وگرنه Cloudflare FLUX.2 dev رایگان
+   * (قوی‌ترین نهاییِ رایگان، ~۴۴۰۰ نورون) و پشتیبانش klein-9b؛
+   * بعد Gemini و OpenAI فقط اگر کلیدشان از قبل تنظیم شده باشد. */
   if (body.quality === 'final') {
-    if (!CF.configured(env)) {
-      res.status(200).json({ ok: false, mode: 'offline', missingEnv: CF.missingEnvNames(env) });
+    const hasBfl = Boolean(P.keyOf('flux', env));
+    const hasCf = CF.configured(env);
+    const hasGemini = Boolean(P.keyOf('gemini', env));
+    const hasOpenAi = Boolean(P.keyOf('openai', env));
+    if (!hasBfl && !hasCf && !hasGemini && !hasOpenAi) {
+      res.status(200).json({ ok: false, mode: 'offline', missingEnv: CF.missingEnvNames(env),
+        messageFa: 'برای کیفیت نهایی هیچ مسیر هوش مصنوعی تنظیم نشده است؛ کیفیت معمولی را امتحان کن.' });
       return;
     }
-    const est = Q.estimate.final();
-    const gate = Q.reserve(quotaState, 'final', est);
+    const est = hasCf && !hasBfl ? Q.estimate.final() : 0;
+    const gate = Q.reserve(quotaState, 'final', Math.max(1, est));
     if (!gate.ok) {
       res.status(200).json({ ok: false, mode: 'quota', feature: 'final',
-        messageFa: 'سقف کیفیت نهایی امروز پر شد (۲ بار در روز) تا سهمیهٔ طراحی بماند؛ ساخت معمولی Flux هنوز کار می‌کند.',
+        messageFa: 'سقف کیفیت نهایی امروز پر شد (۲ بار در روز) تا سهمیهٔ طراحی بماند؛ ساخت معمولی هنوز کار می‌کند.',
         quota: gate.quota });
       return;
     }
-    const out = await runStep('cloudflare', 'room', body, img, tileImg, env,
-      CF.modelFor('final', env)).catch(e => {
-        console.error('final render error', e && e.message); return null; });
+    const attempts = [];
+    if (hasBfl) attempts.push(['flux', P.defaultModel('flux', env), 'bfl-flux-2-pro:room']);
+    if (hasCf) {
+      attempts.push(['cloudflare', CF.modelFor('final', env), 'cloudflare-flux-2-dev:room']);
+      attempts.push(['cloudflare', '@cf/black-forest-labs/flux-2-klein-9b', 'cloudflare-klein-9b:room']);
+    }
+    if (hasGemini) attempts.push(['gemini', P.defaultModel('gemini', env), 'gemini:room']);
+    if (hasOpenAi) attempts.push(['openai', P.defaultModel('openai', env), 'openai:room']);
+    let out = null, usedFinal = '';
+    for (const [provider, model, label] of attempts) {
+      out = await runStep(provider, 'room', body, img, tileImg, env, model)
+        .catch(e => { console.error('final render error', provider, e && e.message); return null; });
+      if (out) { usedFinal = label; break; }
+    }
     if (!out) {
-      Q.refund(quotaState, 'final', est);
-      res.status(200).json({ ok: false, mode: 'upstream', chain: ['cloudflare-final'] });
+      Q.refund(quotaState, 'final', Math.max(1, est));
+      res.status(200).json({ ok: false, mode: 'upstream', chain: attempts.map(a => a[2]),
+        messageFa: 'کیفیت نهایی ساخته نشد؛ برای حفظ سهمیه ساخت دیگری خودکار انجام نشد. کیفیت معمولی را امتحان کن.' });
       return;
     }
     await logGenerated(req, body, 'final');
-    res.status(200).json({ ok: true, mode: 'online', provider: 'cloudflare',
-      used: ['cloudflare-final:room+decor'], design, quality: 'final',
+    res.status(200).json({ ok: true, mode: 'online', provider: usedFinal.split(':')[0],
+      used: [usedFinal], design, quality: 'final',
       neurons: est, quota: Q.snapshot(quotaState),
       image: 'data:' + out.mime + ';base64,' + out.b64 });
     return;
@@ -512,7 +552,7 @@ module.exports = async function handler(req, res) {
           quota: Q.snapshot(quotaState) });
         return;
       }
-      res.status(200).json({ ok: false, mode: 'upstream', chain: chain.map(s => s.provider) });
+      res.status(200).json({ ok: false, mode: 'upstream', chain: chain.map(s => s.provider), messageFa: 'مدل هوش مصنوعی این بار عکس را برنگرداند؛ با محیط و زاویهٔ متفاوت دوباره تلاش کن.' });
       return;
     }
     const mime = result.mime;
@@ -522,7 +562,7 @@ module.exports = async function handler(req, res) {
       image: `data:${mime};base64,${result.b64}` });
   } catch (e) {
     console.error('render handler error', e && e.message);
-    res.status(200).json({ ok: false, mode: 'offline' });
+    res.status(200).json({ ok: false, mode: 'offline', messageFa: 'ساخت عکس روی سرور به خطا خورد؛ دوباره تلاش کن.' });
   }
 };
 

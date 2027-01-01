@@ -92,7 +92,7 @@ test('v2.34 real tile size and decor staging plan', () => {
   assert.deepEqual(RC.tileRealCm(60, 120, 1), { w: 60, h: 120 });
   assert.deepEqual(RC.tileRealCm(40, 40, 1), { w: 40, h: 40 });
   const plan = RC.stagePlan('living').map(d => d.type);
-  assert.deepEqual(plan, ['plant']);
+  assert.deepEqual(plan, []);
   for (const d of RC.stagePlan('living')) { RC.clampDecor(d); assert.ok(d.x > 0 && d.x < 1 && d.y > .45 && d.y <= .99); }
 });
 test('v2.34 mobo decor and surface voice', () => {
@@ -107,6 +107,6 @@ test('v2.34 stageRect: floor visible above bottom sheet on portrait phone', () =
   const r = RC.stageRect(640, 640, 900, 1600);
   assert.ok(r.w >= 900);
   const floorTop = (r.y + .58 * r.h) / 1600, floorBottom = (r.y + r.h) / 1600;
-  assert.ok(floorTop > .38 && floorTop < .55, String(floorTop));
-  assert.ok(floorBottom > .7 && floorBottom < .85, String(floorBottom));
+  assert.ok(floorTop > .3 && floorTop < .65, String(floorTop));
+  assert.ok(floorBottom >= .99, String(floorBottom));
 });

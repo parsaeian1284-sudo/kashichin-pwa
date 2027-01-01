@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f4ef">
 <script>
-(function(){try{localStorage.setItem('kcDark','0');}catch(e){}document.documentElement.classList.remove('dark');})();/* v2.75 فقط یک تم روز شیک */
+(function(){try{localStorage.setItem('kcDark','0');}catch(e){}document.documentElement.classList.remove('dark');})();/* v2.77 فقط یک تم روز شیک */
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
 </script>
 <meta name="description" content="EMPARS — استودیوی لوکس طراحی، چیدمان و پیش‌نمایش سه‌بعدی کاشی و سرامیک">
@@ -26,7 +26,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 </head>
 <body class="kc-simple kc-studio kc-locked">
 
-<!-- قفل ورود v2.75: حساب EMPARS (empars؛ holding هم پذیرفته می‌شود) برای گوشی شرکت + مدیر اصلی جدا -->
+<!-- قفل ورود v2.77: حساب EMPARS (empars؛ holding هم پذیرفته می‌شود) برای گوشی شرکت + مدیر اصلی جدا -->
 <div class="kc-auth-gate" id="kcAuthGate" role="dialog" aria-modal="true" aria-label="ورود به EMPARS">
   <div class="kc-auth-card">
     <div class="kc-auth-brand">
@@ -71,7 +71,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
     </span>
     <div class="brand-txt">
       <h1>هلدینگ سامان</h1>
-      <p><span dir="ltr">EMPARS</span> · <span id="appVer">v2.75</span></p>
+      <p><span dir="ltr">EMPARS</span> · <span id="appVer">v2.77</span></p>
     </div>
   </div>
   <button id="btnBack" class="more-btn" type="button" hidden>برگشت</button>
@@ -85,12 +85,14 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
   </div>
 </header>
 
-<!-- v2.75 منوی سه‌خط: ابزارهای فرعی اینجاست، نه ناوبری اصلی -->
+<!-- v2.77 منوی سه‌خط: ابزارهای فرعی اینجاست، نه ناوبری اصلی -->
 <div class="kc-menu-backdrop" id="kcMenuBackdrop" hidden></div>
 <nav class="kc-menu" id="kcMenu" role="dialog" aria-modal="true" aria-label="منوی سه‌خط" hidden>
   <div class="kc-menu-head"><b>منو</b><button type="button" id="kcMenuClose">برگشت</button></div>
   <button type="button" class="kc-menu-item" id="kcMenuPhoneAdd" data-admin-only>عکس شرکت از گوشی</button>
   <button type="button" class="kc-menu-item" id="kcMenuCatalog" data-admin-only>عکس‌های کاتالوگ</button>
+  <button type="button" class="kc-menu-item" id="kcMenuAi">عکس کاشی بده، عکس واقعی بگیر</button>
+  <button type="button" class="kc-menu-item" id="kcMenu3d">چرخیدن در فضا</button>
   <button type="button" class="kc-menu-item" data-menu-tab="room">استودیو</button>
   <button type="button" class="kc-menu-item" data-menu-tab="designer">اتاق فکر</button>
   <button type="button" class="kc-menu-item" id="kcMenuSurfaces">سطح‌ها و کاشی</button>
@@ -100,7 +102,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 
 <!-- ناوبری -->
 <nav class="tabbar" aria-label="بخش‌های اصلی"><i class="tb-bubble" aria-hidden="true"></i>
-  <button class="tb active" data-tab="env"><span>محیط</span></button>
+  <button class="tb active" data-tab="env"><span>عکس واقعی</span></button>
   <button class="tb" data-tab="tiles"><span>کاشی‌ها</span></button>
   <button class="tb" data-tab="preview"><span>پیش‌نمایش</span></button>
   <button class="tb" data-tab="spaces"><span>فضاها</span></button>
@@ -111,40 +113,59 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 
   <!-- ============ محیط واقعی v2.39: تمام‌صفحه، کف اول، بعد دکور ============ -->
   <section id="tab-env" class="tab active">
-    <div class="env-stage"><canvas id="envCanvas"></canvas>
+    <div class="env-stage"><div class="env-scene"><canvas id="envCanvas"></canvas><canvas id="roomViewerCanvas" aria-label="محیط سه‌بعدی قابل چرخش"></canvas>
       <div class="surf-picker photo-first" id="surfPicker" aria-label="انتخاب سطح روی عکس واقعی">
         <p class="photo-first-hint">۱ عکس کاشی بده · ۲ بگو کجا · ۳ تعداد عکس را انتخاب کن</p>
-        <div class="kc-home" id="kcHome">
-          <p class="kc-eyebrow">دستیار طراحی MOBO</p>
-          <h2>کاشی‌ات را کجا ببینیم؟</h2>
-          <p class="kc-sub">عکس کاشی را بده، محیط آرام را انتخاب کن؛ تعداد عکس دست خودت است.</p>
-          <button type="button" class="kc-tile" id="homeTileBtn">عکس کاشی را بده</button>
+        <div class="kc-home ai-home" id="kcHome">
+          <p class="kc-eyebrow">هوش مصنوعی EMPARS · MOBO</p>
+          <h2>عکس کاشی بده،<br>عکس واقعی بگیر</h2>
+          <p class="kc-sub">کاشی را بده، بگو کجا نصب می‌شود؛ MOBO یک فضای واقعی و متفاوت می‌سازد. بدون چرخیدن اجباری در سه‌بعدی.</p>
+          <div class="ai-sources" aria-label="عکس کاشی از کجا؟">
+            <button type="button" id="homeGalleryBtn"><b>از گالری</b><span>عکس کاشی را انتخاب کن</span></button>
+            <button type="button" id="homeCameraBtn"><b>با دوربین</b><span>همین حالا عکس بگیر</span></button>
+            <button type="button" id="homeCatalogBtn"><b>کاتالوگ شرکت</b><span>از طرح‌های آماده</span></button>
+          </div>
+          <div class="ai-selected" id="homeSelected" aria-live="polite"></div>
+          <p class="ai-env-label">کجا ببینیمش؟</p>
           <div class="kc-envs" aria-label="محیط">
-            <button type="button" data-home-env="bath-wall">دیوار سرویس</button>
-            <button type="button" data-home-env="living-floor">کف پذیرایی</button>
+            <button type="button" data-home-env="living-floor">پذیرایی و لابی</button>
+            <button type="button" data-home-env="room-wall">دیوار اتاق</button>
+            <button type="button" data-home-env="bath-wall">دیوار حمام</button>
+            <button type="button" data-home-env="bath-floor">کف حمام</button>
             <button type="button" data-home-env="kitchen">آشپزخانه</button>
-            <button type="button" data-home-env="facade">نمای ساختمان</button>
+            <button type="button" data-home-env="yard-outdoor">حیاط و روف‌گاردن</button>
             <button type="button" data-home-env="pool-inside">داخل استخر</button>
+            <button type="button" data-home-env="pool-around">دور استخر</button>
+            <button type="button" data-home-env="facade">نمای ساختمان</button>
             <button type="button" data-home-env="traditional">خانهٔ سنتی</button>
           </div>
-          <button type="button" class="kc-build" id="homeBuildBtn">قدم‌به‌قدم با MOBO بساز</button>
-          <p class="kc-note" id="homeNote">بدون فرش · دکور خیلی کم · کاشی واضح دیده می‌شود</p>
+          <button type="button" class="kc-build" id="homeBuildBtn">عکس واقعی بساز</button>
+          <button type="button" class="ai-3d-link" id="home3dBtn">چرخیدن در فضا</button>
+          <p class="kc-note" id="homeNote">پیش‌فرض فقط ۱ عکس · بدون فرش · دکور خیلی کم · کاشی واضح و با مقیاس درست</p>
         </div>
         <button type="button" class="photo-surface ps-facing" data-surface-pick="facing"><b>دیوار روبه‌رو</b><span data-surface-tile="facing">انتخاب کن</span></button>
         <button type="button" class="photo-surface ps-left" data-surface-pick="left"><b>دیوار چپ</b><span data-surface-tile="left">انتخاب کن</span></button>
         <button type="button" class="photo-surface ps-right" data-surface-pick="right"><b>دیوار راست</b><span data-surface-tile="right">انتخاب کن</span></button>
         <button type="button" class="photo-surface ps-floor" data-surface-pick="floor"><b>کف</b><span data-surface-tile="floor">انتخاب کن</span></button>
-        <button type="button" class="photo-ai" id="surfAiBtn">عکس با هوش مصنوعی بساز</button>
+        <button type="button" class="photo-ai" id="surfAiBtn">عکس واقعی بساز</button>
       </div>
       <div class="kc-wizard" id="kcWizard" hidden role="dialog" aria-modal="true" aria-label="ساخت قدم‌به‌قدم با MOBO"></div>
       <div class="sample-strip" id="sampleStrip" hidden aria-label="نمونه‌های ساخته‌شده"></div>
       <div class="env-overlay"><b>فضای واقعی</b><span id="envStatus"></span></div>
+      </div>
+      <div class="room3d-bar" id="roomViewerBar" aria-label="کنترل محیط سه‌بعدی"></div>
+      <div class="env-actions">
+        <button type="button" id="envTileBtn2">عکس کاشی</button>
+        <button type="button" id="envBuildBtn2" class="env-actions-main">عکس واقعی بساز</button>
+        <button type="button" id="env3dBtn2">چرخیدن در فضا</button>
+        <button type="button" id="envSheetBtn2">سطح‌ها</button>
+      </div>
     </div>
     <div class="env-sheet" id="envSheet">
       <button type="button" class="env-handle" id="envHandle" aria-label="باز و بسته کردن کنترل‌ها"><i></i><span id="envHandleLabel">سطح‌ها و کاشی</span></button>
       <div class="env-big env-primary">
         <button type="button" id="envTileBtn" class="btn primary"><span>عکس کاشی</span></button>
-        <button type="button" id="envBuildBtn" class="btn gold"><span>عکس بساز</span></button>
+        <button type="button" id="envBuildBtn" class="btn gold"><span>عکس واقعی بساز</span></button>
         <button type="button" id="envShareBtn" class="btn primary"><span>ذخیره / واتساپ</span></button>
       </div>
       <div class="env-sheet-body">
@@ -156,6 +177,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
             <button type="button" class="surf-card" data-surface-pick="floor"><b>کف</b><span data-surface-tile="floor">انتخاب کن</span></button>
             <button type="button" class="surf-card" data-surface-pick="left"><b>دیوار چپ</b><span data-surface-tile="left">انتخاب کن</span></button>
             <button type="button" class="surf-card" data-surface-pick="right"><b>دیوار راست</b><span data-surface-tile="right">انتخاب کن</span></button>
+            <button type="button" class="surf-card" data-surface-pick="back"><b>دیوار پشت</b><span data-surface-tile="back">انتخاب کن</span></button>
           </div>
           <p class="env-hint" id="surfSummary">سطح را انتخاب کن، بعد از کاتالوگ یا عکس کاشی بده.</p>
           <div class="env-chips">
@@ -299,6 +321,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
       </div>
     </div>
     <input type="file" id="envTileFile" accept="image/*" hidden>
+    <input type="file" id="envTileCamera" accept="image/*" capture="environment" hidden>
     <input type="file" id="envLogoFile" accept="image/*" hidden>
     <input type="file" id="envRoomFile" accept="image/*" hidden>
   </section>
@@ -494,7 +517,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
       <h2>کاشی‌های من</h2>
       <span class="sec-sub" id="tileCount"></span>
     </div>
-    <!-- v2.75: عکس شرکت از گوشی مدیر اصلی؛ برنامه با عکس پر نمی‌شود -->
+    <!-- v2.77: عکس شرکت از گوشی مدیر اصلی؛ برنامه با عکس پر نمی‌شود -->
     <section class="kc-phone-add" id="kcPhoneAdd" hidden aria-label="افزودن عکس شرکت از گوشی">
       <div class="kc-panel-head"><h3>عکس شرکت از گوشی</h3><button type="button" id="kcPhoneBack" class="kc-back-text">برگشت</button></div>
       <p class="hint">فقط چند نمونه داخل برنامه است؛ بقیه را خودت از گوشی اضافه کن. عکسِ یک کاشیِ تنها و روبه‌رو بگیر، بدون نوشته و چیز اضافه؛ رنگش دست نمی‌خورد.</p>
@@ -1095,7 +1118,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
       <button type="button" class="kc-back-text" id="abClose">برگشت</button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</b><br>نسخه v2.75</p>
+      <p class="about-txt"><b>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</b><br>نسخه v2.77</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="نام فروشگاه" maxlength="50">
@@ -1156,7 +1179,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
   </div>
 </div>
 
-<!-- v2.75 پرسش خروج: فقط در خانه، با دکمهٔ برگشت گوشی -->
+<!-- v2.77 پرسش خروج: فقط در خانه، با دکمهٔ برگشت گوشی -->
 <div id="kcExitDialog" class="kc-exit" hidden role="alertdialog" aria-modal="true" aria-labelledby="kcExitTitle" aria-describedby="kcExitText">
   <div class="kc-exit-card">
     <h2 id="kcExitTitle">از EMPARS خارج می‌شوی؟</h2>
@@ -1203,6 +1226,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 <script defer src="lib/design-params.js"></script>
 <script defer src="lib/design-tools.js"></script>
 <script defer src="lib/company-env.js"></script>
+<script defer src="lib/scene-variants.js"></script>
+<script defer src="room-viewer.js"></script>
 <script defer src="lib/surface-assign.js"></script>
 <script defer src="lib/room-detect.js"></script>
 <script defer src="lib/mobo-brain.js"></script>

@@ -30,7 +30,7 @@ test('assign per surface, panels distinct for AI', () => {
 test('quads derived from floor; bath wall split; hit test', () => {
   const living = { floor: [[0, .6], [1, .58], [1, 1], [0, 1]], wall: null };
   const q = SA.quadsForScene(living);
-  for (const s of SA.SURFACES) assert.equal(q[s].length, 1, s);
+  for (const s of ['facing','left','right','floor']) assert.equal(q[s].length, 1, s); assert.deepEqual(q.back, []);
   assert.equal(SA.hitSurface(living, .5, .3), 'facing');
   assert.equal(SA.hitSurface(living, .08, .35), 'left');
   assert.equal(SA.hitSurface(living, .92, .35), 'right');
@@ -67,5 +67,5 @@ test('clean first screen, tap surface instant, research documented', () => {
   const doc = read('docs/SURFACE-VISUALIZER-RESEARCH-fa.md');
   for (const name of ['Roomvo', 'Floor & Decor', 'Marazzi', 'Coohom', 'Floori'])
     assert.ok(doc.includes(name), name);
-  assert.equal(JSON.parse(read('package.json')).version, '2.75.0');
+  assert.equal(JSON.parse(read('package.json')).version, '2.77.0');
 });

@@ -65,15 +65,15 @@ test('v2.38 quota guard: whisper/chat/search/moondream hard caps + refund + UTC 
   assert.match(Q.counterTextFa(Q.addUsage(null, 'design', 130)), /۸٬۹۰۰|8900|رزرو/);
 });
 
-test('v2.38 quota guard: final klein-9b max 2/day inside design budget', () => {
+test('v2.38 quota guard: final FLUX.2 dev max 2/day inside design budget', () => {
   const st = Q.createState();
   assert.ok(Q.reserve(st, 'final', Q.estimate.final()).ok);
   assert.ok(Q.reserve(st, 'final', Q.estimate.final()).ok);
   assert.equal(Q.reserve(st, 'final', Q.estimate.final()).ok, false);
   const snap = Q.snapshot(st);
-  assert.equal(snap.features.final.used, 2900);
-  assert.equal(snap.features.design.used, 2900, 'final counts inside design, not twice');
-  assert.equal(snap.usedToday, 2900);
+  assert.equal(snap.features.final.used, 8800);
+  assert.equal(snap.features.design.used, 8800, 'final counts inside design, not twice');
+  assert.equal(snap.usedToday, 8800);
 });
 
 test('v2.38 cf-ai builders/parsers: whisper, moondream, bge-m3, chat', () => {
@@ -91,7 +91,7 @@ test('v2.38 cf-ai builders/parsers: whisper, moondream, bge-m3, chat', () => {
   assert.deepEqual(CF.parseEmbed({ success: true, result: { data: [[1, 0], [0, 1]] } }), [[1, 0], [0, 1]]);
   assert.equal(CF.parseChat({ success: true, result: { response: 'سلام' } }), 'سلام');
   assert.equal(CF.parseChat({ success: true, result: { choices: [{ message: { content: 'درود' } }] } }), 'درود');
-  assert.equal(CF.modelFor('final', {}), '@cf/black-forest-labs/flux-2-klein-9b');
+  assert.equal(CF.modelFor('final', {}), '@cf/black-forest-labs/flux-2-dev');
   assert.deepEqual(CF.missingEnvNames({}), ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']);
 });
 
@@ -199,7 +199,7 @@ test('v2.38 assist: Cloudflare chat fallback when Groq missing/fails', async () 
   });
 });
 
-test('v2.38 render final quality: klein-9b once, third blocked by quota', async () => {
+test('v2.38 render final quality: FLUX.2 dev once, third blocked by quota', async () => {
   await withEnv(CF_ENV, async () => {
     const sharp = require('sharp');
     const jpg = await sharp({ create: { width: 64, height: 64, channels: 3,
@@ -222,7 +222,7 @@ test('v2.38 render final quality: klein-9b once, third blocked by quota', async 
         await handler({ method: 'POST',
           headers: { cookie: AUTH_COOKIE, 'content-length': '100', 'x-forwarded-for': '10.0.0.9' + i }, body }, res);
         assert.equal(res.body.ok, true, JSON.stringify(res.body).slice(0, 200));
-        assert.equal(res.body.neurons, 1450);
+        assert.equal(res.body.neurons, 4400);
       }
       const third = mockRes();
       await handler({ method: 'POST',
@@ -230,7 +230,7 @@ test('v2.38 render final quality: klein-9b once, third blocked by quota', async 
       assert.equal(third.body.ok, false);
       assert.equal(third.body.mode, 'quota');
       assert.equal(urls.length, 2, 'third final never reaches Cloudflare');
-      assert.ok(urls.every(u => u.includes('flux-2-klein-9b')));
+      assert.ok(urls.every(u => u.includes('flux-2-dev')));
     } finally { global.fetch = realFetch; }
   });
 });

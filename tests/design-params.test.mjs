@@ -32,17 +32,17 @@ test('design-params: presets are complete and decor density maps', () => {
   assert.match(frag, /turquoise/);
 });
 
-test('chain: Gemini room then Flux decor together, OpenAI fallback', () => {
+test('chain: best already-keyed route, no signup required', () => {
   const both = { GEMINI_API_KEY: 'g', BFL_API_KEY: 'b', OPENAI_API_KEY: 'o' };
   assert.deepEqual(P.chainFor(both, 'auto', true),
-    [{ provider: 'gemini', role: 'room' }, { provider: 'flux', role: 'decor' }]);
+    [{ provider: 'gemini', role: 'room' }]);
   assert.deepEqual(P.chainFor(both, 'auto', false), [{ provider: 'gemini', role: 'room' }]);
-  assert.deepEqual(P.chainFor({ BFL_API_KEY: 'b' }, 'auto', true), [{ provider: 'flux', role: 'decor' }]);
+  assert.deepEqual(P.chainFor({ BFL_API_KEY: 'b' }, 'auto', true), [{ provider: 'flux', role: 'room' }]);
   assert.deepEqual(P.chainFor({ OPENAI_API_KEY: 'o' }, 'auto', true), [{ provider: 'openai', role: 'room' }]);
   assert.deepEqual(P.chainFor({}, 'auto', true), []);
   assert.deepEqual(P.chainFor(both, 'flux', true), [{ provider: 'flux', role: 'decor' }]);
   assert.deepEqual(P.chainFor(both, 'gemini', true), [{ provider: 'gemini', role: 'room' }]);
-  assert.equal(P.fallbackFor(both, ['gemini']), 'openai');
+  assert.equal(P.fallbackFor(both, ['gemini']), 'flux');
   assert.deepEqual(P.missingEnvNames({}), ['GEMINI_API_KEY', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN']);
   assert.deepEqual(P.missingEnvNames(both), []);
 });

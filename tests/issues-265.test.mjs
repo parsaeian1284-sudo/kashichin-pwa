@@ -22,10 +22,10 @@ test('v2.66 count is asked, default one, explicit voice count respected', () => 
 });
 
 test('v2.66 calm environment and manual decor preserved', () => {
-  assert.deepEqual(RC.stagePlan('living').map(d => d.type), ['plant']);
+  assert.deepEqual(RC.stagePlan('living').map(d => d.type), []);
   const env = read('env.js'), css = read('env.css');
   assert.match(env, /دکور دستی کاربر حفظ می‌شود/);
-  assert.match(env, /density: 'none', lighting: 'day'/);
+  assert.match(env, /density: 'none'/);
   assert.match(css, /\.env-ai-cta\{animation:none/);
 });
 

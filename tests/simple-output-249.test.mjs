@@ -9,11 +9,11 @@ const R = require('../api/render.js');
 
 test('v2.49 simple output: no rug, very minimal decor, tile hero', () => {
   assert.equal(DP.DEFAULTS.density, 'light');
-  assert.deepEqual(DP.decorFor(null), ['plant']);
+  assert.deepEqual(DP.decorFor(null), []);
   for (const p of DP.PRESETS) assert.equal(p.design.density, 'light', p.id);
   for (const k of Object.keys(DP.DENSITY)) assert.ok(!DP.decorFor({density:k}).includes('rug'), k);
-  assert.deepEqual(RC.stagePlan('living').map(d=>d.type), ['plant']);
-  assert.deepEqual(RC.stagePlan('bath').map(d=>d.type), ['plant']);
+  assert.deepEqual(RC.stagePlan('living').map(d=>d.type), []);
+  assert.deepEqual(RC.stagePlan('bath').map(d=>d.type), []);
   const frag = DP.promptFragment(null);
   assert.match(frag, /tile is the hero/); assert.match(frag, /mostly uncovered/); assert.match(frag, /NO rug/);
   const prompt = R._internals.buildPrompt({panels:{floor:'x'},room:{},design:{},decorItems:[{type:'rug',x:.5,y:.8}]});

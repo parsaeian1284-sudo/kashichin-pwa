@@ -20,6 +20,6 @@ test('wiring: brain panel, samples use proposals, render quality, version',()=>{
  assert.match(read('index.html'),/id="moboBrain"/); assert.match(read('index.html'),/lib\/mobo-brain\.js/);
  assert.match(read('env.js'),/proposeDesigns/); assert.match(read('env.js'),/brain\.proposals/);
  assert.match(read('mobo.js'),/proposeDesigns/); assert.match(read('api/render.js'),/qualityFragment/);
- assert.equal(JSON.parse(read('package.json')).version,'2.75.0');
- assert.match(read('sw.js'),/empars-v2.75/);
+ assert.equal(JSON.parse(read('package.json')).version,'2.77.0');
+ assert.match(read('sw.js'),/empars-v2.77/);
 });

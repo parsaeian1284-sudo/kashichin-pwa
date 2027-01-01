@@ -24,7 +24,7 @@ test('exactly three big primary actions', () => {
   const buttons = primary.match(/<button/g) || [];
   assert.equal(buttons.length, 3);
   assert.match(primary, /id="envTileBtn"[^>]*><span>عکس کاشی<\/span>/);
-  assert.match(primary, /id="envBuildBtn"[^>]*><span>عکس بساز<\/span>/);
+  assert.match(primary, /id="envBuildBtn"[^>]*><span>عکس واقعی بساز<\/span>/);
   assert.match(primary, /id="envShareBtn"[^>]*><span>ذخیره \/ واتساپ<\/span>/);
   assert.ok(!primary.includes('<svg'), 'primary actions are typography only');
   assert.match(env, /buildBtn\.addEventListener\('click'.*askSampleCount\(\)/);

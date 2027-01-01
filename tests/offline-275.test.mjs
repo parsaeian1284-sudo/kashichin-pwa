@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-test('v2.75 offline: one failed precache file cannot kill SW install', () => {
+test('v2.77 offline: one failed precache file cannot kill SW install', () => {
   const sw = read('sw.js');
-  assert.match(sw, /empars-v2\.75/);
+  assert.match(sw, /empars-v2\.77/);
   assert.match(sw, /Promise\.allSettled\(ASSETS\.map/);
   assert.doesNotMatch(sw, /addAll\(ASSETS\)/);
   assert.match(sw, /caches\.match\('\.\/index\.html'\)/);
@@ -13,7 +13,7 @@ test('v2.75 offline: one failed precache file cannot kill SW install', () => {
   assert.match(sw, /empars-room-detect-v1/);
 });
 
-test('v2.75 offline: cached login opens locally, server session stays separate', () => {
+test('v2.77 offline: cached login opens locally, server session stays separate', () => {
   const auth = read('auth.js');
   assert.doesNotMatch(auth, /OFFLINE_GRACE_MS|offlineUntil|۳۰ روز/);
   assert.match(auth, /if \(c && c\.role\) return c;/);
@@ -25,8 +25,8 @@ test('v2.75 offline: cached login opens locally, server session stays separate',
   assert.doesNotMatch(auth, /localStorage.*password/i);
 });
 
-test('v2.75 offline: SW registers early from index', () => {
+test('v2.77 offline: SW registers early from index', () => {
   const html = read('index.html');
   assert.ok(html.indexOf("serviceWorker.register('sw.js')") < html.indexOf('</head>'));
-  assert.match(html, /id="appVer">v2\.75/);
+  assert.match(html, /id="appVer">v2\.77/);
 });

@@ -1,4 +1,4 @@
-/* v2.75 عکس شرکت از گوشی مدیر اصلی؛ برنامه با عکس پر نمی‌شود */
+/* v2.77 عکس شرکت از گوشی مدیر اصلی؛ برنامه با عکس پر نمی‌شود */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -64,7 +64,7 @@ test('three-line menu holds secondary (no stock); bottom nav is clean text-only 
   assert.match(menu, /Escape/);
   const nav = html.slice(html.indexOf('<nav class="tabbar"'), html.indexOf('</nav>', html.indexOf('<nav class="tabbar"')));
   assert.doesNotMatch(nav, /<svg|<img/);
-  for (const core of ['محیط', 'کاشی‌ها', 'پیش‌نمایش', 'فضاها']) assert.ok(nav.includes(core), core);
+  for (const core of ['عکس واقعی', 'کاشی‌ها', 'پیش‌نمایش', 'فضاها']) assert.ok(nav.includes(core), core);
   for (const secondary of ['استودیو', 'اتاق فکر', 'موجودی']) assert.ok(!nav.includes(secondary), secondary);
   assert.doesNotMatch(css, /stock/);
   assert.match(read('sw.js'), /menu\.js/);

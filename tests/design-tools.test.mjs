@@ -56,7 +56,7 @@ test('v2.37 compare pair + whatsapp text/url', () => {
   assert.match(DT.whatsappUrl(t), /^https:\/\/wa\.me\/\?text=/);
 });
 
-test('v2.37 render: Gemini 429 -> Cloudflare room+decor in one step', async () => {
+test('v2.77 render: free Cloudflare klein-4b first, Gemini untouched', async () => {
   const sharp = require('sharp');
   const jpg = await sharp({ create: { width: 64, height: 64, channels: 3,
     background: { r: 200, g: 190, b: 170 } } }).jpeg().toBuffer();
@@ -87,9 +87,9 @@ test('v2.37 render: Gemini 429 -> Cloudflare room+decor in one step', async () =
         decorItems: [{ type: 'plant', x: .2, y: .8 }], design: { engine: 'auto' },
         panels: { floor: 'tile' }, room: { W: 3.5, L: 4, H: 2.7 } } }, res);
     assert.equal(res.body.ok, true, JSON.stringify(res.body));
-    assert.deepEqual(res.body.used, ['cloudflare:room+decor']);
+    assert.deepEqual(res.body.used, ['cloudflare:room']);
     assert.equal(calls.filter(u => u.includes('cloudflare')).length, 1,
-      'decor step must not repeat after room+decor fallback');
+      'one klein-4b step only');
   } finally {
     global.fetch = realFetch;
     for (const k of ['GEMINI_API_KEY', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'])

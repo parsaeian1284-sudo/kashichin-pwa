@@ -44,7 +44,7 @@ test('v2.63 MOBO hears «کاشی فلان شرکت»', () => {
 
 test('v2.63 wiring: wizard asks company, spec and server brief carry it', () => {
   const env = read('env.js'), mobo = read('mobo.js'), api = read('api/render.js');
-  assert.match(env, /کاشی کدام شرکت است؟/);
+  assert.match(env, /شرکت کاشی \(اختیاری\)/);
   assert.match(env, /data-wz-company/);
   assert.match(env, /MOBO می‌داند:/);
   assert.match(env, /companyUseEn/);
@@ -54,7 +54,7 @@ test('v2.63 wiring: wizard asks company, spec and server brief carry it', () => 
   // سرور اطلاعات شرکت را از فهرست سفید خودش می‌گیرد، نه متن مرورگر
   assert.match(api, /CE\.designerInfo\(body\.companyId \|\| ts\.companyId\)/);
   assert.match(api, /DESIGNER BRIEF FROM MOBO/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.75.0');
-  assert.match(read('sw.js'), /empars-v2.75/);
-  assert.match(read('index.html'), /id="appVer">v2.75</);
+  assert.equal(JSON.parse(read('package.json')).version, '2.77.0');
+  assert.match(read('sw.js'), /empars-v2.77/);
+  assert.match(read('index.html'), /id="appVer">v2.77</);
 });

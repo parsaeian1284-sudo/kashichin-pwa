@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var pages = [
-    ['env', 'روی فضای واقعی ببین'],
+    ['ai', 'عکس کاشی بده، عکس واقعی بگیر'],
     ['tiles', 'کاشی‌ها'],
     ['spaces', 'فضاها'],
     ['room', 'استودیو'],
@@ -16,7 +16,7 @@
       (f ? ' fill="currentColor"' : '') + '/>';
   };
   var icons = {
-    env: d(16, 16, 13) + d(16, 16, 6, 1),
+    ai: d(16, 16, 13) + d(16, 16, 6, 1),
     tiles: d(16, 8, 6, 1) + d(8, 16, 6) + d(24, 16, 6) + d(16, 24, 6),
     spaces: d(16, 16, 13) + d(16, 21, 8),
     room: d(10, 10, 7) + d(22, 10, 7, 1) + d(16, 21, 8),
@@ -48,12 +48,16 @@
   function hide() {
     hub.hidden = true;
     document.body.classList.remove('kc-hub-open');
+    if (typeof moveTabBubble === 'function') requestAnimationFrame(moveTabBubble);
   }
   hub.addEventListener('click', function (e) {
     var b = e.target.closest('[data-go]');
     if (!b) return;
     hide();
-    if (typeof switchTab === 'function') switchTab(b.dataset.go);
+    if (b.dataset.go === 'ai') {
+      if (typeof switchTab === 'function') switchTab('env');
+      setTimeout(function () { if (window.kcEnv && kcEnv.openAiFlow) kcEnv.openAiFlow(); }, 30);
+    } else if (typeof switchTab === 'function') switchTab(b.dataset.go);
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !hub.hidden) hide();

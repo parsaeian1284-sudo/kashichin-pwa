@@ -26,5 +26,5 @@ test('v2.66 no fake alike texture and reference not recompressed',()=>{
  const env=read('env.js'),studio=read('studio.css');
  assert.match(env,/عکس ندارد/);assert.match(env,/مرجع اصلی دوباره فشرده نمی‌شود/);
  assert.match(env,/state\.tileData = item\.img/);assert.doesNotMatch(studio,/#envCanvas\{filter:brightness/);
- assert.equal(JSON.parse(read('package.json')).version,'2.75.0');
+ assert.equal(JSON.parse(read('package.json')).version,'2.77.0');
 });

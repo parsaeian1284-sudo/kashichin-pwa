@@ -13,13 +13,13 @@ test('say environment, get several samples',()=>{
 });
 test('core flow wired: upload tile, environment, AI samples strip',()=>{
  const idx=read('index.html'),env=read('env.js'),mobo=read('mobo.js'),css=read('studio.css');
- assert.match(idx,/۱ عکس کاشی بده/); assert.match(idx,/عکس با هوش مصنوعی بساز/);
+ assert.match(idx,/۱ عکس کاشی بده/); assert.match(idx,/عکس واقعی بساز/);
  assert.match(idx,/id="sampleStrip"/); assert.match(idx,/id="envTileBtn"/);
  assert.match(env,/SAMPLE_VARIANTS/); assert.match(env,/askSampleCount\(\)/); assert.doesNotMatch(env,/generateSamples\(3\)/);
  for(const s of ['straight','brick','herringbone']) assert.ok(env.includes(s),s);
  assert.match(env,/offlineSamples/); assert.match(mobo,/p\.environmentId/); assert.match(mobo,/generateSamples/);
  assert.match(css,/\.sample-strip/);
- assert.equal(JSON.parse(read('package.json')).version,'2.75.0');
+ assert.equal(JSON.parse(read('package.json')).version,'2.77.0');
 });
 test('building facade samples carry size and specs',()=>{
  const p=P.parse('نمای ساختمان سایز شصت در صد و بیست چند نمونه بساز',[]);

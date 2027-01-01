@@ -8,16 +8,16 @@ const R = require('../api/render.js');
 
 const CF = { CLOUDFLARE_ACCOUNT_ID: 'acc123', CLOUDFLARE_API_TOKEN: 'tok' };
 
-test('chain: Gemini room then free Cloudflare Flux decor; BFL only fallback', () => {
+test('chain: free Cloudflare klein-4b room first; Gemini/BFL only fallback', () => {
   assert.deepEqual(P.chainFor({ GEMINI_API_KEY: 'g', ...CF, BFL_API_KEY: 'b' }, 'auto', true),
-    [{ provider: 'gemini', role: 'room' }, { provider: 'cloudflare', role: 'decor' }]);
+    [{ provider: 'cloudflare', role: 'room' }]);
   assert.deepEqual(P.chainFor({ GEMINI_API_KEY: 'g', BFL_API_KEY: 'b' }, 'auto', true),
-    [{ provider: 'gemini', role: 'room' }, { provider: 'flux', role: 'decor' }]);
+    [{ provider: 'gemini', role: 'room' }]);
   assert.deepEqual(P.chainFor(CF, 'flux', true), [{ provider: 'cloudflare', role: 'decor' }]);
   assert.deepEqual(P.chainFor(CF, 'auto', false), [{ provider: 'cloudflare', role: 'room' }]);
   /* نصف تنظیم = خاموش */
   assert.deepEqual(P.chainFor({ CLOUDFLARE_ACCOUNT_ID: 'a' }, 'auto', true), []);
-  assert.equal(P.fallbackFor({ ...CF, BFL_API_KEY: 'b' }, ['gemini']), 'cloudflare');
+  assert.equal(P.fallbackFor({ ...CF, BFL_API_KEY: 'b' }, ['gemini']), 'flux');
   assert.deepEqual(P.missingEnvNames({ GEMINI_API_KEY: 'g', CLOUDFLARE_ACCOUNT_ID: 'a' }),
     ['CLOUDFLARE_API_TOKEN']);
   assert.deepEqual(P.missingEnvNames({ GEMINI_API_KEY: 'g', ...CF }), []);

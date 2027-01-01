@@ -6,7 +6,7 @@
  * نمی‌شوند تا نصب سرویس‌ورکر چند صد کیلوبایت ترافیک مصرف نکند؛ بعد از
  * اولین استفاده، همان fetch handler معمولی آن‌ها را کش می‌کند (آفلاینِ
  * بعد از اولین استفاده). */
-const CACHE = 'empars-v2.75-r2';
+const CACHE = 'empars-v2.77-r1';
 const ASSETS = [
   './',
   './index.html',
@@ -29,6 +29,8 @@ const ASSETS = [
   './lib/design-params.js',
   './lib/design-tools.js',
   './lib/company-env.js',
+  './lib/scene-variants.js',
+  './room-viewer.js',
   './lib/cf-quota.js',
   './lib/semantic.js',
   './mobo.css',

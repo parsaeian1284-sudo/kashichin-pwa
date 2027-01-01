@@ -1584,8 +1584,9 @@ function moveTabBubble() {
   const bar = document.querySelector('.tabbar'), bub = bar && bar.querySelector('.tb-bubble');
   const act = bar && bar.querySelector('.tb.active');
   if (!bub || !act || !act.offsetWidth) return;
-  bub.style.width = act.offsetWidth + 'px';
-  bub.style.transform = 'translateX(' + act.offsetLeft + 'px)';
+  const br = bar.getBoundingClientRect(), ar = act.getBoundingClientRect();
+  bub.style.width = ar.width + 'px';
+  bub.style.transform = 'translateX(' + (ar.left - br.left) + 'px)';
 }
 let _tabHistory=['env'],_tabBack=false;
 function switchTab(name) {

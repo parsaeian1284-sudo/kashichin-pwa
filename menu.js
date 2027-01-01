@@ -50,6 +50,16 @@
       if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 120);
   });
+  var ai = $('kcMenuAi');
+  if (ai) ai.addEventListener('click', function () {
+    close(); go('env');
+    setTimeout(function () { if (window.kcEnv && kcEnv.openAiFlow) kcEnv.openAiFlow(); }, 30);
+  });
+  var room3d = $('kcMenu3d');
+  if (room3d) room3d.addEventListener('click', function () {
+    close(); go('env');
+    setTimeout(function () { if (window.kcEnv && kcEnv.open3d) kcEnv.open3d(); }, 30);
+  });
   $('kcMenuSurfaces').addEventListener('click', function () {
     close(); go('env');
     var more = $('btnMore'); if (more) more.click();

@@ -65,7 +65,7 @@ html.dark #moboBtn{color:#ffd970;border-color:rgba(242,201,76,.85);
 #moboStop{background:rgba(255,255,255,.16)!important;color:#fff6df!important;border:1px solid rgba(255,233,168,.5)}
 @media (prefers-reduced-motion:reduce){#moboBtn{animation:none}}
 
-/* v2.75: MOBO همراه گفت‌وگو، بدون بستن راه صفحه */
+/* v2.76: MOBO همراه گفت‌وگو، بدون بستن راه صفحه */
 #moboBar{inset-inline:12px;bottom:calc(148px + env(safe-area-inset-bottom,0px));
   display:flex;flex-direction:column;align-items:stretch;gap:9px;
   max-height:min(58dvh,520px);padding:12px}

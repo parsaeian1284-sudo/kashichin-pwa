@@ -2,10 +2,10 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import fs
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('v2.63 prompt structure: upload room style surface variations results',()=>{
  const idx=read('index.html'),env=read('env.js'),css=read('studio.css');
- for(const id of ['homeTileBtn','homeBuildBtn','envStyle','envGallery','envShareBtn']) assert.ok(idx.includes(`id="${id}"`),id);
+ for(const id of ['homeGalleryBtn','homeBuildBtn','envStyle','envGallery','envShareBtn']) assert.ok(idx.includes(`id="${id}"`),id);
  assert.match(env,/openResultPreview/); assert.match(env,/data-fav/); assert.match(env,/kc-rm-range/);
  assert.match(env,/دانلود عکس/); assert.match(css,/kc-result-modal/);
- assert.equal(JSON.parse(read('package.json')).version,'2.75.0');
- assert.match(read('sw.js'),/empars-v2.75/);
+ assert.equal(JSON.parse(read('package.json')).version,'2.77.0');
+ assert.match(read('sw.js'),/empars-v2.77/);
  assert.doesNotMatch(idx,/kcDark','1'/);
 });
