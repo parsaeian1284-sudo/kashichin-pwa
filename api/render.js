@@ -133,9 +133,29 @@ function buildDecorPrompt(body) {
   ].join('\n');
 }
 
+/* v2.78 مقیاس دقیق: بند میلی‌متر است، نه سانتی‌متر؛ ستون/ردیف کامل + برش */
+function tileGrid(body) {
+  const ts = body.tileSpec || {}, sd = body.surfaceDims || {}, room = body.room || {};
+  const surfWm = Math.min(30, Math.max(.5, Number(sd.w) || Number(room.W) || 3));
+  const surfHm = Math.min(30, Math.max(.5, Number(sd.h) || Number(room.H) || 2.7));
+  const tileWcm = Math.max(5, Number(ts.w) || 60), tileHcm = Math.max(5, Number(ts.h) || 60);
+  const groutCm = Math.max(0, Number(body.groutMm) || 0) / 10;
+  const axis = (surfM, tileCm) => {
+    const surfCm = surfM * 100, pitch = tileCm + groutCm;
+    const full = Math.max(0, Math.floor((surfCm + groutCm) / pitch));
+    const used = full ? full * tileCm + (full - 1) * groutCm : 0;
+    const cutCm = Math.max(0, surfCm - used - (full ? groutCm : 0));
+    return { full, cutCm: Math.round(cutCm * 10) / 10, total: full + (cutCm > 1 ? 1 : 0) };
+  };
+  return { surfWm, surfHm, tileWcm, tileHcm, groutCm, cols: axis(surfWm, tileWcm), rows: axis(surfHm, tileHcm) };
+}
+function gridWords(g) {
+  const part = (a, noun) => a.total + ' ' + noun + ' (' + a.full + ' full' + (a.cutCm > 1 ? ' + 1 cut tile about ' + a.cutCm + ' cm' : '') + ')';
+  return part(g.cols, 'columns across') + ' and ' + part(g.rows, 'rows');
+}
 function buildPrompt(body) {
   const tileNote = isImageDataUrl(body.tileImage)
-    ? ' The SECOND reference image is the exact tile face the customer chose: reproduce that exact tile pattern, colour and veining on floor and walls, tiled naturally with grout; do not invent a different tile.'
+    ? 'TILE FIDELITY LOCK — REFERENCE ORDER: FIRST reference image is a deterministic tiled surface built from the customer tile photo at exact scale; SECOND is the single exact tile face; THIRD, if present, is only the room/geometry guide. The tile is the product being sold and outranks styling. Copy the FIRST and SECOND references exactly on every assigned surface: same base colour, same pattern, same veining, same contrast and same tile proportions. Do NOT recolour, lighten, whiten, blue-shift, gold-shift, marble-ize, simplify or replace it with a similar tile. If styling conflicts with tile fidelity, styling loses.'
     : (body.tileName ? ' Tile design: ' + cleanLabel(body.tileName) + '.' : '');
   const p = body.panels || {};
   const room = body.room || {};
@@ -177,18 +197,14 @@ function buildPrompt(body) {
     ? 'BUILDING FACADE SAMPLE: exterior building facade and yard wall in daylight, tile courses perfectly level and aligned across the whole facade, true tile scale, clean architectural presentation, minimal surroundings, no people, no text.'
     : '';
   const surface = 'SURFACE CONTROL (strict): each surface keeps ONLY its own assigned tile below. Never swap, merge or copy a tile from one surface to another. Unassigned surfaces stay plain and unchanged.';
-  const sd = body.surfaceDims || {};
-  const surfWm = Math.min(30, Math.max(.5, Number(sd.w) || w / 100));
-  const surfHm = Math.min(30, Math.max(.5, Number(sd.h) || h / 100));
-  const tileWcm = Number(ts.w) || 60, tileHcm = Number(ts.h) || 60;
-  const cols = Math.max(1, Math.round((surfWm * 100) / Math.max(1, tileWcm + grout)));
-  const rows = Math.max(1, Math.round((surfHm * 100) / Math.max(1, tileHcm + grout)));
-  const dimsLine = 'EXACT SURFACE DIMENSIONS: main surface ' + surfWm + '×' + surfHm +
-    ' metres; tile ' + tileWcm + '×' + tileHcm + ' cm with ' + grout + ' mm grout, so about ' +
-    cols + ' tiles across and ' + rows + ' rows on that surface. Keep every tile that true rectangular size; never stretch, squash or enlarge tiles to fill the wall.';
+  const g = tileGrid(body);
+  const dimsLine = 'EXACT TILE GRID (count it, do not approximate): main surface ' + g.surfWm + '×' + g.surfHm +
+    ' metres; each tile exactly ' + g.tileWcm + '×' + g.tileHcm + ' cm with ' + grout + ' mm grout. That is exactly ' +
+    gridWords(g) + ' on that surface. Draw that many tile columns and rows in perspective; never merge tiles, never enlarge a tile to fill space, never stretch or squash the rectangle.';
   const geometryLine = 'GEOMETRY GUIDE (Roomsmith principle): the code-drawn reference and the stated dimensions define exact surface proportions, tile grid, layout, grout and camera geometry. Preserve that geometry and tile count; the image model adds only photoreal light, material, atmosphere and believable fixtures. Never let styling move walls, openings, surface boundaries or tile joints.';
   const immersiveLine = 'IMMERSIVE 3D ENVIRONMENT PHOTO: a photorealistic spatial scene with real depth and perspective, floor and multiple walls visible together where the environment allows, believable room proportions from the stated dimensions, natural light falloff and contact shadows. It must feel like standing in the finished space, not a flat tile catalogue backdrop and not a blocky 3D model.';
   return [
+    tileNote,
     'Photorealistic photograph of this environment: ' + ((CE.env(body.environmentId)||{}).prompt || 'tiled interior') + ', ' + w + '×' + l + ' cm floor, ' + h + ' cm walls.',
     surface, specLine, dimsLine, geometryLine, immersiveLine, designerLine, facadeLine, staging,
     body.sceneMode === 'customer-room'
@@ -205,9 +221,9 @@ function buildPrompt(body) {
     '  • FAR WALL: ' + back + '.',
     'Requirements: physically correct perspective and shadows, crisp grout joints of even width, subtle specular highlights,',
     'soft contact shadows at the wall-floor junction, no people, no text, no watermarks.',
-    DP.promptFragment(design),
+    DP.promptFragment(design, { tileFidelity: isImageDataUrl(body.tileImage) }),
     BRAIN.qualityFragment({ tile: { name: ts.name || body.tileName, w: ts.w, h: ts.h, finish: ts.finish }, envId: body.environmentId, company: co }),
-    'The result must look like a finished room photographed by a professional, not like a 3D preview.' + tileNote,
+    'The result must look like a finished room photographed by a professional, not like a 3D preview. Final check before output: tile colour/pattern must match reference 1 and 2, and the visible grid must match the exact column/row count above.',
   ].join('\n');
 }
 
@@ -253,42 +269,98 @@ async function resizeForCloudflare(img) {
   try { sharp = require('sharp'); } catch (e) { return size ? null : img; }
   const out = await sharp(buf)
     .resize({ width: CF_MAX, height: CF_MAX, fit: 'inside', withoutEnlargement: true })
-    .jpeg({ quality: 88 }).toBuffer();
+    .jpeg({ quality: 94 }).toBuffer();
   return { mime: 'image/jpeg', b64: out.toString('base64') };
 }
-/* multipart کلادفلر: prompt + input_image_0 (صحنه) + input_image_1 (کاشی، فقط گام اتاق) */
-async function cloudflareMultipart(spec, img, tileImg) {
-  const small = await resizeForCloudflare(img);
-  if (!small) return null;
+/* v2.78 مرجع اصلی: سطحِ چیده‌شده با خود عکس کاشی، در مقیاس دقیق.
+ * مدل دیگر لازم نیست طرح را از یک کاشی کوچک حدس بزند؛ همان سطح را
+ * فوتورئال می‌کند. خروجی حداکثر 511px (سقف ورودی Cloudflare). */
+const surfaceRefCache = new WeakMap();
+async function buildTiledSurfaceReference(tileImg, body) {
+  if (!tileImg) return null;
+  if (surfaceRefCache.has(body)) return surfaceRefCache.get(body);
+  const job = (async () => {
+    let sharp; try { sharp = require('sharp'); } catch (e) { return null; }
+    const g = tileGrid(body);
+    const aspect = g.surfWm / g.surfHm;
+    const W = aspect >= 1 ? 511 : Math.max(160, Math.round(511 * aspect));
+    const H = aspect >= 1 ? Math.max(160, Math.round(511 / aspect)) : 511;
+    const pxPerCmX = W / (g.surfWm * 100), pxPerCmY = H / (g.surfHm * 100);
+    const tilePxW = Math.max(8, Math.round(g.tileWcm * pxPerCmX));
+    const tilePxH = Math.max(8, Math.round(g.tileHcm * pxPerCmY));
+    const groutPx = Math.max(1, Math.round(g.groutCm * pxPerCmX));
+    const groutColor = /^#[0-9a-f]{6}$/i.test(String(body.groutColor || '')) ? body.groutColor : '#d8d2c4';
+    const face = await sharp(Buffer.from(tileImg.b64, 'base64'))
+      .resize(tilePxW, tilePxH, { fit: 'fill' }).jpeg({ quality: 94 }).toBuffer();
+    const layout = String(body.layout || (body.tileSpec && body.tileSpec.layout) || 'straight');
+    const composites = [];
+    for (let row = 0; row < g.rows.total; row++) {
+      const y = Math.round(row * (tilePxH + groutPx));
+      if (y >= H) break;
+      const offset = layout === 'brick' && row % 2 ? -Math.round((tilePxW + groutPx) / 2) : 0;
+      for (let col = -1; col <= g.cols.total; col++) {
+        const x = Math.round(offset + col * (tilePxW + groutPx));
+        if (x + tilePxW <= 0 || x >= W) continue;
+        /* برش لبه با extract تا نسبت و مقیاس کاشی عوض نشود */
+        const left = Math.max(0, -x), top = 0;
+        const width = Math.min(tilePxW - left, W - Math.max(0, x));
+        const height = Math.min(tilePxH, H - y);
+        if (width < 2 || height < 2) continue;
+        const piece = (left || width !== tilePxW || height !== tilePxH)
+          ? await sharp(face).extract({ left, top, width, height }).jpeg({ quality: 94 }).toBuffer() : face;
+        composites.push({ input: piece, left: Math.max(0, x), top: y });
+      }
+    }
+    const out = await sharp({ create: { width: W, height: H, channels: 3, background: groutColor } })
+      .composite(composites).jpeg({ quality: 94 }).toBuffer();
+    return { mime: 'image/jpeg', b64: out.toString('base64'), width: W, height: H, grid: g };
+  })().catch(e => { console.error('tiled surface reference failed', e && e.message); return null; });
+  surfaceRefCache.set(body, job);
+  return job;
+}
+/* ترتیب مرجع‌ها: سطح دقیق کاشی، تک‌کاشی، راهنمای اتاق/هندسه */
+async function referenceImages(role, body, img, tileImg) {
+  if (role !== 'room' || !tileImg) return [{ img, name: 'room.jpg', role: 'room' }];
+  const surface = await buildTiledSurfaceReference(tileImg, body);
+  return [
+    ...(surface ? [{ img: surface, name: 'tiled-surface-exact.jpg', role: 'tiled-surface' }] : []),
+    { img: tileImg, name: 'tile-face-exact.jpg', role: 'tile-face' },
+    { img, name: 'room-geometry-guide.jpg', role: 'geometry' },
+  ];
+}
+/* multipart کلادفلر: input_image_0 سطح دقیق کاشی، _1 تک‌کاشی، _2 هندسه */
+async function cloudflareMultipart(spec, refs) {
   const form = new FormData();
   form.append('prompt', spec.multipart.prompt);
   form.append('width', String(spec.multipart.width));
   form.append('height', String(spec.multipart.height));
   if (spec.multipart.seed) form.append('seed', String(spec.multipart.seed));
   if (spec.multipart.steps) form.append('steps', String(spec.multipart.steps));
-  form.append('input_image_0', new Blob([Buffer.from(small.b64, 'base64')], { type: small.mime }), 'room.jpg');
-  if (tileImg) {
-    const t = await resizeForCloudflare(tileImg);
-    if (t) form.append('input_image_1', new Blob([Buffer.from(t.b64, 'base64')], { type: t.mime }), 'tile.jpg');
+  for (let i = 0; i < Math.min(4, refs.length); i++) {
+    const small = await resizeForCloudflare(refs[i].img);
+    if (!small) return null;
+    form.append('input_image_' + i, new Blob([Buffer.from(small.b64, 'base64')], { type: small.mime }), refs[i].name);
   }
   return form;
 }
 
 /* multipart فقط برای مسیر OpenAI لازم است */
-function openAIMultipart(spec, imgB64) {
+function openAIMultipart(spec, refs) {
   const form = new FormData();
   form.append('model', spec.multipart.model);
   form.append('prompt', spec.multipart.prompt);
   form.append('size', spec.multipart.size);
   form.append('quality', spec.multipart.quality);
   form.append('input_fidelity', spec.multipart.input_fidelity);
-  const bin = Buffer.from(imgB64, 'base64');
-  form.append('image', new Blob([bin], { type: spec.multipart.imageMime }), 'room.jpg');
+  refs.slice(0, 4).forEach(ref => {
+    form.append('image[]', new Blob([Buffer.from(ref.img.b64, 'base64')], { type: ref.img.mime || spec.multipart.imageMime }), ref.name);
+  });
   return form;
 }
 
 /* یک گام از زنجیره را اجرا می‌کند؛ خروجی {b64,mime} یا null (خطا لاگ می‌شود) */
 async function runStep(provider, role, body, img, tileImg, env, modelOverride) {
+  const refs = await referenceImages(role, body, img, tileImg);
   const spec = P.build(provider, {
     key: P.keyOf(provider, env),
     accountId: env.CLOUDFLARE_ACCOUNT_ID,
@@ -299,6 +371,7 @@ async function runStep(provider, role, body, img, tileImg, env, modelOverride) {
     b64: img.b64,
     tileB64: tileImg ? tileImg.b64 : '',
     tileMime: tileImg ? tileImg.mime : 'image/jpeg',
+    refs,
     baseUrl: provider === 'gemini' ? env.GEMINI_BASE_URL
       : provider === 'flux' ? env.BFL_BASE_URL
         : provider === 'dashscope' ? env.DASHSCOPE_BASE_URL
@@ -307,10 +380,10 @@ async function runStep(provider, role, body, img, tileImg, env, modelOverride) {
   if (!spec) return null;
   let multipartBody = null;
   if (spec.multipart && spec.multipart.kind === 'cloudflare') {
-    multipartBody = await cloudflareMultipart(spec, img, role === 'room' ? tileImg : null);
+    multipartBody = await cloudflareMultipart(spec, refs);
     if (!multipartBody) { console.error('cloudflare resize unavailable'); return null; }
   } else if (spec.multipart) {
-    multipartBody = openAIMultipart(spec, img.b64);
+    multipartBody = openAIMultipart(spec, refs);
   }
   const r = spec.multipart
     ? await fetchWithTimeout(spec.url, { method: 'POST', headers: spec.headers, body: multipartBody }, P.timeoutFor(provider))
@@ -526,7 +599,7 @@ module.exports = async function handler(req, res) {
          * Flux رایگان Cloudflare اتاق+دکور را با هم می‌سازد (پرامپت اتاق
          * چیدمان دکور را هم دارد). پشتیبان از گام دکورِ بعدی زنجیره هم
          * می‌تواند بیاید، پس فقط اجراشده‌ها کنار گذاشته می‌شوند. */
-        const fb = P.fallbackFor(env, [step.provider].concat(used.map(u => u.split(':')[0])));
+        const fb = P.fallbackFor(env, [step.provider].concat(used.map(u => u.split(':')[0])), { tileFidelity: Boolean(tileImg) });
         if (fb) {
           let out2;
           if (fb === 'cloudflare') {
@@ -569,7 +642,7 @@ module.exports = async function handler(req, res) {
 /* برای تست‌ها */
 module.exports._internals = {
   clientIp, cleanLabel, isImageDataUrl, splitDataUrl, buildPrompt, buildDecorPrompt,
-  decorEnList, placeWords, imageSize, resizeForCloudflare, CF_MAX,
+  decorEnList, placeWords, imageSize, resizeForCloudflare, CF_MAX, tileGrid, gridWords, buildTiledSurfaceReference, referenceImages, cloudflareMultipart,
   limitsFor, RL_SHORT, RL_DAY, MAX_BODY_BYTES, MAX_LABEL,
   rlShortState, rlDayState, quotaState,
 };

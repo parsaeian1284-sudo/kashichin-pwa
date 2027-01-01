@@ -2068,7 +2068,7 @@
         tileImage: state.tileData || '',
         tileName: state.tileName, tileSpec: tileSpec(), scene: state.room, environmentId: state.envId,
         companyId: (companyInfo() || {}).id || state.companyId, layout: opts.layout || state.layout,
-        groutMm: state.grout, gloss: .65,
+        groutMm: state.grout, groutColor: state.groutColor, gloss: .65,
         panels: SA ? SA.panels(state.assignments, state.wizardStrict ? 'plain surface, keep completely unchanged, no tile' : (state.tileName || 'ceramic tile'))
           : { floor: state.tileName || 'ceramic tile', back: state.tileName || 'ceramic tile' },
         surface: (SA && ['facing', 'left', 'right'].some(k => state.assignments[k])) ? 'both' : state.surface,

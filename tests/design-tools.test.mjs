@@ -56,7 +56,7 @@ test('v2.37 compare pair + whatsapp text/url', () => {
   assert.match(DT.whatsappUrl(t), /^https:\/\/wa\.me\/\?text=/);
 });
 
-test('v2.77 render: free Cloudflare klein-4b first, Gemini untouched', async () => {
+test('v2.78 render: free Cloudflare klein-4b first, Gemini untouched', async () => {
   const sharp = require('sharp');
   const jpg = await sharp({ create: { width: 64, height: 64, channels: 3,
     background: { r: 200, g: 190, b: 170 } } }).jpeg().toBuffer();

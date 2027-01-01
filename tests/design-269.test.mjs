@@ -1,4 +1,4 @@
-/* v2.77 هویت «لعاب و بند»: توکن معنایی، کنتراست AA، هدف لمسی، بدون آیکن کنار متن */
+/* v2.78 هویت «لعاب و بند»: توکن معنایی، کنتراست AA، هدف لمسی، بدون آیکن کنار متن */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,12 +16,12 @@ const contrast = (a, b) => {
 };
 const token = name => css.match(new RegExp(name + ':(#[0-9a-f]{6})'))[1];
 
-test('design tokens wired and precached, version 2.77', () => {
+test('design tokens wired and precached, version 2.78', () => {
   assert.match(idx, /design\.css/);
   assert.match(read('sw.js'), /design\.css/);
-  assert.match(read('sw.js'), /empars-v2\.77/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.77.0');
-  assert.match(idx, /id="appVer">v2\.77</);
+  assert.match(read('sw.js'), /empars-v2\.78/);
+  assert.equal(JSON.parse(read('package.json')).version, '2.78.0');
+  assert.match(idx, /id="appVer">v2\.78</);
 });
 
 test('text pairs meet WCAG AA 4.5:1', () => {
@@ -49,5 +49,5 @@ test('signature grout, no icon beside text, Holding Saman stays', () => {
   assert.match(css, /\.panel-title::before\{content:none!important\}/);
   assert.match(idx, /هلدینگ سامان/);
   assert.match(idx, /id="btnSettings"[^>]*>تنظیمات</); // text, not gear icon
-  assert.match(css, /#5c1418/); // v2.77: گرمای زرشکی مرجع پارسا فقط هویت خانه است
+  assert.match(css, /#5c1418/); // v2.78: گرمای زرشکی مرجع پارسا فقط هویت خانه است
 });

@@ -50,8 +50,8 @@ test('v2.67 server guard: FLUX.2 dev, 4400-neuron estimate, max 2/day inside 100
   assert.match(api, /سقف کیفیت نهایی امروز پر شد \(۲ بار در روز\)/);
 });
 
-test('v2.77 version bumped locally', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '2.77.0');
-  assert.match(read('index.html'), /id="appVer">v2\.77</);
-  assert.match(read('sw.js'), /empars-v2\.77/);
+test('v2.78 version bumped locally', () => {
+  assert.equal(JSON.parse(read('package.json')).version, '2.78.0');
+  assert.match(read('index.html'), /id="appVer">v2\.78</);
+  assert.match(read('sw.js'), /empars-v2\.78/);
 });

@@ -14,7 +14,7 @@ const mockRes = () => ({ statusCode: 200, headers: {}, body: null,
   setHeader(k, v) { this.headers[k] = v; } });
 const fresh = mod => { delete require.cache[require.resolve(mod)]; return require(mod); };
 
-test('v2.77 admin session is 400 days, company stays 12 hours', () => {
+test('v2.78 admin session is 400 days, company stays 12 hours', () => {
   const { adminPassword, holdingPassword } = setupAuthEnv();
   process.env.KASHICHIN_SESSION_HOURS = '72';
   const now = Date.now();
@@ -31,7 +31,7 @@ test('v2.77 admin session is 400 days, company stays 12 hours', () => {
   delete process.env.KASHICHIN_SESSION_HOURS;
 });
 
-test('v2.77 admin sliding refresh on session check and API, holding untouched', async () => {
+test('v2.78 admin sliding refresh on session check and API, holding untouched', async () => {
   const { adminPassword, holdingPassword } = setupAuthEnv();
   const now = Date.now();
   const admin = AUTH.verifyCredentials('admin@example.test', adminPassword, process.env);
@@ -67,7 +67,7 @@ test('v2.77 admin sliding refresh on session check and API, holding untouched', 
     { headers: { cookie: 'kc_session=' + encodeURIComponent(expired.token) } }, mockRes(), process.env, now), null);
 });
 
-test('v2.77 password change invalidates admin and manual lock is durable offline', () => {
+test('v2.78 password change invalidates admin and manual lock is durable offline', () => {
   const { adminPassword } = setupAuthEnv();
   const admin = AUTH.verifyCredentials('admin@example.test', adminPassword, process.env);
   const { token } = AUTH.createSessionToken(admin, process.env);
@@ -82,7 +82,7 @@ test('v2.77 password change invalidates admin and manual lock is durable offline
   assert.match(authJs, /setManualLock\(false\); location\.reload/);
 });
 
-test('v2.77 MOBO companion works offline with catalogue and navigation', () => {
+test('v2.78 MOBO companion works offline with catalogue and navigation', () => {
   const catalog = [
     { name: 'آرتیام ۰۰۱', companyFa: 'ستاره', size: '60×120', finish: 'مات' },
     { name: 'لانسی ۰۰۵', companyFa: 'ستاره', size: '40×40', finish: 'مات' },
@@ -102,7 +102,7 @@ test('v2.77 MOBO companion works offline with catalogue and navigation', () => {
     ({ role: i % 2 ? 'assistant' : 'user', text: 'پیام ' + i }))).length, 24);
 });
 
-test('v2.77 MOBO panel keeps local history and never auto-generates from chat', () => {
+test('v2.78 MOBO panel keeps local history and never auto-generates from chat', () => {
   const mobo = read('mobo.js'), css = read('mobo.css'), sw = read('sw.js'), idx = read('index.html');
   assert.match(mobo, /kcMoboChatV1/);
   assert.match(mobo, /id="moboInput"/);
@@ -115,7 +115,7 @@ test('v2.77 MOBO panel keeps local history and never auto-generates from chat', 
   assert.doesNotMatch(companion, /generateSamples|aiEnhance|fetch\(/);
 });
 
-test('v2.77 assist prefers Gemini, then non-sensitive OpenRouter, Cloudflare last', async () => {
+test('v2.78 assist prefers Gemini, then non-sensitive OpenRouter, Cloudflare last', async () => {
   setupAuthEnv();
   const saved = { ...process.env };
   const calls = [];

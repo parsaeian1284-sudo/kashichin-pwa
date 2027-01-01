@@ -54,7 +54,7 @@ test('v2.63 wiring: wizard asks company, spec and server brief carry it', () => 
   // سرور اطلاعات شرکت را از فهرست سفید خودش می‌گیرد، نه متن مرورگر
   assert.match(api, /CE\.designerInfo\(body\.companyId \|\| ts\.companyId\)/);
   assert.match(api, /DESIGNER BRIEF FROM MOBO/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.77.0');
-  assert.match(read('sw.js'), /empars-v2.77/);
-  assert.match(read('index.html'), /id="appVer">v2.77</);
+  assert.equal(JSON.parse(read('package.json')).version, '2.78.0');
+  assert.match(read('sw.js'), /empars-v2.78/);
+  assert.match(read('index.html'), /id="appVer">v2.78</);
 });

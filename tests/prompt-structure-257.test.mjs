@@ -5,7 +5,7 @@ test('v2.63 prompt structure: upload room style surface variations results',()=>
  for(const id of ['homeGalleryBtn','homeBuildBtn','envStyle','envGallery','envShareBtn']) assert.ok(idx.includes(`id="${id}"`),id);
  assert.match(env,/openResultPreview/); assert.match(env,/data-fav/); assert.match(env,/kc-rm-range/);
  assert.match(env,/دانلود عکس/); assert.match(css,/kc-result-modal/);
- assert.equal(JSON.parse(read('package.json')).version,'2.77.0');
- assert.match(read('sw.js'),/empars-v2.77/);
+ assert.equal(JSON.parse(read('package.json')).version,'2.78.0');
+ assert.match(read('sw.js'),/empars-v2.78/);
  assert.doesNotMatch(idx,/kcDark','1'/);
 });

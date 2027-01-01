@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f4ef">
 <script>
-(function(){try{localStorage.setItem('kcDark','0');}catch(e){}document.documentElement.classList.remove('dark');})();/* v2.77 فقط یک تم روز شیک */
+(function(){try{localStorage.setItem('kcDark','0');}catch(e){}document.documentElement.classList.remove('dark');})();/* v2.78 فقط یک تم روز شیک */
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
 </script>
 <meta name="description" content="EMPARS — استودیوی لوکس طراحی، چیدمان و پیش‌نمایش سه‌بعدی کاشی و سرامیک">
@@ -26,7 +26,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
 </head>
 <body class="kc-simple kc-studio kc-locked">
 
-<!-- قفل ورود v2.77: حساب EMPARS (empars؛ holding هم پذیرفته می‌شود) برای گوشی شرکت + مدیر اصلی جدا -->
+<!-- قفل ورود v2.78: حساب EMPARS (empars؛ holding هم پذیرفته می‌شود) برای گوشی شرکت + مدیر اصلی جدا -->
 <div class="kc-auth-gate" id="kcAuthGate" role="dialog" aria-modal="true" aria-label="ورود به EMPARS">
   <div class="kc-auth-card">
     <div class="kc-auth-brand">
@@ -71,7 +71,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
     </span>
     <div class="brand-txt">
       <h1>هلدینگ سامان</h1>
-      <p><span dir="ltr">EMPARS</span> · <span id="appVer">v2.77</span></p>
+      <p><span dir="ltr">EMPARS</span> · <span id="appVer">v2.78</span></p>
     </div>
   </div>
   <button id="btnBack" class="more-btn" type="button" hidden>برگشت</button>
@@ -85,7 +85,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
   </div>
 </header>
 
-<!-- v2.77 منوی سه‌خط: ابزارهای فرعی اینجاست، نه ناوبری اصلی -->
+<!-- v2.78 منوی سه‌خط: ابزارهای فرعی اینجاست، نه ناوبری اصلی -->
 <div class="kc-menu-backdrop" id="kcMenuBackdrop" hidden></div>
 <nav class="kc-menu" id="kcMenu" role="dialog" aria-modal="true" aria-label="منوی سه‌خط" hidden>
   <div class="kc-menu-head"><b>منو</b><button type="button" id="kcMenuClose">برگشت</button></div>
@@ -517,7 +517,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
       <h2>کاشی‌های من</h2>
       <span class="sec-sub" id="tileCount"></span>
     </div>
-    <!-- v2.77: عکس شرکت از گوشی مدیر اصلی؛ برنامه با عکس پر نمی‌شود -->
+    <!-- v2.78: عکس شرکت از گوشی مدیر اصلی؛ برنامه با عکس پر نمی‌شود -->
     <section class="kc-phone-add" id="kcPhoneAdd" hidden aria-label="افزودن عکس شرکت از گوشی">
       <div class="kc-panel-head"><h3>عکس شرکت از گوشی</h3><button type="button" id="kcPhoneBack" class="kc-back-text">برگشت</button></div>
       <p class="hint">فقط چند نمونه داخل برنامه است؛ بقیه را خودت از گوشی اضافه کن. عکسِ یک کاشیِ تنها و روبه‌رو بگیر، بدون نوشته و چیز اضافه؛ رنگش دست نمی‌خورد.</p>
@@ -1118,7 +1118,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
       <button type="button" class="kc-back-text" id="abClose">برگشت</button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</b><br>نسخه v2.77</p>
+      <p class="about-txt"><b>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</b><br>نسخه v2.78</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="نام فروشگاه" maxlength="50">
@@ -1179,7 +1179,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch
   </div>
 </div>
 
-<!-- v2.77 پرسش خروج: فقط در خانه، با دکمهٔ برگشت گوشی -->
+<!-- v2.78 پرسش خروج: فقط در خانه، با دکمهٔ برگشت گوشی -->
 <div id="kcExitDialog" class="kc-exit" hidden role="alertdialog" aria-modal="true" aria-labelledby="kcExitTitle" aria-describedby="kcExitText">
   <div class="kc-exit-card">
     <h2 id="kcExitTitle">از EMPARS خارج می‌شوی؟</h2>

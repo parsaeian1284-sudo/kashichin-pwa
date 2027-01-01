@@ -10,7 +10,7 @@ const P = require('../lib/providers.js');
 const R = require('../api/render.js');
 const read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 
-test('v2.77 every environment has distinct 3D geometry, fixtures and labels', () => {
+test('v2.78 every environment has distinct 3D geometry, fixtures and labels', () => {
   const envs = ['living-floor','room-wall','bath-wall','bath-floor','kitchen','yard-outdoor','pool-inside','pool-around','facade','traditional'];
   assert.deepEqual(Object.keys(RV.SPECS).sort(), envs.slice().sort());
   const signatures = new Set();
@@ -27,7 +27,7 @@ test('v2.77 every environment has distinct 3D geometry, fixtures and labels', ()
   assert.deepEqual(Object.keys(RV.PRESETS), ['facing','left','right','back','floor','overview']);
 });
 
-test('v2.77 separate surfaces include back wall and exact guided fields', () => {
+test('v2.78 separate surfaces include back wall and exact guided fields', () => {
   assert.deepEqual(SA.SURFACES, ['facing','left','right','back','floor']);
   const a = SA.assign({}, 'back', { name:'x', w:60, h:120, layout:'herringbone', groutMm:3, surfW:3, surfH:4 });
   assert.equal(a.back.layout, 'herringbone'); assert.equal(a.back.surfW, 3);
@@ -40,7 +40,7 @@ test('v2.77 separate surfaces include back wall and exact guided fields', () => 
   assert.doesNotMatch(env, /openFinalPreview\([^)]*saveFinal/);
 });
 
-test('v2.77 AI variants rotate architecture camera and light with distinct seeds', () => {
+test('v2.78 AI variants rotate architecture camera and light with distinct seeds', () => {
   for (const env of Object.keys(SV.SCENES)) {
     const vars = [0,1,2,3,4,5].map(i => SV.variantFor(env, i, 1000 + i));
     assert.equal(new Set(vars.map(v => v.architecture)).size, 6, env);
@@ -61,7 +61,7 @@ test('v2.77 AI variants rotate architecture camera and light with distinct seeds
   assert.match(customer, /PRESERVE the customer room/);
 });
 
-test('v2.77 seed reaches supported providers and generation path is obvious', () => {
+test('v2.78 seed reaches supported providers and generation path is obvious', () => {
   assert.equal(P.build('gemini', { key:'k', prompt:'p', b64:'x', seed:42 }).body.generationConfig.seed, 42);
   assert.equal(P.build('cloudflare', { key:'k', accountId:'a', prompt:'p', seed:42 }).multipart.seed, 42);
   assert.equal(P.build('flux', { key:'k', prompt:'p', b64:'x', seed:42 }).body.seed, 42);
@@ -76,7 +76,7 @@ test('v2.77 seed reaches supported providers and generation path is obvious', ()
   assert.doesNotMatch(idx + env, /موجودی/);
 });
 
-test('v2.77 polish uses bevelled fixtures, materials and clean controls', () => {
+test('v2.78 polish uses bevelled fixtures, materials and clean controls', () => {
   const all = Object.values(RV.SPECS).flatMap(s => s.fixtures);
   const types = new Set(all.map(f => f.type));
   for (const t of ['rbox','torus','tube','lathe','shadow','sphere','disc']) assert.ok(types.has(t), t);

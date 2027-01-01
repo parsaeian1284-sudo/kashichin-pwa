@@ -1,19 +1,19 @@
-/* v2.77 خانهٔ لوزی زرشکی از کد خود پارسا؛ هلدینگ دیده می‌شود، موجودی برنمی‌گردد */
+/* v2.78 خانهٔ لوزی زرشکی از کد خود پارسا؛ هلدینگ دیده می‌شود، موجودی برنمی‌گردد */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const idx = read('index.html'), hub = read('hub.js'), css = read('hub.css'), design = read('design.css');
 
-test('hub wired, precached, version 2.77', () => {
+test('hub wired, precached, version 2.78', () => {
   assert.match(idx, /hub\.css/);
   assert.match(idx, /hub\.js/);
   assert.match(idx, /id="btnHome"[^>]*>خانه</);
   assert.match(read('sw.js'), /hub\.css/);
   assert.match(read('sw.js'), /hub\.js/);
-  assert.match(read('sw.js'), /empars-v2\.77/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.77.0');
-  assert.match(idx, /id="appVer">v2\.77</);
+  assert.match(read('sw.js'), /empars-v2\.78/);
+  assert.equal(JSON.parse(read('package.json')).version, '2.78.0');
+  assert.match(idx, /id="appVer">v2\.78</);
 });
 
 test('burgundy diamond home from parsa code, Holding stays visible', () => {

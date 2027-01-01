@@ -1,4 +1,4 @@
-/* v2.77 برگشت صفحات + پرسش خروج در خانه؛ دکمهٔ گوشی و «برگشت» یک مسیر */
+/* v2.78 برگشت صفحات + پرسش خروج در خانه؛ دکمهٔ گوشی و «برگشت» یک مسیر */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -111,7 +111,7 @@ test('visible text back everywhere appropriate, exit dialog Persian', () => {
   assert.ok(!html.includes('موجودی انبار'));
 });
 
-test('hardware back wired with sentinel, honest exit attempt, precached v2.77', () => {
+test('hardware back wired with sentinel, honest exit attempt, precached v2.78', () => {
   const nav = read('navigation.js'), html = read('index.html'), sw = read('sw.js');
   assert.match(nav, /addEventListener\('popstate'/);
   assert.match(nav, /pushState\(\{ kcNavSentinel: true \}/);
@@ -123,9 +123,9 @@ test('hardware back wired with sentinel, honest exit attempt, precached v2.77', 
   assert.match(nav, /syncWizard/);
   assert.match(html, /lib\/nav-core\.js/);
   assert.match(html, /navigation\.js/);
-  assert.match(html, /id="appVer">v2\.77</);
-  assert.match(sw, /empars-v2\.77/);
+  assert.match(html, /id="appVer">v2\.78</);
+  assert.match(sw, /empars-v2\.78/);
   assert.match(sw, /lib\/nav-core\.js/);
   assert.match(sw, /navigation\.js/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.77.0');
+  assert.equal(JSON.parse(read('package.json')).version, '2.78.0');
 });

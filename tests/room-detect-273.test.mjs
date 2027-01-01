@@ -1,4 +1,4 @@
-/* v2.77 تشخیص کف/دیوار: دانلود اختیاری، ماسک، fallback دستی، بدون موجودی */
+/* v2.78 تشخیص کف/دیوار: دانلود اختیاری، ماسک، fallback دستی، بدون موجودی */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -18,7 +18,7 @@ test('model identity, licence and honest total size', () => {
 
 test('optional download only: not precached, cache survives update, UI gated', () => {
   const sw = read('sw.js'), html = read('index.html'), env = read('env.js');
-  assert.match(sw, /empars-v2\.77/);
+  assert.match(sw, /empars-v2\.78/);
   assert.match(sw, /k !== 'empars-room-detect-v1'/);
   assert.ok(!sw.includes('huggingface.co'), 'model must not precache at install');
   assert.ok(!sw.includes('onnxruntime-web'), 'runtime must not precache at install');
@@ -28,7 +28,7 @@ test('optional download only: not precached, cache survives update, UI gated', (
   assert.match(env, /roomDetectAbort\.abort\(\)/);
   assert.match(env, /RD\.removeDownload\(\)/);
   assert.match(env, /انتخاب دستی سطح و گوشه‌ها سر جایش است/);
-  assert.equal(JSON.parse(read('package.json')).version, '2.77.0');
+  assert.equal(JSON.parse(read('package.json')).version, '2.78.0');
 });
 
 test('input dims are multiples of 14 with 518 long edge', () => {
