@@ -19,7 +19,7 @@ test('duplicate assistant option removed, only MOBO remains', () => {
 });
 
 test('v2.49 version labels', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '2.73.0');
-  assert.match(html, /id="appVer">v2.73</);
-  assert.match(sw, /empars-v2.73/);
+  assert.equal(JSON.parse(read('package.json')).version, '2.74.0');
+  assert.match(html, /id="appVer">v2.74</);
+  assert.match(sw, /empars-v2.74/);
 });

@@ -4,8 +4,8 @@
   if(!tab||!cv)return;
   var el=function(html){var t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstChild;};
   var bar=el('<div id="salesBar"><button type="button">مقایسه</button><button type="button">کارت مشتری</button></div>');
-  var cmp=el('<dialog id="cmpBox" class="sales"><div class="cmp"><img alt="طرح دوم"><img alt="طرح اول"><i></i></div><input type="range" min="0" max="100" value="50" aria-label="خط مقایسه"><button type="button" data-x="again">طرح اول را عوض کن</button><button type="button" data-x="close">بستن</button></dialog>');
-  var card=el('<dialog id="cardBox" class="sales"><form method="dialog"><label>نام کاشی<input name="tile" required></label><label>سایز<input name="size" placeholder="۶۰×۶۰"></label><label>متراژ (متر مربع)<input name="area" type="number" min="0.1" step="any" required></label><label>هر کارتن چند متر؟<input name="per" type="number" min="0.1" step="any" required></label><button value="ok">ساخت کارت</button><button value="no" formnovalidate>بستن</button></form></dialog>');
+  var cmp=el('<dialog id="cmpBox" class="sales"><div class="cmp"><img alt="طرح دوم"><img alt="طرح اول"><i></i></div><input type="range" min="0" max="100" value="50" aria-label="خط مقایسه"><button type="button" data-x="again">طرح اول را عوض کن</button><button type="button" data-x="close">برگشت</button></dialog>');
+  var card=el('<dialog id="cardBox" class="sales"><form method="dialog"><label>نام کاشی<input name="tile" required></label><label>سایز<input name="size" placeholder="۶۰×۶۰"></label><label>متراژ (متر مربع)<input name="area" type="number" min="0.1" step="any" required></label><label>هر کارتن چند متر؟<input name="per" type="number" min="0.1" step="any" required></label><button value="ok">ساخت کارت</button><button value="no" formnovalidate>برگشت</button></form></dialog>');
   tab.appendChild(bar);document.body.append(cmp,card);
   var first=null,imgs=cmp.querySelectorAll('img'),range=cmp.querySelector('input');
   function split(){imgs[1].style.clipPath='inset(0 '+(100-range.value)+'% 0 0)';cmp.querySelector('i').style.left=range.value+'%';}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f4ef">
 <script>
-(function(){try{localStorage.setItem('kcDark','0');}catch(e){}document.documentElement.classList.remove('dark');})();/* v2.73 فقط یک تم روز شیک */
+(function(){try{localStorage.setItem('kcDark','0');}catch(e){}document.documentElement.classList.remove('dark');})();/* v2.74 فقط یک تم روز شیک */
 </script>
 <meta name="description" content="EMPARS — استودیوی لوکس طراحی، چیدمان و پیش‌نمایش سه‌بعدی کاشی و سرامیک">
 <title>EMPARS — استودیوی طراحی کاشی و سرامیک</title>
@@ -25,7 +25,7 @@
 </head>
 <body class="kc-simple kc-studio kc-locked">
 
-<!-- قفل ورود v2.73: حساب EMPARS (empars؛ holding هم پذیرفته می‌شود) برای گوشی شرکت + مدیر اصلی جدا -->
+<!-- قفل ورود v2.74: حساب EMPARS (empars؛ holding هم پذیرفته می‌شود) برای گوشی شرکت + مدیر اصلی جدا -->
 <div class="kc-auth-gate" id="kcAuthGate" role="dialog" aria-modal="true" aria-label="ورود به EMPARS">
   <div class="kc-auth-card">
     <div class="kc-auth-brand">
@@ -70,7 +70,7 @@
     </span>
     <div class="brand-txt">
       <h1>هلدینگ سامان</h1>
-      <p><span dir="ltr">EMPARS</span> · <span id="appVer">v2.73</span></p>
+      <p><span dir="ltr">EMPARS</span> · <span id="appVer">v2.74</span></p>
     </div>
   </div>
   <button id="btnBack" class="more-btn" type="button" hidden>برگشت</button>
@@ -84,10 +84,10 @@
   </div>
 </header>
 
-<!-- v2.73 منوی سه‌خط: ابزارهای فرعی اینجاست، نه ناوبری اصلی -->
+<!-- v2.74 منوی سه‌خط: ابزارهای فرعی اینجاست، نه ناوبری اصلی -->
 <div class="kc-menu-backdrop" id="kcMenuBackdrop" hidden></div>
 <nav class="kc-menu" id="kcMenu" role="dialog" aria-modal="true" aria-label="منوی سه‌خط" hidden>
-  <div class="kc-menu-head"><b>منو</b><button type="button" id="kcMenuClose">بستن</button></div>
+  <div class="kc-menu-head"><b>منو</b><button type="button" id="kcMenuClose">برگشت</button></div>
   <button type="button" class="kc-menu-item" id="kcMenuPhoneAdd" data-admin-only>عکس شرکت از گوشی</button>
   <button type="button" class="kc-menu-item" id="kcMenuCatalog" data-admin-only>عکس‌های کاتالوگ</button>
   <button type="button" class="kc-menu-item" data-menu-tab="room">استودیو</button>
@@ -493,9 +493,9 @@
       <h2>کاشی‌های من</h2>
       <span class="sec-sub" id="tileCount"></span>
     </div>
-    <!-- v2.73: عکس شرکت از گوشی مدیر اصلی؛ برنامه با عکس پر نمی‌شود -->
+    <!-- v2.74: عکس شرکت از گوشی مدیر اصلی؛ برنامه با عکس پر نمی‌شود -->
     <section class="kc-phone-add" id="kcPhoneAdd" hidden aria-label="افزودن عکس شرکت از گوشی">
-      <h3>عکس شرکت از گوشی</h3>
+      <div class="kc-panel-head"><h3>عکس شرکت از گوشی</h3><button type="button" id="kcPhoneBack" class="kc-back-text">برگشت</button></div>
       <p class="hint">فقط چند نمونه داخل برنامه است؛ بقیه را خودت از گوشی اضافه کن. عکسِ یک کاشیِ تنها و روبه‌رو بگیر، بدون نوشته و چیز اضافه؛ رنگش دست نمی‌خورد.</p>
       <div class="kc-phone-modes" role="group" aria-label="نوع افزودن">
         <button type="button" id="kcPhoneModeExisting" class="on">برای طرح موجود</button>
@@ -563,7 +563,7 @@
 
     <div id="albumPanel" class="album-panel" hidden>
       <div class="album-panel-head">
-        <button type="button" id="albumBack" class="btn-ghost">→ بازگشت به شرکت‌ها</button>
+        <button type="button" id="albumBack" class="btn-ghost kc-back-text">برگشت</button>
         <b id="albumPanelTitle"></b>
         <span id="albumPanelMeta" class="sec-sub"></span>
       </div>
@@ -686,9 +686,7 @@
   <div class="modal-sheet ru-sheet">
     <div class="modal-head">
       <h3 id="ruTitle">اتاق خودت را بساز</h3>
-      <button class="icon-btn dark" id="ruClose" aria-label="بستن">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <button type="button" class="kc-back-text" id="ruClose">برگشت</button>
     </div>
     <div class="modal-body">
       <p class="hint" id="ruHint">عکس اتاق را انتخاب کنید، بعد چهار گوشهٔ کف را به ترتیب دور ناحیه بکشید. ترتیب دقیق مهم نیست — خودش مرتب می‌کند.</p>
@@ -741,9 +739,7 @@
   <div class="modal-sheet ls-sheet">
     <div class="modal-head">
       <h3 id="spzTitle">کدگذاری عکس</h3>
-      <button class="icon-btn dark" id="spzClose" aria-label="بستن">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <button type="button" class="kc-back-text" id="spzClose">برگشت</button>
     </div>
     <div class="modal-body ls-body">
       <div class="field">
@@ -776,9 +772,7 @@
   <div class="modal-sheet ls-sheet">
     <div class="modal-head">
       <h3 id="r3dTitle">رندر سه‌بعدی اتاق</h3>
-      <button class="icon-btn dark" id="r3dClose" aria-label="بستن">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <button type="button" class="kc-back-text" id="r3dClose">برگشت</button>
     </div>
     <div class="modal-body ls-body">
       <div class="ls-cvwrap"><canvas id="r3dCanvas"></canvas></div>
@@ -967,9 +961,7 @@
   <div class="modal-sheet ls-sheet">
     <div class="modal-head">
       <h3 id="lsTitle">فضای زنده</h3>
-      <button class="icon-btn dark" id="lsClose" aria-label="بستن">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <button type="button" class="kc-back-text" id="lsClose">برگشت</button>
     </div>
     <div class="modal-body ls-body">
       <span class="sec-sub" id="lsSub" style="display:block;text-align:center;margin-bottom:8px"></span>
@@ -1011,19 +1003,13 @@
 
 <!-- ============ لایت‌باکس فضاها ============ -->
 <div id="spaceLb" class="sp-lb" role="dialog" aria-modal="true" aria-labelledby="spTitle">
-  <button id="spClose" class="sp-lb-x" type="button" aria-label="بستن">
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-  </button>
-  <button id="spPrev" class="sp-lb-nav sp-lb-prev" type="button" aria-label="قبلی">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>
-  </button>
+  <button id="spClose" class="sp-lb-x kc-back-text" type="button">برگشت</button>
+  <button id="spPrev" class="sp-lb-nav sp-lb-prev kc-back-text" type="button">قبلی</button>
   <figure>
     <img id="spImg" alt="">
     <figcaption><b id="spTitle"></b><span id="spSub"></span></figcaption>
   </figure>
-  <button id="spNext" class="sp-lb-nav sp-lb-next" type="button" aria-label="بعدی">
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>
-  </button>
+  <button id="spNext" class="sp-lb-nav sp-lb-next kc-back-text" type="button">بعدی</button>
 </div>
 
 <!-- ============ مودال: کاشی جدید/ویرایش ============ -->
@@ -1031,9 +1017,7 @@
   <div class="modal-sheet">
     <div class="modal-head">
       <h3 id="tmTitle">کاشی جدید</h3>
-      <button class="icon-btn dark" id="tmClose" aria-label="بستن">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <button type="button" class="kc-back-text" id="tmClose">برگشت</button>
     </div>
     <div class="modal-body">
       <div class="tm-preview-row">
@@ -1107,12 +1091,10 @@
   <div class="modal-sheet">
     <div class="modal-head">
       <h3>تنظیمات و پشتیبان</h3>
-      <button class="icon-btn dark" id="abClose" aria-label="بستن">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <button type="button" class="kc-back-text" id="abClose">برگشت</button>
     </div>
     <div class="modal-body">
-      <p class="about-txt"><b>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</b><br>نسخه v2.73</p>
+      <p class="about-txt"><b>EMPARS | گروه امپارس — طراحی و توسعه وب و اپلیکیشن</b><br>نسخه v2.74</p>
       <div class="field" style="margin-top:12px">
         <label>نام فروشگاه / نمایشگاه (برای سربرگ نقشه PDF — اختیاری)</label>
         <input type="text" id="abShopName" placeholder="نام فروشگاه" maxlength="50">
@@ -1161,9 +1143,7 @@
   <div class="modal-sheet">
     <div class="modal-head">
       <h3 id="pickTitle">انتخاب کاشی</h3>
-      <button class="icon-btn dark" id="pickClose" aria-label="بستن">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <button type="button" class="kc-back-text" id="pickClose">برگشت</button>
     </div>
     <div class="modal-body"><div id="pickGrid" class="pick-grid"></div></div>
     <div class="modal-foot" id="pickFoot" hidden>
@@ -1171,6 +1151,18 @@
         <button type="button" class="btn primary" id="pickOne">اعمال به همین دیوار</button>
         <button type="button" class="btn gold" id="pickAllWalls">هر ۴ دیوار</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- v2.74 پرسش خروج: فقط در خانه، با دکمهٔ برگشت گوشی -->
+<div id="kcExitDialog" class="kc-exit" hidden role="alertdialog" aria-modal="true" aria-labelledby="kcExitTitle" aria-describedby="kcExitText">
+  <div class="kc-exit-card">
+    <h2 id="kcExitTitle">از EMPARS خارج می‌شوی؟</h2>
+    <p id="kcExitText">اگر بمانی، همین‌جا ادامه می‌دهی.</p>
+    <div class="kc-exit-actions">
+      <button type="button" id="kcExitStay" class="kc-exit-stay">ماندن</button>
+      <button type="button" id="kcExitGo" class="kc-exit-go">خروج</button>
     </div>
   </div>
 </div>
@@ -1223,5 +1215,7 @@
 <script defer src="sales.js"></script>
 <script defer src="menu.js"></script>
 <script defer src="hub.js"></script>
+<script defer src="lib/nav-core.js"></script>
+<script defer src="navigation.js"></script>
 </body>
 </html>

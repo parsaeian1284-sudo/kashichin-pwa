@@ -49,8 +49,8 @@ test('v2.67 server guard: klein-9b, 1450-neuron estimate, max 2/day inside 10000
   assert.match(api, /سقف کیفیت نهایی امروز پر شد \(۲ بار در روز\)/);
 });
 
-test('v2.73 version bumped locally', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '2.73.0');
-  assert.match(read('index.html'), /id="appVer">v2\.73</);
-  assert.match(read('sw.js'), /empars-v2\.73/);
+test('v2.74 version bumped locally', () => {
+  assert.equal(JSON.parse(read('package.json')).version, '2.74.0');
+  assert.match(read('index.html'), /id="appVer">v2\.74</);
+  assert.match(read('sw.js'), /empars-v2\.74/);
 });

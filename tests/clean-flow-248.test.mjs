@@ -6,8 +6,8 @@ const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const html = read('index.html'), css = read('env.css');
 
 test('v2.49 version', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '2.73.0');
-  assert.match(html, /id="appVer">v2.73</);
+  assert.equal(JSON.parse(read('package.json')).version, '2.74.0');
+  assert.match(html, /id="appVer">v2.74</);
 });
 
 test('useful flow visible, extras inside closed details', () => {

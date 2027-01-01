@@ -8,6 +8,6 @@ test('v2.63 beautiful Persian typography: real Vazirmatn everywhere',()=>{
  assert.match(studio,/body\.kc-studio\{font-family:'Vazirmatn'/);
  assert.match(studio,/\.kc-home h2\{[^}]*font-weight:800;letter-spacing:0/);
  assert.match(studio,/\.kc-sub\{[^}]*font-weight:500/);
- assert.equal(JSON.parse(read('package.json')).version,'2.73.0');
- assert.match(read('sw.js'),/empars-v2.73/);
+ assert.equal(JSON.parse(read('package.json')).version,'2.74.0');
+ assert.match(read('sw.js'),/empars-v2.74/);
 });

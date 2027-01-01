@@ -786,7 +786,7 @@
     let m = document.getElementById('kcResultModal');
     if (!m) {
       m = document.createElement('div'); m.id = 'kcResultModal'; m.className = 'kc-result-modal';
-      m.innerHTML = '<button type="button" class="kc-rm-close" aria-label="بستن">×</button>' +
+      m.innerHTML = '<button type="button" class="kc-rm-close kc-back-text">برگشت</button>' +
         '<div class="kc-rm-stage"><img class="kc-rm-after" alt="طرح ساخته‌شده"><img class="kc-rm-before" alt="کاشی اصلی">' +
         '<input type="range" class="kc-rm-range" min="0" max="100" value="100" aria-label="قبل و بعد"></div>' +
         '<p class="kc-rm-label"></p><div class="kc-rm-actions">' +
@@ -1372,8 +1372,8 @@
   function setMore(open) {
     document.body.classList.toggle('kc-more', !!open);
     if (sheet) sheet.classList.toggle('open', !!open);
-    const lb = $('#envHandleLabel'); if (lb) lb.textContent = open ? 'بستن' : 'سطح‌ها و کاشی';
-    const bm = $('#btnMore'); if (bm) bm.textContent = open ? 'بستن' : 'سطح‌ها و کاشی';
+    const lb = $('#envHandleLabel'); if (lb) lb.textContent = open ? 'برگشت' : 'سطح‌ها و کاشی';
+    const bm = $('#btnMore'); if (bm) bm.textContent = open ? 'برگشت' : 'سطح‌ها و کاشی';
     if (open) syncSurfaces();
     if (typeof moveTabBubble === 'function') requestAnimationFrame(moveTabBubble);
   }
@@ -1529,17 +1529,17 @@
     box.innerHTML = `
       <div class="wz-card">
         <div class="wz-head"><span class="wz-eyebrow">MOBO می‌پرسد · قدم ${fa(wzStep + 1)} از ${fa(WZ_STEPS.length)} — ${WZ_STEPS[wzStep]}</span>
-        <button type="button" class="wz-close" id="wzClose" aria-label="بستن">×</button></div>
+        <button type="button" class="wz-close" id="wzClose">بستن</button></div>
         <div class="wz-progress">${WZ_STEPS.map((_, i) => `<i class="${i <= wzStep ? 'on' : ''}"></i>`).join('')}</div>
         <div class="wz-body">${wzBody()}</div>
         <div class="wz-nav">
-          ${wzStep > 0 ? '<button type="button" class="wz-back" id="wzBack">برگرد</button>' : '<span></span>'}
+          <button type="button" class="wz-back" id="wzBack">برگشت</button>
           <button type="button" class="wz-next" id="wzNext">${wzStep === WZ_STEPS.length - 1 ? fa(wzSampleCount) + ' عکس را بساز' : 'بعدی'}</button>
         </div>
       </div>`;
     const on = (sel, fn) => { const el = box.querySelector(sel); if (el) el.addEventListener('click', fn); };
     on('#wzClose', closeWizard);
-    on('#wzBack', () => { wzStep = Math.max(0, wzStep - 1); renderWizard(); });
+    on('#wzBack', () => { if (wzStep > 0) { wzStep--; renderWizard(); } else closeWizard(); });
     on('#wzNext', wzNext);
     on('#wzUploadMain', () => { wzUploadSurface = 'main'; assignReturnPicker = false; tileInput.click(); });
     box.querySelectorAll('[data-wz-count]').forEach(b => b.addEventListener('click', () => {
